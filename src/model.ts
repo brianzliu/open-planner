@@ -47,6 +47,6 @@ export function calendarRange(date: Date, view: 'week' | 'month') {
   return { start, end: addDays(start, view === 'week' ? 7 : 42) }
 }
 
-export function eventFromDraft(draft: EventDraft, id = crypto.randomUUID()): PlannerEvent {
+export function eventFromDraft(draft: EventDraft, id: string = crypto.randomUUID()): PlannerEvent {
   return { ...draft, calendarId: LOCAL_CALENDAR, id }
 }

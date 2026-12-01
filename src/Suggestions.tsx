@@ -1,0 +1,90 @@
+import { CircleCheck, History, NotebookText } from 'lucide-react'
+import { dateFromDay, type Entries } from './model'
+import './history.css'
+
+interface SuggestionsProps {
+  entries: Entries
+  query: string
+  date: string
+  onSelect: (text: string) => void
+}
+
+interface Match {
+  date: string
+  text: string
+  kind: 'Task' | 'Note'
+  score: number
+  key: string
+}
+
+const suggestionDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
+const commonWords = new Set(['and', 'are', 'for', 'had', 'has', 'have', 'the', 'that', 'this', 'was', 'were', 'with', 'what', 'when', 'will', 'you', 'your'])
+
+function words(text: string): string[] {
+  return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) ?? []
+}
+
+function findMatches(entries: Entries, query: string, date: string) {
+  const queryWords = words(query.slice(-240))
+  const terms = new Set(queryWords.filter(word => word.length > 1 && !commonWords.has(word)))
+  if (!terms.size) return []
+
+  const phrase = queryWords.join(' ')
+  const latestTerm = queryWords.at(-1)
+  const byText = new Map<string, Match>()
+
+  function add(date: string, text: string, kind: Match['kind']) {
+    const candidate = words(text)
+    const key = candidate.join(' ')
+    if (!key || key === phrase) return
+
+    let score = ` ${key}`.includes(` ${phrase}`) ? 6 : 0
+    for (const term of terms) {
+      if (candidate.includes(term)) score += 4
+    }
+    if (latestTerm && terms.has(latestTerm) && (score || terms.size === 1)
+      && candidate.some(word => word !== latestTerm && word.startsWith(latestTerm))) {
+      score += 2
+    }
+    if (!score) return
+
+    const match = { date, text, kind, key, score }
+    const previous = byText.get(key)
+    if (!previous || previous.date < date) byText.set(key, match)
+  }
+
+  for (const [entryDate, entry] of Object.entries(entries)) {
+    if (entryDate >= date) continue
+    for (const task of entry.tasks) add(entryDate, task.title, 'Task')
+    for (const line of entry.notes.split(/\n+/)) {
+      const sentences = line.trim().split(/(?<=[.!?])\s+/)
+      for (const sentence of sentences) add(entryDate, sentence, 'Note')
+    }
+  }
+
+  return [...byText.values()]
+    .sort((a, b) => b.score - a.score || b.date.localeCompare(a.date))
+    .slice(0, 4)
+}
+
+export function Suggestions({ entries, query, date, onSelect }: SuggestionsProps) {
+  const matches = findMatches(entries, query, date)
+  if (!matches.length) return null
+
+  return (
+    <aside className="planner-suggestions" aria-label="Related past entries">
+      <p className="planner-suggestion-heading"><History size={14} aria-hidden="true" /> Related past entries</p>
+      <ul>
+        {matches.map(match => (
+          <li key={match.key}>
+            <button type="button" className="planner-suggestion" onClick={() => onSelect(match.text)}>
+              {match.kind === 'Task' ? <CircleCheck size={14} aria-hidden="true" /> : <NotebookText size={14} aria-hidden="true" />}
+              <span className="planner-suggestion-text"><span className="history-visually-hidden">{match.kind}: </span>{match.text}</span>
+              <time className="planner-suggestion-date" dateTime={match.date}>{suggestionDate.format(dateFromDay(match.date))}</time>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
