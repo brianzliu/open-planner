@@ -9,18 +9,6 @@
   padding: clamp(20px, 4vw, 48px);
 }
 
-.history-title {
-  margin: 0;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-}
-
-.history-description {
-  margin: 9px 0 0;
-  color: var(--history-muted);
-}
-
 .history-toolbar {
   display: flex;
   align-items: center;

@@ -118,13 +118,13 @@ export function DailyEntry({ date, entry, entries, onChange, onSchedule }: Daily
   )
 }
 
-export function TaskTray({ tasks, label, onSchedule }: { tasks: Task[]; label: string; onSchedule: (title: string) => void }) {
+export function TaskTray({ tasks, label, calendarName, onSchedule }: { tasks: Task[]; label: string; calendarName: string; onSchedule: (title: string) => void }) {
   return (
     <aside className="work-panel task-tray" aria-labelledby="tray-heading">
       <header className="panel-heading"><div className="section-icon"><ListTodo size={18} /></div><div><h2 id="tray-heading">To-dos</h2><p>{label}</p></div></header>
       {tasks.length ? (
         <>
-          <p className="tray-hint">Drag a to-do onto the calendar or select it to pick a time.</p>
+          <p className="tray-hint">Drop onto {calendarName} or select a to-do to pick a time.</p>
           <ul>
             {tasks.map((task) => (
               <li key={task.id}>

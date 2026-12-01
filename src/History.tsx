@@ -88,11 +88,6 @@ export function History({ entries, onOpenDay }: HistoryProps) {
 
   return (
     <section className="history-view" aria-labelledby="history-title">
-      <header>
-        <h1 id="history-title" className="history-title">History</h1>
-        <p className="history-description">Review tasks and notes from previous days.</p>
-      </header>
-
       <div className="history-toolbar">
         <div className="history-navigation" role="group" aria-label="Navigate history dates">
           <button className="history-control" type="button" aria-label={`Previous ${period}`} onClick={() => setOffset(value => value - 1)}>

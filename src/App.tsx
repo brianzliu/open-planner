@@ -150,11 +150,11 @@ export function App() {
               view={calendarView} onViewChange={setCalendarView} onSave={saveEvent} onDelete={deleteEvent}
               pendingTask={pendingTask} onTaskHandled={() => setPendingTask(null)} calendars={[localCalendar, ...google.calendars]}
               selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE} />
-            <TaskTray tasks={activeDay.tasks} label={day === today ? 'Today' : shortDate.format(dateFromDay(day))} onSchedule={schedule} />
+            <TaskTray calendarName={googlePrimary?.name ?? localCalendar.name} tasks={activeDay.tasks} label={day === today ? 'Today' : shortDate.format(dateFromDay(day))} onSchedule={schedule} />
           </div>
         </>}
         {page === 'history' && <>
-          <header className="page-heading"><div><h1>History</h1><p className="page-description">Review your notes and to-dos by day.</p></div></header>
+          <header className="page-heading"><div><h1 id="history-title">History</h1><p className="page-description">Review your notes and to-dos by day.</p></div></header>
           <History entries={entries} onOpenDay={openDay} />
         </>}
       </main>
