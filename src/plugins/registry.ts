@@ -1,6 +1,8 @@
+import { calendars } from './calendars'
 import { dailyPage } from './daily-page'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
 import { naturalLanguage, rollover, templates } from './planning'
+import { autoSchedule, buffers, timeBlocking } from './scheduling'
 import { taskLists } from './task-lists'
 import type { PlannerPlugin } from './types'
 
@@ -9,6 +11,9 @@ export const PLUGINS: PlannerPlugin[] = [
   dailyPage,
   taskLists,
   estimates,
+  autoSchedule,
+  timeBlocking,
+  buffers,
   recurring,
   rollover,
   naturalLanguage,
@@ -16,4 +21,5 @@ export const PLUGINS: PlannerPlugin[] = [
   priority,
   subtasks,
   templates,
+  calendars,
 ]

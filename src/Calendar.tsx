@@ -282,6 +282,7 @@ export function Calendar({
                   const key = dayKey(day)
                   const current = key === today
                   const targetMinute = dropSlot?.startsWith(`${key}:`) ? Number(dropSlot.split(':')[1]) : NaN
+                  const blocks = placeEvents(events.filter((event) => event.block), day)
                   return (
                     <div
                       className="planner-cal-time-column"
@@ -306,7 +307,18 @@ export function Calendar({
                           />
                         ))}
                       </div>
-                      {placeEvents(events, day).map(({ event, start, end, lane, lanes }) => (
+                      {blocks.map(({ event, start, end }) => (
+                        <div key={eventKey(event)} className="planner-cal-positioned-event planner-cal-block"
+                          style={{ top: `${start / MINUTES_PER_DAY * 100}%`, height: `${(end - start) / MINUTES_PER_DAY * 100}%`, left: 3, right: 2 }}>
+                          <EventButton event={event} onClick={editEvent}>
+                            <strong><EventIcon event={event} />{event.title}</strong>
+                            <span>{SHORT_TIME.format(new Date(event.start))} – {SHORT_TIME.format(new Date(event.end))}</span>
+                          </EventButton>
+                        </div>
+                      ))}
+                      {placeEvents(events.filter((event) => !event.block), day).map(({ event, start, end, lane, lanes }) => {
+                        const inset = blocks.some((block) => block.start < end && block.end > start) ? 10 : 3
+                        return (
                         <div
                           key={eventKey(event)}
                           className="planner-cal-positioned-event"
@@ -314,8 +326,9 @@ export function Calendar({
                           style={{
                             top: `${start / MINUTES_PER_DAY * 100}%`,
                             height: `${(end - start) / MINUTES_PER_DAY * 100}%`,
-                            left: `calc(${lane / lanes * 100}% + 3px)`,
-                            width: `calc(${100 / lanes}% - 5px)`,
+                            left: `calc(${lane / lanes * (100 - inset / 2)}% + ${inset}px)`,
+                            width: `calc(${100 / lanes}% - ${inset + 2}px)`,
+                            zIndex: 1,
                           }}
                         >
                           <EventButton event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}>
@@ -323,7 +336,7 @@ export function Calendar({
                             <span>{SHORT_TIME.format(new Date(event.start))}</span>
                           </EventButton>
                         </div>
-                      ))}
+                      )})}
                       {decorations.map((decoration) => {
                         const interval = timedInterval(decoration.start, decoration.end, day)
                         return interval && <div key={`${decoration.start}-${decoration.label}`} className="planner-cal-decoration" title={decoration.label}

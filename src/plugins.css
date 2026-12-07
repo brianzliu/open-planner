@@ -239,3 +239,21 @@
 .subtask-new { color: var(--faint); padding-left: 6px; gap: 6px; }
 .task-peek .page-property { align-items: start; }
 .task-peek .page-property dt { min-height: 30px; }
+
+/* ——— Calendar plugins ——— */
+.button-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.side-note { display: flex; align-items: center; gap: 6px; color: var(--faint); font-size: 12px; }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.block-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+.block-list li > span { display: grid; font-size: 13px; }
+.check-field { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.check-field input { accent-color: var(--accent); }
+.field-wide { flex: 3 1 220px !important; }
+.file-button { position: relative; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.inline-dot { display: inline-block; vertical-align: 0; }
+.error-text { color: var(--danger); }
+.planner-cal-block { z-index: 0; }
+.planner-cal-block .planner-event { align-items: flex-end !important; text-align: right; opacity: .9; }
+.planner-cal-block .planner-event strong, .planner-cal-block .planner-event span { justify-content: flex-end; }
+.planner-cal-positioned-event:not(.planner-cal-block) { margin-left: 0; }
