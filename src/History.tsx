@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Circle, NotebookText, PanelTopOpen } from 'lucide-react'
-import { addDays, dateFromDay, dayKey, type DayEntry, type Entries } from './model'
+import { addDays, dateFromDay, dayKey, type Task } from './model'
+import { useEntries, useTasks } from './planner'
+import { Slot } from './plugins/Slot'
 import './history.css'
 
 type Period = 'week' | 'month'
 
 interface HistoryProps {
-  entries: Entries
   onOpenDay: (date: string) => void
 }
+type DayData = { tasks: Task[]; notes: string }
 
 const dayLabel = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -26,7 +28,7 @@ function historyRange(period: Period, offset: number, today: Date) {
   return { start, end }
 }
 
-function DaySummary({ day, date, onOpenDay }: { day: DayEntry; date: string; onOpenDay: () => void }) {
+function DaySummary({ day, date, onOpenDay }: { day: DayData; date: string; onOpenDay: () => void }) {
   const completed = day.tasks.filter(task => task.completed).length
   const notes = day.notes.trim()
   const label = dayLabel.format(dateFromDay(date))
@@ -48,6 +50,7 @@ function DaySummary({ day, date, onOpenDay }: { day: DayEntry; date: string; onO
             ))}
           </ul>
         )}
+        <Slot name="HistoryDay" day={date} />
         {notes && (
           <div className="history-note">
             <div className="history-note-label"><NotebookText size={15} aria-hidden="true" /> Notes</div>
@@ -62,15 +65,27 @@ function DaySummary({ day, date, onOpenDay }: { day: DayEntry; date: string; onO
   )
 }
 
-export function History({ entries, onOpenDay }: HistoryProps) {
+export function History({ onOpenDay }: HistoryProps) {
+  const allTasks = useTasks()
+  const noteEntries = useEntries()
   const [period, setPeriod] = useState<Period>('week')
   const [offset, setOffset] = useState(0)
   const today = new Date()
   const { start, end } = historyRange(period, offset, today)
   const startKey = dayKey(start)
   const endKey = dayKey(end)
+  const entries: Record<string, DayData> = {}
+  for (const task of allTasks) {
+    if (!task.date || task.date < startKey || task.date > endKey) continue
+    entries[task.date] ??= { tasks: [], notes: '' }
+    entries[task.date].tasks.push(task)
+  }
+  for (const [date, entry] of Object.entries(noteEntries)) {
+    if (date < startKey || date > endKey || !entry.notes.trim()) continue
+    entries[date] ??= { tasks: [], notes: '' }
+    entries[date].notes = entry.notes
+  }
   const days = Object.entries(entries)
-    .filter(([date, day]) => date >= startKey && date <= endKey && (day.tasks.length || day.notes.trim()))
     .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
   const totals = days.reduce((sum, [, day]) => ({
     tasks: sum.tasks + day.tasks.length,
@@ -109,6 +124,8 @@ export function History({ entries, onOpenDay }: HistoryProps) {
         <div><dt>Completed</dt><dd>{totals.completed}</dd></div>
         <div><dt>{totals.notes === 1 ? 'Day with notes' : 'Days with notes'}</dt><dd>{totals.notes}</dd></div>
       </dl>
+
+      <Slot name="HistorySummary" start={startKey} end={endKey} />
 
       {days.length ? (
         <ul className="history-days" aria-label="Daily entries">

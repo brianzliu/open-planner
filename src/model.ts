@@ -1,6 +1,37 @@
-export type Task = { id: string; title: string; completed: boolean }
-export type DayEntry = { tasks: Task[]; notes: string }
+export type Priority = 0 | 1 | 2 | 3
+export type Recurrence = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly'
+export type TaskStatus = 'todo' | 'doing'
+export type Subtask = { id: string; title: string; completed: boolean }
+export type TaskSource = { kind: 'github' | 'linear'; id: string; url: string }
+
+export type Task = {
+  id: string
+  title: string
+  completed: boolean
+  completedAt?: string
+  createdAt: string
+  order: number
+  /** The day the task is planned for (YYYY-MM-DD). Tasks without a date live in the inbox. */
+  date?: string
+  listId?: string
+  notes?: string
+  due?: string
+  duration?: number
+  priority?: Priority
+  tags?: string[]
+  subtasks?: Subtask[]
+  recurrence?: Recurrence
+  status?: TaskStatus
+  timeSpent?: number
+  source?: TaskSource
+}
+
+export type TaskList = { id: string; name: string; emoji: string; color: string }
+export type DayEntry = { notes: string }
 export type Entries = Record<string, DayEntry>
+/** Version 1 stored tasks inside each day. They migrate into the task store. */
+export type LegacyDayEntry = { tasks?: { id: string; title: string; completed: boolean }[]; notes?: string }
+
 export type PlannerEvent = {
   id: string
   title: string
@@ -16,12 +47,18 @@ export type PlannerEvent = {
   recurringEventId?: string
   timeZone?: string
   endTimeZone?: string
+  taskId?: string
+  block?: boolean
+  auto?: boolean
+  color?: string
 }
 export type EventDraft = Omit<PlannerEvent, 'id' | 'calendarName' | 'readOnly' | 'recurringEventId'>
+export type Decoration = { start: string; end: string; label: string }
 
-export const EMPTY_DAY: DayEntry = { tasks: [], notes: '' }
+export const EMPTY_DAY: DayEntry = { notes: '' }
 export const LOCAL_CALENDAR = 'local'
 export const TASK_DRAG_TYPE = 'application/x-open-planner-task'
+export type TaskDrag = { id?: string; title: string; duration?: number }
 
 export function dayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -40,6 +77,10 @@ export function addDays(date: Date, amount: number): Date {
   return next
 }
 
+export function shiftDay(key: string, amount: number): string {
+  return dayKey(addDays(dateFromDay(key), amount))
+}
+
 export function calendarRange(date: Date, view: 'week' | 'month') {
   const first = dateFromDay(dayKey(date))
   if (view === 'month') first.setDate(1)
@@ -49,4 +90,43 @@ export function calendarRange(date: Date, view: 'week' | 'month') {
 
 export function eventFromDraft(draft: EventDraft, id: string = crypto.randomUUID()): PlannerEvent {
   return { ...draft, calendarId: LOCAL_CALENDAR, id }
+}
+
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = Math.round(minutes % 60)
+  if (!hours) return `${rest}m`
+  return rest ? `${hours}h ${rest}m` : `${hours}h`
+}
+
+export function nextOccurrence(day: string, recurrence: Recurrence): string {
+  const date = dateFromDay(day)
+  switch (recurrence) {
+    case 'daily': return shiftDay(day, 1)
+    case 'weekdays': {
+      let next = addDays(date, 1)
+      while (next.getDay() === 0 || next.getDay() === 6) next = addDays(next, 1)
+      return dayKey(next)
+    }
+    case 'weekly': return shiftDay(day, 7)
+    case 'monthly': {
+      const next = new Date(date.getFullYear(), date.getMonth() + 1, 1)
+      next.setDate(Math.min(date.getDate(), new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()))
+      return dayKey(next)
+    }
+    case 'yearly': return dayKey(new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()))
+  }
+}
+
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+  daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year',
+}
+
+export const LIST_COLORS = ['#2383e2', '#9065b0', '#448361', '#d9730d', '#c14c8a', '#d44c47', '#cb912f', '#787774']
+
+export function downloadFile(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -1,0 +1,78 @@
+import type { FC } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { Decoration, PlannerEvent, Priority, Recurrence, Task } from '../model'
+import type { Planner } from '../planner'
+
+export type PluginCategory = 'Layout' | 'Planning' | 'Focus & review' | 'Organize' | 'Notes' | 'Integrations' | 'AI' | 'Appearance'
+
+export type PluginPage = {
+  id: string
+  label: string
+  Icon: LucideIcon
+  emoji: string
+  wide?: boolean
+  /** Hidden pages are reachable by navigation but not listed in the sidebar. */
+  hidden?: boolean
+  Component: FC<{ param?: string }>
+}
+
+/** What a natural-language parser pulled out of a task title. */
+export type ParsedTitle = {
+  title: string
+  date?: string
+  due?: string
+  duration?: number
+  priority?: Priority
+  tags?: string[]
+  recurrence?: Recurrence
+  /** Minutes after midnight; creates a calendar event for the task. */
+  at?: number
+  chips: string[]
+}
+
+export type NoteCommand = {
+  id: string
+  label: string
+  hint: string
+  keywords?: string
+  /** Returns the text that replaces the typed slash command. */
+  insert: (context: { day?: string }) => string
+}
+
+export type SlotProps = {
+  SidebarSection: object
+  DayProperty: { day: string }
+  DayPanel: { day: string }
+  DayFooter: { day: string }
+  ListToolbar: { day?: string; listId?: string }
+  TaskBadges: { task: Task }
+  TaskActions: { task: Task }
+  TaskFields: { task: Task }
+  CalendarPanel: object
+  HistoryDay: { day: string }
+  HistorySummary: { start: string; end: string }
+  Settings: object
+  Background: object
+  Overlay: object
+}
+export type SlotName = keyof SlotProps
+
+export type PlannerPlugin = {
+  id: string
+  name: string
+  description: string
+  emoji: string
+  category: PluginCategory
+  defaultEnabled?: boolean
+  /** Plugins this one needs. Enabling it enables them. */
+  requires?: string[]
+  /** Plugins that cannot run alongside this one. Enabling it disables them. */
+  conflicts?: string[]
+  /** Shown on the plugin card when the plugin sends data off this device. */
+  privacy?: string
+  pages?: PluginPage[]
+  onTaskCompleted?: (task: Task, planner: Planner) => void
+  parseTitle?: (text: string, today: string) => ParsedTitle | null
+  noteCommands?: NoteCommand[]
+  decorations?: (events: PlannerEvent[]) => Decoration[]
+} & { [K in SlotName]?: FC<SlotProps[K]> }

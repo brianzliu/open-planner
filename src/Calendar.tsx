@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DragEvent, FormEvent, MouseEvent, ReactNode } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus, Trash2, X } from 'lucide-react'
-import { addDays, dateFromDay, dayKey, type EventDraft, type PlannerEvent } from './model'
+import type { CSSProperties, DragEvent, FormEvent, MouseEvent, ReactNode } from 'react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Target, Trash2, X } from 'lucide-react'
+import { addDays, dateFromDay, dayKey, type Decoration, type EventDraft, type PlannerEvent, type TaskDrag } from './model'
 import { atMinute, dateTimeInput, startOfWeek, timedInterval, timeOfDay } from './calendar-dates'
 import './calendar.css'
 
@@ -15,11 +15,14 @@ type CalendarProps = {
   onViewChange: (view: View) => void
   onSave: (draft: EventDraft, existing?: PlannerEvent) => Promise<void>
   onDelete: (event: PlannerEvent) => Promise<void>
-  pendingTask: { title: string; key: number } | null
+  pendingTask: (TaskDrag & { taskId?: string; key: number }) | null
   onTaskHandled?: () => void
   calendars: CalendarSource[]
   selectedCalendarId: string
   dragType: string
+  decorations?: Decoration[]
+  allowBlocks?: boolean
+  completedTaskIds?: Set<string>
 }
 
 type EditorState = { draft: EventDraft; existing?: PlannerEvent }
@@ -50,13 +53,23 @@ function allDayOn(event: PlannerEvent, day: Date) {
   return event.allDay && event.start <= key && event.end > key
 }
 
-function eventDraft(day: Date, calendarId: string, title = '', minute = 9 * 60, allDay = false): EventDraft {
+function eventDraft(day: Date, calendarId: string, title = '', minute = 9 * 60, allDay = false, taskId?: string, duration = 30): EventDraft {
   if (allDay) {
-    return { title, allDay, calendarId, start: dayKey(day), end: dayKey(addDays(day, 1)) }
+    return { title, allDay, calendarId, start: dayKey(day), end: dayKey(addDays(day, 1)), taskId }
   }
   const start = atMinute(day, minute)
-  const end = new Date(start.getTime() + 30 * 60000)
-  return { title, allDay, calendarId, start: start.toISOString(), end: end.toISOString() }
+  const end = new Date(start.getTime() + duration * 60000)
+  return { title, allDay, calendarId, start: start.toISOString(), end: end.toISOString(), taskId }
+}
+
+function readDrag(data: string): TaskDrag | null {
+  if (!data) return null
+  try {
+    const parsed = JSON.parse(data) as TaskDrag
+    return parsed.title?.trim() ? parsed : null
+  } catch {
+    return data.trim() ? { title: data.trim() } : null
+  }
 }
 
 function placeEvents(events: PlannerEvent[], day: Date): PlacedEvent[] {
@@ -103,14 +116,18 @@ function eventKey(event: PlannerEvent) {
   return `${event.calendarId ?? 'local'}:${event.id}`
 }
 
-function EventButton({ event, onClick, children }: {
-  event: PlannerEvent; onClick: (event: PlannerEvent) => void; children: ReactNode
+function EventButton({ event, onClick, done, children }: {
+  event: PlannerEvent; onClick: (event: PlannerEvent) => void; done?: boolean; children: ReactNode
 }) {
   return (
     <button
       className="planner-event"
       type="button"
-      title={`${event.title} · ${eventTime(event)}`}
+      data-block={event.block}
+      data-task={!!event.taskId}
+      data-done={done}
+      style={event.color ? { '--event-color': event.color } as CSSProperties : undefined}
+      title={`${event.title} · ${eventTime(event)}${event.calendarName ? ` · ${event.calendarName}` : ''}`}
       onClick={(click) => { click.stopPropagation(); onClick(event) }}
     >
       {children}
@@ -118,9 +135,15 @@ function EventButton({ event, onClick, children }: {
   )
 }
 
+function EventIcon({ event, done }: { event: PlannerEvent; done?: boolean }) {
+  if (event.block) return <Target size={11} aria-label="Focus block" />
+  if (event.taskId) return <span className="event-check" aria-label={done ? 'Done' : 'To-do'}>{done && <Check size={9} strokeWidth={3} />}</span>
+  return null
+}
+
 export function Calendar({
   events, date, onDateChange, view, onViewChange, onSave, onDelete, pendingTask, onTaskHandled, calendars,
-  selectedCalendarId, dragType,
+  selectedCalendarId, dragType, decorations = [], allowBlocks, completedTaskIds,
 }: CalendarProps) {
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [dropError, setDropError] = useState('')
@@ -148,7 +171,7 @@ export function Calendar({
   useEffect(() => {
     if (!pendingTask || pendingTask.key === handledTask.current) return
     handledTask.current = pendingTask.key
-    setEditor({ draft: eventDraft(dateFromDay(dayKey(date)), selectedCalendarId, pendingTask.title) })
+    setEditor({ draft: eventDraft(dateFromDay(dayKey(date)), selectedCalendarId, pendingTask.title, undefined, false, pendingTask.taskId ?? pendingTask.id, pendingTask.duration) })
     onTaskHandled?.()
   }, [date, pendingTask, selectedCalendarId, onTaskHandled])
 
@@ -174,13 +197,13 @@ export function Calendar({
   }
 
   async function dropTask(event: DragEvent<HTMLElement>, day: Date, timed = false) {
-    const title = event.dataTransfer.getData(dragType).trim()
+    const task = readDrag(event.dataTransfer.getData(dragType))
     setDropSlot(undefined)
-    if (!title) return
+    if (!task) return
     event.preventDefault()
     setDropError('')
     try {
-      await onSave(eventDraft(day, selectedCalendarId, title, timed ? pointerMinute(event) : undefined, !timed))
+      await onSave(eventDraft(day, selectedCalendarId, task.title, timed ? pointerMinute(event) : undefined, !timed, task.id, task.duration))
     } catch (error) {
       setDropError(error instanceof Error ? error.message : 'Could not schedule the to-do.')
     }
@@ -244,7 +267,7 @@ export function Calendar({
                     onDrop={(event) => void dropTask(event, day)}
                   >
                     {events.filter((event) => allDayOn(event, day)).map((event) => (
-                      <EventButton key={eventKey(event)} event={event} onClick={editEvent}>{event.title}</EventButton>
+                      <EventButton key={eventKey(event)} event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}><EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{event.title}</EventButton>
                     ))}
                   </div>
                 )
@@ -295,12 +318,17 @@ export function Calendar({
                             width: `calc(${100 / lanes}% - 5px)`,
                           }}
                         >
-                          <EventButton event={event} onClick={editEvent}>
-                            <strong>{event.title}</strong>
+                          <EventButton event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}>
+                            <strong><EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{event.title}</strong>
                             <span>{SHORT_TIME.format(new Date(event.start))}</span>
                           </EventButton>
                         </div>
                       ))}
+                      {decorations.map((decoration) => {
+                        const interval = timedInterval(decoration.start, decoration.end, day)
+                        return interval && <div key={`${decoration.start}-${decoration.label}`} className="planner-cal-decoration" title={decoration.label}
+                          style={{ top: `${interval.start / MINUTES_PER_DAY * 100}%`, height: `${(interval.end - interval.start) / MINUTES_PER_DAY * 100}%` }}><span>{decoration.label}</span></div>
+                      })}
                       {current && <div className="planner-cal-now" aria-hidden="true" style={{ top: `${timeOfDay(now) / MINUTES_PER_DAY * 100}%` }} />}
                       {Number.isFinite(targetMinute) && <div className="planner-cal-drop-slot" aria-hidden="true" style={{ top: targetMinute / 60 * HOUR_HEIGHT, height: HOUR_HEIGHT / 2 }} />}
                     </div>
@@ -333,8 +361,8 @@ export function Calendar({
                     <button className="planner-cal-month-add" type="button" aria-label={`Add event on ${FULL_DAY.format(day)}`} onClick={() => addEvent(day, undefined, true)}><Plus size={14} /></button>
                   </div>
                   {dayEvents.slice(0, 3).map((event) => (
-                    <EventButton key={eventKey(event)} event={event} onClick={editEvent}>
-                      {!event.allDay && <span>{SHORT_TIME.format(new Date(event.start))} </span>}{event.title}
+                    <EventButton key={eventKey(event)} event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}>
+                      <EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{!event.allDay && <span>{SHORT_TIME.format(new Date(event.start))} </span>}{event.title}
                     </EventButton>
                   ))}
                   {dayEvents.length > 3 && <button className="planner-cal-more" type="button" onClick={() => showWeekOf(day)}>+{dayEvents.length - 3} more</button>}
@@ -344,13 +372,14 @@ export function Calendar({
           </div>
         </div>
       )}
-      {editor && <EventEditor key={editor.existing ? eventKey(editor.existing) : editor.draft.start} state={editor} calendars={calendars} onSave={onSave} onDelete={onDelete} onClose={() => setEditor(null)} />}
+      {editor && <EventEditor key={editor.existing ? eventKey(editor.existing) : editor.draft.start} state={editor} calendars={calendars} onSave={onSave} onDelete={onDelete} onClose={() => setEditor(null)} allowBlocks={allowBlocks} />}
     </section>
   )
 }
 
-function EventEditor({ state, calendars, onSave, onDelete, onClose }: {
+function EventEditor({ state, calendars, onSave, onDelete, onClose, allowBlocks }: {
   state: EditorState
+  allowBlocks?: boolean
   calendars: CalendarSource[]
   onSave: CalendarProps['onSave']
   onDelete: CalendarProps['onDelete']
@@ -365,6 +394,7 @@ function EventEditor({ state, calendars, onSave, onDelete, onClose }: {
   const [description, setDescription] = useState(draft.description ?? '')
   const [location, setLocation] = useState(draft.location ?? '')
   const [calendarId, setCalendarId] = useState(draft.calendarId ?? '')
+  const [block, setBlock] = useState(!!draft.block)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
@@ -432,6 +462,8 @@ function EventEditor({ state, calendars, onSave, onDelete, onClose }: {
       timeZone: allDay ? undefined : draft.timeZone,
       endTimeZone: allDay ? undefined : draft.endTimeZone,
       recurrence: draft.recurrence,
+      taskId: draft.taskId,
+      block: block || undefined,
     }
     setBusy(true)
     setError('')
@@ -480,7 +512,10 @@ function EventEditor({ state, calendars, onSave, onDelete, onClose }: {
         </header>
         <div className="planner-cal-editor-fields">
           <label className="planner-cal-field">Title<input autoFocus={!readOnly} required value={title} onChange={(event) => setTitle(event.target.value)} readOnly={readOnly} /></label>
-          <label className="planner-cal-check"><input type="checkbox" checked={allDay} disabled={readOnly} onChange={(event) => toggleAllDay(event.target.checked)} /><Clock3 size={15} /> All day</label>
+          <div className="planner-cal-checks">
+            <label className="planner-cal-check"><input type="checkbox" checked={allDay} disabled={readOnly} onChange={(event) => toggleAllDay(event.target.checked)} /><Clock3 size={15} /> All day</label>
+            {allowBlocks && !allDay && calendarId === 'local' && <label className="planner-cal-check"><input type="checkbox" checked={block} disabled={readOnly} onChange={(event) => setBlock(event.target.checked)} /><Target size={15} /> Focus block</label>}
+          </div>
           <div className="planner-cal-editor-dates">
             <label className="planner-cal-field">Starts<input type={fieldsType} required value={start} onChange={(event) => changeStart(event.target.value)} readOnly={readOnly} /></label>
             <label className="planner-cal-field">Ends<input type={fieldsType} min={start} required value={end} onChange={(event) => setEnd(event.target.value)} readOnly={readOnly} /></label>

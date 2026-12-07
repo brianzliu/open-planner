@@ -167,6 +167,7 @@ h1, h2, h3, p { margin: 0; }
   position: relative; display: flex; align-items: flex-start; min-height: 32px; gap: 2px; padding: 1px 0;
   border-radius: 4px;
 }
+.task-row .task-main { padding: 3px 2px; }
 .task-row:hover { background: color-mix(in srgb, var(--hover) 60%, transparent); }
 .task-check {
   display: grid; place-items: center; width: 28px; height: 30px; border: 0; background: transparent; flex: none; padding: 0;
@@ -176,8 +177,8 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: inset 0 0 0 1.5px var(--ink); color: #fff; transition: background .1s ease;
 }
 .task-check:hover .checkbox { background: var(--hover); }
-.is-done .checkbox { background: var(--accent); box-shadow: none; }
-.task-title { flex: 1; padding: 3px 2px; overflow-wrap: anywhere; line-height: 1.5; cursor: text; }
+.is-done .checkbox, .checkbox[data-checked=true] { background: var(--accent); box-shadow: none; }
+.task-title { overflow-wrap: anywhere; line-height: 1.5; }
 .is-done .task-title { text-decoration: line-through; text-decoration-color: var(--faint); color: var(--faint); }
 .task-actions { display: flex; align-items: center; gap: 0; padding-top: 1px; opacity: 0; transition: opacity .1s ease; }
 .task-row:hover .task-actions, .task-row:focus-within .task-actions { opacity: 1; }
@@ -195,10 +196,6 @@ h1, h2, h3, p { margin: 0; }
 .task-composer .button { min-height: 24px; font-size: 13px; opacity: 0; }
 .task-composer:focus-within .button { opacity: 1; }
 .panel-empty { padding: 4px 2px 6px 30px; }
-.notes-panel textarea {
-  display: block; width: 100%; min-height: 220px; padding: 3px 2px; border: 0; outline: 0; resize: none;
-  background: transparent; line-height: 1.6; field-sizing: content;
-}
 
 /* ——— Calendar page ——— */
 .calendar-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 248px; align-items: start; gap: 24px; }

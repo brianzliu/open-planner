@@ -1,8 +1,9 @@
 import { CircleCheck, History, NotebookText } from 'lucide-react'
-import { dateFromDay, type Entries } from './model'
+import { dateFromDay, type Entries, type Task } from './model'
 import './history.css'
 
 interface SuggestionsProps {
+  tasks: Task[]
   entries: Entries
   query: string
   date: string
@@ -24,7 +25,7 @@ function words(text: string): string[] {
   return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) ?? []
 }
 
-function findMatches(entries: Entries, query: string, date: string) {
+function findMatches(tasks: Task[], entries: Entries, query: string, date: string) {
   const queryWords = words(query.slice(-240))
   const terms = new Set(queryWords.filter(word => word.length > 1 && !commonWords.has(word)))
   if (!terms.size) return []
@@ -53,11 +54,14 @@ function findMatches(entries: Entries, query: string, date: string) {
     if (!previous || previous.date < date) byText.set(key, match)
   }
 
+  for (const task of tasks) {
+    const taskDate = task.date ?? task.createdAt.slice(0, 10)
+    if (taskDate < date) add(taskDate, task.title, 'Task')
+  }
   for (const [entryDate, entry] of Object.entries(entries)) {
     if (entryDate >= date) continue
-    for (const task of entry.tasks) add(entryDate, task.title, 'Task')
     for (const line of entry.notes.split(/\n+/)) {
-      const sentences = line.trim().split(/(?<=[.!?])\s+/)
+      const sentences = line.replace(/^\s*(#{1,3}|[-*]( \[[ x]\])?|\d+\.|>)\s+/, '').trim().split(/(?<=[.!?])\s+/)
       for (const sentence of sentences) add(entryDate, sentence, 'Note')
     }
   }
@@ -67,8 +71,8 @@ function findMatches(entries: Entries, query: string, date: string) {
     .slice(0, 4)
 }
 
-export function Suggestions({ entries, query, date, onSelect }: SuggestionsProps) {
-  const matches = findMatches(entries, query, date)
+export function Suggestions({ tasks, entries, query, date, onSelect }: SuggestionsProps) {
+  const matches = findMatches(tasks, entries, query, date)
   if (!matches.length) return null
 
   return (
@@ -77,7 +81,7 @@ export function Suggestions({ entries, query, date, onSelect }: SuggestionsProps
       <ul>
         {matches.map(match => (
           <li key={match.key}>
-            <button type="button" className="planner-suggestion" onClick={() => onSelect(match.text)}>
+            <button type="button" className="planner-suggestion" onMouseDown={(event) => event.preventDefault()} onClick={() => onSelect(match.text)}>
               {match.kind === 'Task' ? <CircleCheck size={14} aria-hidden="true" /> : <NotebookText size={14} aria-hidden="true" />}
               <span className="planner-suggestion-text"><span className="history-visually-hidden">{match.kind}: </span>{match.text}</span>
               <time className="planner-suggestion-date" dateTime={match.date}>{suggestionDate.format(dateFromDay(match.date))}</time>
