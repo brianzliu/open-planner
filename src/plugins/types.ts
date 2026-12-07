@@ -13,6 +13,8 @@ export type PluginPage = {
   wide?: boolean
   /** Hidden pages are reachable by navigation but not listed in the sidebar. */
   hidden?: boolean
+  /** Breadcrumb text for a page that shows different content per parameter. */
+  crumb?: (param?: string) => string
   Component: FC<{ param?: string }>
 }
 

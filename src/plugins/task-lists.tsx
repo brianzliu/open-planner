@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays, CalendarRange, CheckCheck, ChevronDown, ChevronRight, Clock3, Inbox, Layers, ListChecks, MoreHorizontal, Plus, Sun } from 'lucide-react'
 import { dateFromDay, dayKey, LIST_COLORS, shiftDay, type Task } from '../model'
-import { addList, deleteList, sortTasks, updateList, useLists, usePlanner, useTasks } from '../planner'
+import { addList, deleteList, getLists, sortTasks, updateList, useLists, usePlanner, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
 import { EmojiGrid, Menu, MenuItem, PageHeader, Property } from '../ui'
@@ -162,6 +162,7 @@ export const taskLists: PlannerPlugin = {
   category: 'Layout',
   description: 'Lists in the TickTick or Microsoft To Do style: My Day, Next 7 days, Inbox, and your own lists. Notes live inside each task instead of on the page.',
   conflicts: ['daily-page'],
-  pages: [{ id: 'tasks', label: 'Tasks', Icon: ListChecks, emoji: '✅', hidden: true, Component: TasksPage }],
+  pages: [{ id: 'tasks', label: 'Tasks', Icon: ListChecks, emoji: '✅', hidden: true, Component: TasksPage,
+    crumb: (param = 'my-day') => SMART_VIEWS.find((view) => view.id === param)?.label ?? getLists().find((list) => `list:${list.id}` === param)?.name ?? 'Tasks' }],
   SidebarSection: TaskSidebar,
 }

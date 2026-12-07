@@ -209,3 +209,33 @@
   .main-column[data-peek=true] { margin-right: 0; }
   .sidebar-scroll { display: contents; }
 }
+
+/* ——— Planning and organizing plugins ——— */
+.callout {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; border-radius: 6px;
+  background: color-mix(in srgb, var(--hover) 70%, transparent); font-size: 14px;
+}
+.callout > svg { flex: none; color: var(--muted); }
+.callout > div { flex: 1 1 220px; min-width: 0; }
+.callout p { color: var(--muted); }
+.callout strong { font-weight: 600; }
+.toolbar-button { color: var(--muted); font-size: 13px; min-height: 26px; }
+.menu-meta { margin-left: auto; color: var(--faint); font-size: 12px; }
+.menu-divider { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.settings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
+.settings-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.example-list { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; }
+.example-list code, .field-help code { font-family: var(--mono); font-size: 12px; padding: 1px 4px; border-radius: 3px; background: var(--hover); color: var(--ink); }
+.chip-remove { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 2px; padding: 0; border: 0; border-radius: 2px; background: transparent; color: inherit; }
+.chip-remove:hover { background: var(--pressed); }
+.tag-input { width: 110px; }
+.subtasks { display: grid; gap: 0; width: 100%; }
+.subtask { display: flex; align-items: center; gap: 0; }
+.subtask .property-input { flex: 1; min-width: 0; }
+.subtask .task-check { width: 26px; height: 28px; }
+.subtask[data-done=true] .property-input { color: var(--faint); text-decoration: line-through; }
+.subtask .icon-button { opacity: 0; width: 24px; min-height: 24px; }
+.subtask:hover .icon-button { opacity: 1; }
+.subtask-new { color: var(--faint); padding-left: 6px; gap: 6px; }
+.task-peek .page-property { align-items: start; }
+.task-peek .page-property dt { min-height: 30px; }

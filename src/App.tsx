@@ -61,7 +61,7 @@ function Shell() {
         <div className="topbar">
           <div className="breadcrumb">
             <span>Open Planner</span><span className="crumb-sep">/</span>
-            <span className="crumb-current">{current.emoji} {current.label === 'Tasks' ? 'Tasks' : current.label}</span>
+            <span className="crumb-current">{current.emoji} {('crumb' in current && current.crumb?.(route.param)) || current.label}</span>
           </div>
           <div className="topbar-actions">
             {route.page === 'calendar' && planner.google.connected && <span className="tag tag-blue">Google synced</span>}
