@@ -269,9 +269,9 @@
 .planner-cal-month { display: grid; min-width: 560px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
 .planner-cal-month-weekday {
-  padding: 8px 6px;
+  padding: 8px 10px;
   color: var(--muted);
-  text-align: right;
+  text-align: left;
   font-size: 12px;
   font-weight: 500;
 }
