@@ -13,11 +13,12 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the static app in `dist/`.
 
-- **Today** keeps a to-do list and notes for each date. Previous entries can suggest matching tasks and note excerpts as you type.
-- **Calendar** has week and month views. Drag a to-do from the tray onto the calendar to create an event, or select the to-do to open the event editor. Every drop copies the title into a new event. Completing, editing, or deleting a to-do leaves its events intact.
-- **History** shows daily notes and completed and outstanding to-dos across weekly and monthly views. Open a day to see or edit the full entry.
+- **Today** shows a day's to-dos and notes on one page. Turn on **To-do lists** under Plugins for a Microsoft To Do–style layout instead, with My Day, smart views, and custom lists, where notes belong to each to-do.
+- **Calendar** has week and month views. Drag a to-do from the tray onto the calendar to create an event, or select the to-do to open the event editor. Completing, editing, or deleting a to-do leaves its events intact.
+- **History** shows daily notes and completed and outstanding to-dos across weekly and monthly views.
+- **Plugins** turns features on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, Markdown with slash commands, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, Claude-powered planning and task breakdown, themes, and density.
 
-To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device.
+To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the Claude plugins, say so on their card. API keys and tokens stay in the browser and are left out of exports.
 
 ## Connect Google Calendar
 
@@ -35,5 +36,9 @@ The app uses Google's browser token flow with calendar-list read access and even
 The frontend is React and TypeScript with browser-local storage. Deploy `dist/` to a static host, or point a Tauri 2 shell's `frontendDist` to `../dist` and `beforeBuildCommand` to `npm run build`. The same interface and local planner can run inside a macOS or Windows shell. For Google Calendar in a native package, use a desktop OAuth client and a system-browser authorization flow, then adapt `src/google.ts` at the authentication boundary. Browser and desktop profiles have separate local storage.
 
 The app ships as a web build. Desktop installers and the native Google OAuth flow are outside this version. [Tauri Vite setup](https://v2.tauri.app/start/frontend/vite/) · [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
+
+## Write a plugin
+
+Start from [`src/plugins/_template.tsx`](src/plugins/_template.tsx) and follow [docs/PLUGINS.md](docs/PLUGINS.md). Coding agents can use the `new-plugin` skill in `.claude/skills/`.
 
 `src/model.ts` defines the app's data. `src/History.tsx` and `src/Suggestions.tsx` read daily entries and are starting points for adding a search or agent integration. See [AGENTS.md](AGENTS.md) for contribution conventions.

@@ -11,7 +11,7 @@ const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-d
 const PRIVACY = 'Sends the to-dos and calendar times involved to Anthropic’s Claude API using your own API key.'
 
 /** Asks Claude for structured output that matches a Zod schema. The SDK loads only when first used. */
-async function askClaude<T>(prompt: string, schema: (z: typeof import('zod').z) => ZodType<T>): Promise<T> {
+export async function askClaude<T>(prompt: string, schema: (z: typeof import('zod').z) => ZodType<T>): Promise<T> {
   const apiKey = readPluginData('ai', 'api-key', '')
   if (!apiKey) throw new Error('Add your Anthropic API key in this plugin’s settings first.')
   const [{ default: Anthropic }, { betaZodOutputFormat }, { z }] = await Promise.all([
