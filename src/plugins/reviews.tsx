@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { BarChart3, ChevronLeft, ChevronRight, Moon, Trophy } from 'lucide-react'
 import { startOfWeek } from '../calendar-dates'
-import { addDays, dateFromDay, dayKey, formatMinutes, shiftDay, type Task } from '../model'
-import { appendNotes, getTasks, readPluginData, updateTask, useLists, usePluginData, usePluginOn, useTasks } from '../planner'
+import { addDays, dateFromDay, dayKey, formatMinutes, isPlannedOn, plannedDays, shiftDay, type Task } from '../model'
+import { appendNotes, carryOver, getTasks, readPluginData, updateTask, useLists, usePluginData, usePluginOn, useTasks } from '../planner'
 import { PageHeader, Property } from '../ui'
 import { HorizontalBars, PairedBars, RatingLines } from './charts'
 import type { FocusSession } from './focus'
@@ -21,7 +21,7 @@ function DailyReview({ day }: { day: string }) {
   const [reviewed, setReviewed] = usePluginData<Record<string, 'done' | 'later'>>('daily-review', 'reviewed', {})
   const [opened, setOpened] = usePluginData<string>('daily-review', 'opened', '')
   const [answers, setAnswers] = useState<string[]>([])
-  const tasks = useTasks().filter((task) => task.date === day)
+  const tasks = useTasks().filter((task) => isPlannedOn(task, day))
   const today = dayKey(new Date())
   const due = day === today && (new Date().getHours() >= settings.hour || opened === day)
   if (!due || reviewed[day]) return null
@@ -41,7 +41,7 @@ function DailyReview({ day }: { day: string }) {
       {open.length > 0 && (
         <div className="callout">
           <div><strong>{open.length} still open</strong><p>{open.map((task) => task.title).join(', ')}</p></div>
-          <button type="button" className="button button-outline" onClick={() => open.forEach((task) => updateTask(task.id, { date: tomorrow }))}>Move to tomorrow</button>
+          <button type="button" className="button button-outline" onClick={() => open.forEach((task) => carryOver(task, tomorrow))}>Move to tomorrow</button>
         </div>
       )}
       {settings.prompts.map((prompt, index) => (
@@ -102,7 +102,7 @@ function WeeklyReview() {
   const days = Array.from({ length: 7 }, (_, index) => dayKey(addDays(start, index)))
   const weekKey = days[0]
   const [reflections, setReflections] = usePluginData<Record<string, string>>('weekly-review', 'reflections', {})
-  const planned = tasks.filter((task) => task.date && task.date >= days[0] && task.date <= days[6])
+  const planned = tasks.filter((task) => plannedDays(task).some((day) => day >= days[0] && day <= days[6]))
   const done = planned.filter((task) => task.completed)
   const weekSessions = sessions.filter((session) => { const day = dayKey(new Date(session.start)); return day >= days[0] && day <= days[6] })
   const focusMinutes = weekSessions.reduce((sum, session) => sum + session.minutes, 0)
@@ -146,8 +146,8 @@ function WeeklyReview() {
         <h2>Planned and done by day</h2>
         <PairedBars names={['Planned', 'Done']} data={days.map((day) => ({
           label: weekdayShort.format(dateFromDay(day)),
-          a: planned.filter((task) => task.date === day).length,
-          b: done.filter((task) => task.date === day).length,
+          a: planned.filter((task) => isPlannedOn(task, day)).length,
+          b: done.filter((task) => task.completedAt && dayKey(new Date(task.completedAt)) === day).length,
         }))} />
       </section>
       <section className="review-section">

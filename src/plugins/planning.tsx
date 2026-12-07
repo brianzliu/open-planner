@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { CornerDownRight, LayoutTemplate, Trash2 } from 'lucide-react'
-import { dateFromDay, dayKey, formatMinutes, RECURRENCE_LABELS, shiftDay, type Priority, type Recurrence, type Subtask } from '../model'
-import { addTask, getTasks, isPluginOn, updateTask, usePluginData, useTasks } from '../planner'
+import { dateFromDay, dayKey, formatMinutes, isPlannedOn, type Priority, type Recurrence, RECURRENCE_LABELS, shiftDay, type Subtask } from '../model'
+import { addTask, carryOver, getTasks, isBehind, isPluginOn, updateTask, usePluginData, useTasks } from '../planner'
 import { Menu, MenuItem } from '../ui'
 import type { ParsedTitle, PlannerPlugin } from './types'
 
@@ -10,14 +10,14 @@ import type { ParsedTitle, PlannerPlugin } from './types'
 type RolloverMode = 'auto' | 'ask'
 
 function moveUnfinished(today: string) {
-  for (const task of getTasks()) if (!task.completed && task.date && task.date < today) updateTask(task.id, { date: today })
+  for (const task of getTasks()) if (isBehind(task, today)) carryOver(task, today)
 }
 
 function RolloverBackground() {
   const [mode] = usePluginData<RolloverMode>('rollover', 'mode', 'ask')
   const tasks = useTasks()
   const today = dayKey(new Date())
-  const pending = tasks.some((task) => !task.completed && task.date && task.date < today)
+  const pending = tasks.some((task) => isBehind(task, today))
   useEffect(() => {
     if (mode === 'auto' && pending) moveUnfinished(today)
   }, [mode, pending, today])
@@ -28,7 +28,7 @@ function RolloverBanner({ day }: { day: string }) {
   const [mode] = usePluginData<RolloverMode>('rollover', 'mode', 'ask')
   const [dismissed, setDismissed] = usePluginData<string>('rollover', 'dismissed', '')
   const today = dayKey(new Date())
-  const late = useTasks().filter((task) => !task.completed && task.date && task.date < today)
+  const late = useTasks().filter((task) => isBehind(task, today))
   if (mode !== 'ask' || day !== today || dismissed === today || !late.length) return null
   return (
     <div className="callout">
@@ -71,7 +71,7 @@ type Template = { id: string; name: string; tasks: TemplateTask[] }
 
 function TemplateMenu({ day, listId }: { day?: string; listId?: string }) {
   const [templates, setTemplates] = usePluginData<Template[]>('templates', 'items', [])
-  const tasks = useTasks().filter((task) => listId ? task.listId === listId : task.date === day)
+  const tasks = useTasks().filter((task) => listId ? task.listId === listId : !!day && isPlannedOn(task, day))
   if (!day && !listId) return null
   return (
     <Menu label="Templates" className="button toolbar-button" align="end" trigger={<><LayoutTemplate size={14} /> Templates</>}>

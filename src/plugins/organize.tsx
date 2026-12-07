@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Flag, Hash, ListChecks, Plus, Repeat, Tag, Timer, CalendarClock, X } from 'lucide-react'
-import { dateFromDay, dayKey, formatMinutes, LIST_COLORS, RECURRENCE_LABELS, shiftDay, type Priority, type Recurrence, type Task } from '../model'
+import { dateFromDay, dayKey, formatMinutes, isPlannedOn, plannedDays, LIST_COLORS, RECURRENCE_LABELS, shiftDay, type Priority, type Recurrence, type Task } from '../model'
 import { addList, getLists, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
@@ -10,12 +10,7 @@ import type { PlannerPlugin } from './types'
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 export const DURATIONS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240]
 
-export function dueLabel(due: string, today = dayKey(new Date())) {
-  if (due === today) return 'Due today'
-  if (due === shiftDay(today, 1)) return 'Due tomorrow'
-  if (due < today) return `Overdue · ${shortDate.format(dateFromDay(due))}`
-  return `Due ${shortDate.format(dateFromDay(due))}`
-}
+export { dueLabel } from '../model'
 
 /* ——— Time estimates and deadlines ——— */
 
@@ -27,29 +22,23 @@ function EstimateFields({ task }: { task: Task }) {
         {[...new Set([...DURATIONS, ...(task.duration ? [task.duration] : [])])].sort((a, b) => a - b).map((minutes) => <option key={minutes} value={minutes}>{formatMinutes(minutes)}</option>)}
       </select>
     </Property>
-    <Property icon={<CalendarClock size={15} />} label="Deadline">
-      <input type="date" className="property-input" value={task.due ?? ''} onChange={(event) => updateTask(task.id, { due: event.target.value || undefined })} />
-    </Property>
   </>
 }
 
 function EstimateBadges({ task }: { task: Task }) {
-  const today = dayKey(new Date())
-  const tone = task.completed || !task.due ? '' : task.due < today ? 'badge-red' : task.due === today ? 'badge-orange' : ''
-  return <>
-    {task.duration ? <span className="badge"><Timer size={11} /> {formatMinutes(task.duration)}</span> : null}
-    {task.due && <span className={`badge ${tone}`}><CalendarClock size={11} /> {dueLabel(task.due, today)}</span>}
-  </>
+  return task.duration ? <span className="badge"><Timer size={11} /> {formatMinutes(task.duration)}</span> : null
 }
 
 function PlannedTime({ day }: { day: string }) {
-  const tasks = useTasks().filter((task) => task.date === day)
-  const open = tasks.filter((task) => !task.completed).reduce((sum, task) => sum + (task.duration ?? 0), 0)
-  const done = tasks.filter((task) => task.completed).reduce((sum, task) => sum + (task.duration ?? 0), 0)
+  const tasks = useTasks().filter((task) => isPlannedOn(task, day))
+  // A to-do spread over several days counts an even share of its estimate on each one.
+  const share = (task: Task) => (task.duration ?? 0) / plannedDays(task).length
+  const open = tasks.filter((task) => !task.completed).reduce((sum, task) => sum + share(task), 0)
+  const done = tasks.filter((task) => task.completed).reduce((sum, task) => sum + share(task), 0)
   const unestimated = tasks.filter((task) => !task.completed && !task.duration).length
   return (
     <Property icon={<Timer size={15} />} label="Workload">
-      {open || done ? <span>{formatMinutes(open)} left{done ? <span className="muted"> · {formatMinutes(done)} done</span> : null}</span> : <span className="muted">No estimates yet</span>}
+      {open || done ? <span>{formatMinutes(Math.round(open))} left{done ? <span className="muted"> · {formatMinutes(Math.round(done))} done</span> : null}</span> : <span className="muted">No estimates yet</span>}
       {unestimated > 0 && <span className="muted">· {unestimated} without an estimate</span>}
     </Property>
   )
@@ -57,10 +46,10 @@ function PlannedTime({ day }: { day: string }) {
 
 export const estimates: PlannerPlugin = {
   id: 'estimates',
-  name: 'Time estimates and deadlines',
+  name: 'Time estimates',
   emoji: '⏳',
   category: 'Planning',
-  description: 'Give to-dos a duration and a due date. Overdue work turns red, and each day shows how much work is planned.',
+  description: 'Give to-dos a duration and see how much work each day holds. Work spread over several days counts a share on each.',
   TaskFields: EstimateFields,
   TaskBadges: EstimateBadges,
   DayProperty: PlannedTime,

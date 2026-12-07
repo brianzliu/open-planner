@@ -11,8 +11,10 @@ export type Task = {
   completedAt?: string
   createdAt: string
   order: number
-  /** The day the task is planned for (YYYY-MM-DD). Tasks without a date live in the inbox. */
+  /** The first day the task is planned for (YYYY-MM-DD). Tasks without a date live in the inbox. */
   date?: string
+  /** Further days to work on it, for work spread over several days before it is due. */
+  workDays?: string[]
   listId?: string
   notes?: string
   due?: string
@@ -116,6 +118,40 @@ export function nextOccurrence(day: string, recurrence: Recurrence): string {
     }
     case 'yearly': return dayKey(new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()))
   }
+}
+
+/** Every day a task is planned for, earliest first. */
+export function plannedDays(task: Pick<Task, 'date' | 'workDays'>): string[] {
+  return [...new Set([task.date, ...(task.workDays ?? [])].filter((day): day is string => !!day))].sort()
+}
+
+export function isPlannedOn(task: Pick<Task, 'date' | 'workDays'>, day: string): boolean {
+  return task.date === day || !!task.workDays?.includes(day)
+}
+
+/** The task fields for a set of planned days: the earliest is `date`, the rest are `workDays`. */
+export function plannedFields(days: string[]): Pick<Task, 'date' | 'workDays'> {
+  const [date, ...rest] = [...new Set(days)].sort()
+  return { date, workDays: rest.length ? rest : undefined }
+}
+
+/** Days from `from` to `to`, inclusive. */
+export function daysBetween(from: string, to: string, skipWeekends = false): string[] {
+  const days: string[] = []
+  for (let day = from; day <= to && days.length < 366; day = shiftDay(day, 1)) {
+    const weekday = dateFromDay(day).getDay()
+    if (!skipWeekends || (weekday !== 0 && weekday !== 6)) days.push(day)
+  }
+  return days
+}
+
+const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
+
+export function dueLabel(due: string, today = dayKey(new Date())) {
+  if (due === today) return 'Due today'
+  if (due === shiftDay(today, 1)) return 'Due tomorrow'
+  if (due < today) return `Overdue · ${shortDate.format(dateFromDay(due))}`
+  return `Due ${shortDate.format(dateFromDay(due))}`
 }
 
 export const RECURRENCE_LABELS: Record<Recurrence, string> = {

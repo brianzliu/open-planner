@@ -88,6 +88,8 @@ All data stays in the browser's `localStorage`. The planner must stay fully usab
 | Other plugins | `usePluginOn(id)`, `isPluginOn(id)` |
 | Navigation | `usePlanner()`: `today`, `day`, `openDay(day)`, `navigate(page, param)`, `selectTask(id)`, `schedule(task)` |
 
+A to-do can be planned for several days before it is due: `date` is the first day and `workDays` holds the rest. To ask whether a to-do belongs on a day, use `isPlannedOn(task, day)` and `plannedDays(task)` from `model.ts`, never `task.date === day`. Change the days with `setPlannedDays(id, days)`, and bring unfinished work forward with `carryOver(task, day)`. `due` is the deadline and is separate from the planned days.
+
 To-dos and calendar events are separate. Link them with `event.taskId`; never assume a to-do has an event or the reverse. Days are `YYYY-MM-DD` strings from `dayKey(date)` in local time. Use `shiftDay`, `addDays`, and `dateFromDay` from [`src/model.ts`](../src/model.ts) rather than date math on strings.
 
 If a plugin needs a new field on `Task`, add it as optional in `model.ts` so existing data keeps working.

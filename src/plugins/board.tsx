@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Columns3, Plus } from 'lucide-react'
-import { dayKey, shiftDay, TASK_DRAG_TYPE, type Priority, type Task, type TaskDrag } from '../model'
+import { dayKey, isPlannedOn, plannedDays, type Priority, shiftDay, type Task, TASK_DRAG_TYPE, type TaskDrag } from '../model'
 import { addTask, setTaskCompleted, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { Checkbox, setTaskDrag } from '../tasks/TaskRow'
 import { PageHeader, Property } from '../ui'
@@ -35,8 +35,8 @@ function Board() {
   const today = dayKey(new Date())
   const weekEnd = shiftDay(today, 6)
   const inScope = sortTasks(tasks.filter((task) => {
-    if (scope === 'today') return task.date === today || (!task.completed && !!task.date && task.date < today)
-    if (scope === 'week') return (!!task.date && task.date <= weekEnd && (task.date >= today || !task.completed)) || (!!task.due && task.due <= weekEnd && !task.completed)
+    if (scope === 'today') return isPlannedOn(task, today) || (!task.completed && !!task.date && plannedDays(task).every((day) => day < today))
+    if (scope === 'week') return plannedDays(task).some((day) => day <= weekEnd && (day >= today || !task.completed)) || (!!task.due && task.due <= weekEnd && !task.completed)
     return !task.completed || (task.completedAt ?? '') >= shiftDay(today, -7)
   }))
   const scopeDate = scope === 'all' ? {} : { date: today }

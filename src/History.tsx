@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Circle, NotebookText, PanelTopOpen } from 'lucide-react'
-import { addDays, dateFromDay, dayKey, type Task } from './model'
+import { addDays, dateFromDay, dayKey, plannedDays, type Task } from './model'
 import { useEntries, useTasks } from './planner'
 import { Slot } from './plugins/Slot'
 import './history.css'
@@ -76,9 +76,11 @@ export function History({ onOpenDay }: HistoryProps) {
   const endKey = dayKey(end)
   const entries: Record<string, DayData> = {}
   for (const task of allTasks) {
-    if (!task.date || task.date < startKey || task.date > endKey) continue
-    entries[task.date] ??= { tasks: [], notes: '' }
-    entries[task.date].tasks.push(task)
+    for (const date of plannedDays(task)) {
+      if (date < startKey || date > endKey) continue
+      entries[date] ??= { tasks: [], notes: '' }
+      entries[date].tasks.push(task)
+    }
   }
   for (const [date, entry] of Object.entries(noteEntries)) {
     if (date < startKey || date > endKey || !entry.notes.trim()) continue

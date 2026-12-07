@@ -408,3 +408,14 @@
 :root[data-density="spacious"] .nav-item { min-height: 36px; }
 :root[data-density="spacious"] .board-cards, :root[data-density="spacious"] .task-list { gap: 4px; }
 .board-card .task-badges:empty { display: none; }
+
+/* ——— Planned days ——— */
+.planned-days { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.day-chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 8px; min-height: 24px; border-radius: 4px; background: var(--hover); font-size: 13px; white-space: nowrap; }
+.day-chip[data-today="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.day-chip[data-past="true"] { color: var(--faint); }
+.day-chip button { display: grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; opacity: .6; }
+.day-chip button:hover { opacity: 1; background: var(--pressed); }
+.day-picker { width: 34px; color: transparent; cursor: pointer; }
+.day-picker::-webkit-datetime-edit { display: none; }
+.planned-count { font-size: 13px; margin-left: 4px; }

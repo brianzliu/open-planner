@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, ListTodo } from 'lucide-react'
-import { dateFromDay, shiftDay } from '../model'
+import { dateFromDay, isPlannedOn, shiftDay } from '../model'
 import { setNotes, sortTasks, useEntries, usePlanner, useTasks } from '../planner'
 import { NoteEditor } from '../notes/NoteEditor'
 import { TaskComposer } from '../tasks/TaskComposer'
@@ -26,7 +26,7 @@ export function DayNavigator() {
 
 function DailyPage() {
   const { day, today } = usePlanner()
-  const tasks = sortTasks(useTasks().filter((task) => task.date === day))
+  const tasks = sortTasks(useTasks().filter((task) => isPlannedOn(task, day)))
   const entries = useEntries()
   const completed = tasks.filter((task) => task.completed).length
   return (
@@ -48,7 +48,7 @@ function DailyPage() {
               {completed}/{tasks.length}
             </span>}
           </header>
-          {tasks.length > 0 && <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} />)}</ul>}
+          {tasks.length > 0 && <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} day={day} />)}</ul>}
           <TaskComposer defaults={{ date: day }} suggestDate={day}
             placeholder={tasks.length ? 'Add a to-do' : 'What do you want to get done? Press Enter to add'} />
         </section>

@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
-import { CalendarDays, CalendarPlus, ChevronsRight, FolderOpen, Sun, Trash2 } from 'lucide-react'
-import { dayKey, shiftDay } from '../model'
+import { CalendarDays, CalendarPlus, ChevronsRight, FolderOpen, Trash2 } from 'lucide-react'
 import { deleteTask, toggleTask, updateTask, useEnabledPlugins, useLists, usePlanner, useTasks } from '../planner'
 import { NoteEditor } from '../notes/NoteEditor'
 import { Slot } from '../plugins/Slot'
 import { Property } from '../ui'
+import { PlannedDaysFields } from './PlannedDays'
 import { Checkbox } from './TaskRow'
 
 const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -16,7 +16,6 @@ export function TaskDetail() {
   const lists = useLists()
   const listsOn = useEnabledPlugins().some((plugin) => plugin.id === 'task-lists' || plugin.id === 'projects')
   const task = tasks.find((current) => current.id === planner.selectedTaskId)
-  const today = dayKey(new Date())
 
   useEffect(() => {
     if (!planner.selectedTaskId) return
@@ -44,11 +43,7 @@ export function TaskDetail() {
             onBlur={(event) => { if (!event.target.value.trim()) updateTask(task.id, { title: 'Untitled' }) }} />
         </div>
         <dl className="page-properties">
-          <Property icon={<Sun size={15} />} label="Planned for">
-            <input type="date" className="property-input" value={task.date ?? ''} onChange={(event) => updateTask(task.id, { date: event.target.value || undefined })} />
-            {task.date !== today && <button type="button" className="button" onClick={() => updateTask(task.id, { date: today })}>Today</button>}
-            {task.date !== shiftDay(today, 1) && <button type="button" className="button" onClick={() => updateTask(task.id, { date: shiftDay(today, 1) })}>Tomorrow</button>}
-          </Property>
+          <PlannedDaysFields task={task} />
           {listsOn && (
             <Property icon={<FolderOpen size={15} />} label="List">
               <select className="property-input" value={task.listId ?? ''} onChange={(event) => updateTask(task.id, { listId: event.target.value || undefined })}>

@@ -1,6 +1,6 @@
 import { CalendarPlus, CircleAlert, GripVertical, Link2, RefreshCw } from 'lucide-react'
 import { Calendar } from '../Calendar'
-import { dateFromDay, LOCAL_CALENDAR, TASK_DRAG_TYPE } from '../model'
+import { dateFromDay, isPlannedOn, LOCAL_CALENDAR, TASK_DRAG_TYPE } from '../model'
 import { sortTasks, usePlanner, usePluginOn, useTasks } from '../planner'
 import { Slot } from '../plugins/Slot'
 import { setTaskDrag } from '../tasks/TaskRow'
@@ -11,7 +11,7 @@ const localCalendar = { id: LOCAL_CALENDAR, name: 'Local calendar', writable: tr
 
 function TaskTray({ calendarName }: { calendarName: string }) {
   const planner = usePlanner()
-  const tasks = sortTasks(useTasks().filter((task) => task.date === planner.day && !task.completed))
+  const tasks = sortTasks(useTasks().filter((task) => isPlannedOn(task, planner.day) && !task.completed))
   return (
     <aside className="work-panel task-tray" aria-labelledby="tray-heading">
       <header className="panel-heading"><h2 id="tray-heading">To-dos</h2><p>{planner.day === planner.today ? 'Today' : shortDate.format(dateFromDay(planner.day))}</p></header>

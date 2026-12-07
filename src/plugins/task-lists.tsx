@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarDays, CalendarRange, CheckCheck, ChevronDown, ChevronRight, Clock3, Inbox, Layers, ListChecks, MoreHorizontal, Plus, Sun } from 'lucide-react'
-import { dateFromDay, dayKey, LIST_COLORS, shiftDay, type Task } from '../model'
+import { dateFromDay, dayKey, isPlannedOn, LIST_COLORS, plannedDays, shiftDay, type Task } from '../model'
 import { addList, deleteList, getLists, sortTasks, updateList, useLists, usePlanner, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
@@ -14,8 +14,8 @@ const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'l
 
 type SmartView = { id: string; label: string; emoji: string; Icon: typeof Sun; filter: (task: Task, today: string) => boolean }
 const SMART_VIEWS: SmartView[] = [
-  { id: 'my-day', label: 'My Day', emoji: '☀️', Icon: Sun, filter: (task, today) => task.date === today },
-  { id: 'next7', label: 'Next 7 days', emoji: '🗓️', Icon: CalendarRange, filter: (task, today) => inWeek(task.date, today) || inWeek(task.due, today) },
+  { id: 'my-day', label: 'My Day', emoji: '☀️', Icon: Sun, filter: (task, today) => isPlannedOn(task, today) },
+  { id: 'next7', label: 'Next 7 days', emoji: '🗓️', Icon: CalendarRange, filter: (task, today) => plannedDays(task).some((day) => inWeek(day, today)) || inWeek(task.due, today) },
   { id: 'inbox', label: 'Inbox', emoji: '📥', Icon: Inbox, filter: (task) => !task.listId && !task.date },
   { id: 'all', label: 'All tasks', emoji: '🗂️', Icon: Layers, filter: () => true },
   { id: 'completed', label: 'Completed', emoji: '✅', Icon: CheckCheck, filter: (task) => task.completed },
@@ -71,7 +71,7 @@ function TaskSidebar() {
   )
 }
 
-function Group({ label, tasks, showDate, collapsible }: { label?: string; tasks: Task[]; showDate?: boolean; collapsible?: boolean }) {
+function Group({ label, tasks, showDate, collapsible, day }: { label?: string; tasks: Task[]; showDate?: boolean; collapsible?: boolean; day?: string }) {
   const [open, setOpen] = useState(!collapsible)
   if (!tasks.length) return null
   return (
@@ -79,7 +79,7 @@ function Group({ label, tasks, showDate, collapsible }: { label?: string; tasks:
       {label && (collapsible
         ? <button type="button" className="group-label group-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {label} <span>{tasks.length}</span></button>
         : <h3 className="group-label">{label} <span>{tasks.length}</span></h3>)}
-      {open && <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} showDate={showDate} />)}</ul>}
+      {open && <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} showDate={showDate} day={day} />)}</ul>}
     </section>
   )
 }
@@ -98,14 +98,15 @@ function TasksPage({ param }: { param?: string }) {
   const defaults: Partial<Task> = list ? { listId: list.id } : view === 'my-day' || view === 'next7' ? { date: today } : {}
   const day = view === 'my-day' ? today : undefined
 
-  let groups: { label?: string; tasks: Task[] }[] = [{ tasks: open }]
+  let groups: { label?: string; day?: string; tasks: Task[] }[] = [{ tasks: open, day }]
   if (view === 'next7') {
     const byDay = new Map<string, Task[]>()
     for (const task of open) {
-      const key = task.date && inWeek(task.date, today) ? task.date : task.due!
-      byDay.set(key, [...byDay.get(key) ?? [], task])
+      // A to-do spread over several days appears under each of them.
+      const planned = plannedDays(task).filter((current) => inWeek(current, today))
+      for (const key of planned.length ? planned : [task.due!]) byDay.set(key, [...byDay.get(key) ?? [], task])
     }
-    groups = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => ({ label: relativeDay(key, today), tasks: items }))
+    groups = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => ({ label: relativeDay(key, today), day: key, tasks: items }))
   } else if (view === 'all') {
     groups = [{ label: 'Inbox', tasks: open.filter((task) => !task.listId) },
       ...lists.map((current) => ({ label: `${current.emoji} ${current.name}`, tasks: open.filter((task) => task.listId === current.id) }))]
@@ -144,7 +145,7 @@ function TasksPage({ param }: { param?: string }) {
             <div className="panel-tools"><Slot name="ListToolbar" day={day} listId={list?.id} /></div>
           </header>
           {view !== 'completed' && <TaskComposer defaults={defaults} placeholder={`Add a task${list ? ` to ${list.name}` : view === 'my-day' ? ' to My Day' : ''}`} />}
-          {groups.map((group, index) => <Group key={group.label ?? index} label={group.label} tasks={group.tasks} showDate={view !== 'my-day' && view !== 'next7'} />)}
+          {groups.map((group, index) => <Group key={group.label ?? index} label={group.label} day={group.day} tasks={group.tasks} showDate={view !== 'my-day' && view !== 'next7'} />)}
           {!open.length && view !== 'completed' && <p className="panel-empty">{view === 'my-day' ? 'Nothing planned for today yet. Add a task or pick some from your lists.' : 'No open tasks here.'}</p>}
           <Group label="Completed" tasks={done} showDate collapsible={view !== 'completed'} />
         </section>

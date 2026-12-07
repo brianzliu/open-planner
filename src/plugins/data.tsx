@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, FileJson, FileSpreadsheet, FileText, Upload } from 'lucide-react'
-import { dayKey, downloadFile, type Entries, type Task, type TaskList } from '../model'
+import { dayKey, downloadFile, type Entries, isPlannedOn, plannedDays, type Task, type TaskList } from '../model'
 import { getLists, getTasks, KEYS } from '../planner'
 import { isSecretKey, plannerKeys, readStored, restoreStored } from '../storage'
 import type { PlannerPlugin } from './types'
@@ -20,12 +20,12 @@ function exportMarkdown() {
   const tasks = getTasks()
   const lists = getLists()
   const entries = readStored<Entries>(KEYS.entries, {})
-  const days = [...new Set([...Object.keys(entries), ...tasks.flatMap((task) => task.date ? [task.date] : [])])].sort().reverse()
+  const days = [...new Set([...Object.keys(entries), ...tasks.flatMap((task) => plannedDays(task))])].sort().reverse()
   const line = (task: Task) => `- [${task.completed ? 'x' : ' '}] ${task.title}${task.due ? ` (due ${task.due})` : ''}${task.tags?.length ? ` ${task.tags.map((tag) => `#${tag}`).join(' ')}` : ''}`
   const parts = ['# Open Planner export', '']
   for (const day of days) {
     parts.push(`## ${day}`, '')
-    const dayTasks = tasks.filter((task) => task.date === day)
+    const dayTasks = tasks.filter((task) => isPlannedOn(task, day))
     if (dayTasks.length) parts.push(...dayTasks.map(line), '')
     if (entries[day]?.notes.trim()) parts.push(entries[day].notes.trim(), '')
   }
@@ -47,7 +47,7 @@ function exportCsv() {
     return /[",\n]/.test(text) || /^[=+\-@]/.test(text) ? `"${text.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : text
   }
   const head = ['title', 'completed', 'planned', 'due', 'list', 'priority', 'estimate_minutes', 'focused_minutes', 'tags', 'notes', 'created', 'completed_at']
-  const rows = getTasks().map((task) => [task.title, task.completed, task.date, task.due, task.listId ? lists.get(task.listId) : '', task.priority, task.duration, task.timeSpent, task.tags?.join(' '), task.notes, task.createdAt, task.completedAt].map(cell).join(','))
+  const rows = getTasks().map((task) => [task.title, task.completed, plannedDays(task).join(' '), task.due, task.listId ? lists.get(task.listId) : '', task.priority, task.duration, task.timeSpent, task.tags?.join(' '), task.notes, task.createdAt, task.completedAt].map(cell).join(','))
   downloadFile(`open-planner-tasks-${dayKey(new Date())}.csv`, [head.join(','), ...rows].join('\n'), 'text/csv')
 }
 

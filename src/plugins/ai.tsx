@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Check, Sparkles, Wand2, X } from 'lucide-react'
 import type { ZodType } from 'zod'
-import { dateFromDay, dayKey, LOCAL_CALENDAR, type Task } from '../model'
-import { readPluginData, updateTask, usePlanner, usePluginData, useTasks } from '../planner'
+import { dateFromDay, dayKey, isPlannedOn, LOCAL_CALENDAR, plannedDays, type Task } from '../model'
+import { carryOver, readPluginData, updateTask, usePlanner, usePluginData, useTasks } from '../planner'
 import { DEFAULT_HOURS } from './scheduling'
 import type { PlannerPlugin } from './types'
 
@@ -70,7 +70,7 @@ function PlanMyDay({ day }: { day: string }) {
   const [error, setError] = useState('')
   const today = dayKey(new Date())
   if (day < today) return null
-  const open = tasks.filter((task) => !task.completed && (task.date === day || (task.date && task.date < day) || (task.due && task.due <= day)))
+  const open = tasks.filter((task) => !task.completed && (isPlannedOn(task, day) || plannedDays(task).every((planned) => planned < day) && !!task.date || (task.due && task.due <= day)))
   const dayStart = dateFromDay(day).getTime()
   const busyTimes = planner.events.filter((event) => !event.allDay && new Date(event.end).getTime() > dayStart && new Date(event.start).getTime() < dayStart + 86_400_000)
 
@@ -115,7 +115,7 @@ function PlanMyDay({ day }: { day: string }) {
     for (const block of plan.blocks) {
       if (!block.taskId) continue
       await planner.saveEvent({ title: block.title, start: toTime(day, block.start).toISOString(), end: toTime(day, block.end).toISOString(), allDay: false, calendarId: LOCAL_CALENDAR, taskId: block.taskId })
-      updateTask(block.taskId, { date: day })
+      { const task = open.find((current) => current.id === block.taskId); if (task) carryOver(task, day) }
     }
     setPlan(null)
   }

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  calendarRange, dateFromDay, dayKey, eventFromDraft, LOCAL_CALENDAR, nextOccurrence,
+  calendarRange, dateFromDay, dayKey, eventFromDraft, isPlannedOn, LOCAL_CALENDAR, nextOccurrence, plannedDays, plannedFields,
   type Entries, type EventDraft, type LegacyDayEntry, type PlannerEvent, type Task, type TaskList,
 } from './model'
 import { readStored, useStored, writeStored } from './storage'
@@ -60,6 +60,26 @@ export function updateTask(id: string, patch: Partial<Task> | ((task: Task) => P
   writeStored<Task[]>(KEYS.tasks, (tasks) => tasks.map((task) => task.id === id ? { ...task, ...(typeof patch === 'function' ? patch(task) : patch) } : task), EMPTY_TASKS)
 }
 
+/** Plan a task for exactly these days. An empty list sends it back to the inbox. */
+export function setPlannedDays(id: string, days: string[]) {
+  updateTask(id, days.length ? plannedFields(days) : { date: undefined, workDays: undefined })
+}
+
+/**
+ * Bring unfinished work forward to `day`. A task planned for one day moves; a task spread over
+ * several days keeps its earlier days as history and gains this one.
+ */
+export function carryOver(task: Task, day: string) {
+  if (isPlannedOn(task, day)) return
+  if (task.workDays?.length) setPlannedDays(task.id, [...plannedDays(task), day])
+  else updateTask(task.id, { date: day })
+}
+
+/** Whether an unfinished task has nothing planned from `today` on. */
+export function isBehind(task: Task, today: string) {
+  return !task.completed && !!task.date && plannedDays(task).every((day) => day < today)
+}
+
 export function deleteTask(id: string) {
   writeStored<Task[]>(KEYS.tasks, (tasks) => tasks.filter((task) => task.id !== id), EMPTY_TASKS)
 }
@@ -74,7 +94,7 @@ export function setTaskCompleted(id: string, completed: boolean) {
     const next = nextOccurrence(from, task.recurrence)
     const shift = (day?: string) => day ? dayKey(new Date(dateFromDay(day).getTime() + dateFromDay(next).getTime() - dateFromDay(from).getTime())) : undefined
     const { id: _id, completedAt: _at, timeSpent: _spent, ...rest } = task
-    addTask({ ...rest, completed: false, date: task.date ? next : undefined, due: shift(task.due) ?? (task.date ? undefined : next), subtasks: task.subtasks?.map((subtask) => ({ ...subtask, completed: false })) })
+    addTask({ ...rest, completed: false, date: task.date ? next : undefined, workDays: task.workDays?.map((day) => shift(day)!), due: shift(task.due) ?? (task.date ? undefined : next), subtasks: task.subtasks?.map((subtask) => ({ ...subtask, completed: false })) })
   }
   for (const plugin of enabledPlugins()) plugin.onTaskCompleted?.(task, plannerRef.current!)
 }
