@@ -143,6 +143,7 @@ export function NoteEditor({ value, onChange, placeholder, labelledBy, day, sugg
         onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
         onChange={(event) => {
           const { value: next, selectionStart } = event.currentTarget
+          setEditing(true)
           setCaret(selectionStart)
           onChange(next)
           detectSlash(next, selectionStart)
