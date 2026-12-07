@@ -4,9 +4,7 @@
   --history-surface: var(--surface, #fff);
   --history-soft: var(--canvas, #f4f5f1);
   --history-accent: var(--accent, #426643);
-  max-width: 920px;
-  margin-inline: auto;
-  padding: clamp(20px, 4vw, 48px);
+  font-size: 14px;
 }
 
 .history-toolbar {
@@ -15,7 +13,9 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-block: 28px 18px;
+  margin-block: 0 4px;
+  padding-block: 8px;
+  border-top: 1px solid var(--history-line);
 }
 
 .history-navigation,
@@ -29,21 +29,19 @@
   min-width: 145px;
   padding-inline: 4px;
   text-align: center;
-  font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .history-periods {
-  padding: 3px;
-  border: 1px solid var(--history-line);
-  border-radius: 8px;
-  background: var(--history-soft);
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--hover);
 }
 
 .history-control {
-  min-inline-size: 34px;
-  min-block-size: 34px;
+  min-inline-size: 28px;
+  min-block-size: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,26 +50,30 @@
   border-radius: 6px;
   background: transparent;
   color: inherit;
-  padding: 4px 8px;
+  padding: 2px 8px;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .history-control:hover:enabled {
-  background: var(--history-soft);
+  background: var(--hover);
 }
 
 .history-control:focus-visible,
 .planner-suggestion:focus-visible {
-  outline: 2px solid var(--accent, #286349);
-  outline-offset: 2px;
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 1px;
 }
 
-.history-control[aria-pressed='true'] {
-  border-color: var(--history-line);
-  background: var(--history-surface);
-  font-weight: 650;
+.history-periods .history-control { min-block-size: 24px; color: var(--muted); }
+.history-periods .history-control:hover:enabled { background: transparent; color: var(--ink); }
+
+.history-periods .history-control[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #0f0f0f1f, 0 0 0 1px #0f0f0f0a;
 }
 
 .history-control:disabled {
@@ -82,27 +84,35 @@
 .history-totals {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 26px;
-  margin: 0;
-  padding: 15px 0;
-  border-block: 1px solid var(--history-line);
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 8px 0 16px;
+}
+
+.history-totals div {
+  flex: 1 1 140px;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--history-line);
 }
 
 .history-totals div {
   display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+  gap: 2px;
 }
 
 .history-totals dt {
   color: var(--history-muted);
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 
 .history-totals dd {
   order: -1;
   margin: 0;
-  font-weight: 650;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink-strong);
 }
 
 .history-days {
@@ -114,22 +124,23 @@
 .history-day {
   display: grid;
   grid-template-columns: 135px minmax(0, 1fr);
-  gap: 14px 24px;
-  padding-block: 19px;
-  border-bottom: 1px solid var(--history-line);
+  gap: 8px 24px;
+  padding-block: 16px;
+  border-top: 1px solid var(--history-line);
 }
 
 .history-day-date {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-strong);
 }
 
 .history-day-count {
   display: block;
   margin-block-start: 4px;
   color: var(--history-muted);
-  font-size: 0.8125rem;
+  font-size: 12px;
 }
 
 .history-day-content {
@@ -153,8 +164,7 @@
   gap: 8px;
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .history-task > svg,
@@ -181,9 +191,8 @@
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  margin: 5px 0 0 23px;
+  margin: 4px 0 0 23px;
   color: var(--history-muted);
-  font-size: 0.875rem;
   line-height: 1.6;
 }
 
@@ -194,15 +203,16 @@
   padding-block: 23px;
   margin: 0;
   color: var(--history-muted);
-  font-size: 0.875rem;
 }
 
 .history-open-day {
   justify-self: start;
-  padding-inline: 0;
-  color: var(--history-accent);
-  font-weight: 600;
+  margin-inline-start: -6px;
+  padding-inline: 6px;
+  color: var(--history-muted);
 }
+
+.history-open-day:hover:enabled { color: var(--ink); }
 
 .history-visually-hidden {
   position: absolute;
@@ -216,11 +226,13 @@
 }
 
 .planner-suggestions {
-  border: 1px solid var(--line, #e7e7e2);
+  border: 0;
   border-radius: 8px;
-  margin-block-start: 8px;
-  padding: 8px;
-  background: var(--surface, #fff);
+  margin-block-start: 6px;
+  padding: 6px;
+  background: var(--surface);
+  box-shadow: var(--popover-shadow);
+  font-size: 14px;
 }
 
 .planner-suggestion-heading {
@@ -229,9 +241,9 @@
   gap: 6px;
   margin: 0;
   padding: 3px 5px 6px;
-  color: var(--muted, #6b7068);
-  font-size: 0.8125rem;
-  font-weight: 650;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .planner-suggestions ul {
@@ -253,7 +265,6 @@
   color: inherit;
   text-align: start;
   font: inherit;
-  font-size: 0.875rem;
 }
 
 button.planner-suggestion {
@@ -261,7 +272,7 @@ button.planner-suggestion {
 }
 
 button.planner-suggestion:hover {
-  background: var(--canvas, #f4f5f1);
+  background: var(--hover);
 }
 
 .planner-suggestion > svg {
@@ -279,8 +290,8 @@ button.planner-suggestion:hover {
 
 .planner-suggestion-date {
   white-space: nowrap;
-  color: var(--muted, #6b7068);
-  font-size: 0.75rem;
+  color: var(--faint);
+  font-size: 12px;
 }
 
 @media (max-width: 580px) {

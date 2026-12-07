@@ -9,12 +9,13 @@ import { useGoogleCalendar } from './useGoogleCalendar'
 
 const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+const longWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 const localCalendar = { id: LOCAL_CALENDAR, name: 'Local calendar', writable: true }
 
 const pages = [
-  { id: 'today', label: 'Today', Icon: ListTodo },
-  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
-  { id: 'history', label: 'History', Icon: Clock3 },
+  { id: 'today', label: 'Today', icon: '☀️', Icon: ListTodo },
+  { id: 'calendar', label: 'Calendar', icon: '🗓️', Icon: CalendarDays },
+  { id: 'history', label: 'History', icon: '🕰️', Icon: Clock3 },
 ] as const
 
 type Page = typeof pages[number]['id']
@@ -37,6 +38,7 @@ export function App() {
   const googlePrimary = google.calendars.find((calendar) => calendar.primary && calendar.writable)
     ?? google.calendars.find((calendar) => calendar.writable)
   const taskRequest = useRef(0)
+  const current = pages.find((item) => item.id === page)!
 
   useEffect(() => {
     function updateToday() {
@@ -105,61 +107,94 @@ export function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <button className="wordmark" aria-label="Open Planner" onClick={() => navigate('today')}>
-          <span className="brand-mark"><CalendarCheck2 size={23} strokeWidth={1.8} /></span>
+          <span className="brand-mark"><CalendarCheck2 size={14} strokeWidth={2} /></span>
           <span>Open Planner</span>
         </button>
-        <nav className="nav-list" aria-label="Workspace">
-          {pages.map(({ id, label, Icon }) => (
-            <button key={id} className={page === id ? 'nav-item active' : 'nav-item'} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
-              <Icon size={19} strokeWidth={1.75} /><span>{label}</span>
-            </button>
-          ))}
-        </nav>
+        <div className="sidebar-group">
+          <p className="sidebar-label">Planner</p>
+          <nav className="nav-list" aria-label="Workspace">
+            {pages.map(({ id, label, Icon }) => (
+              <button key={id} className={page === id ? 'nav-item active' : 'nav-item'} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+                <Icon size={18} strokeWidth={1.75} /><span>{label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
         <div className="sidebar-footer">
-          <button className="nav-item" aria-label="Settings" onClick={() => settings.current?.showModal()}><Settings2 size={18} /><span>Settings</span></button>
-          <a className="nav-item source-link" href="https://github.com/brianzliu/open-planner" target="_blank" rel="noreferrer"><Github size={18} /><span>Source code</span></a>
+          <button className="nav-item" aria-label="Settings" onClick={() => settings.current?.showModal()}><Settings2 size={18} strokeWidth={1.75} /><span>Settings</span></button>
+          <a className="nav-item source-link" href="https://github.com/brianzliu/open-planner" target="_blank" rel="noreferrer"><Github size={18} strokeWidth={1.75} /><span>Source code</span></a>
         </div>
       </aside>
-      <main className={page === 'calendar' ? 'workspace workspace-wide' : 'workspace'}>
-        {storageError && <p role="status" className="notice"><CircleAlert size={17} />{storageError}</p>}
-        {page === 'today' && <>
-          <header className="page-heading">
-            <div><p className="page-date"><CalendarDays size={16} /> {fullDate.format(dateFromDay(day))}</p><h1>{day === today ? 'Today' : 'Daily planner'}</h1></div>
-            <div className="heading-actions">
-              <button className="button" onClick={() => setDay(today)} disabled={day === today}>Today</button>
-              <div className="segmented">
-                <button className="icon-button" aria-label="Previous day" onClick={() => setDay(dayKey(addDays(dateFromDay(day), -1)))}><ChevronLeft size={19} /></button>
-                <button className="icon-button" aria-label="Next day" onClick={() => setDay(dayKey(addDays(dateFromDay(day), 1)))}><ChevronRight size={19} /></button>
-              </div>
-            </div>
-          </header>
-          <DailyEntry key={day} date={day} entry={activeDay} entries={entries} onChange={updateDay} onSchedule={schedule} />
-        </>}
-        {page === 'calendar' && <>
-          <header className="page-heading">
-            <div><h1>Calendar</h1><p className="page-description">Plan your time alongside your to-dos.</p></div>
-            <div className="heading-actions">
-              {google.connected ? (
-                <button className="button" onClick={google.refresh} disabled={google.loading}><RefreshCw size={17} />{google.loading ? 'Syncing…' : 'Sync Google'}</button>
-              ) : <button className="button" onClick={() => settings.current?.showModal()}><Link2 size={17} /> Connect Google</button>}
-            </div>
-          </header>
-          {google.error && <p role="status" className="notice"><CircleAlert size={17} />{google.error}</p>}
-          <div className="calendar-workspace">
-            <Calendar events={[...localEvents, ...google.events]} date={calendarDate} onDateChange={setCalendarDate}
-              view={calendarView} onViewChange={setCalendarView} onSave={saveEvent} onDelete={deleteEvent}
-              pendingTask={pendingTask} onTaskHandled={() => setPendingTask(null)} calendars={[localCalendar, ...google.calendars]}
-              selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE} />
-            <TaskTray calendarName={googlePrimary?.name ?? localCalendar.name} tasks={activeDay.tasks} label={day === today ? 'Today' : shortDate.format(dateFromDay(day))} onSchedule={schedule} />
+      <div className="main-column">
+        <div className="topbar">
+          <div className="breadcrumb">
+            <span>Open Planner</span><span className="crumb-sep">/</span>
+            <span className="crumb-current">{current.icon} {page === 'today' && day !== today ? shortDate.format(dateFromDay(day)) : current.label}</span>
           </div>
-        </>}
-        {page === 'history' && <>
-          <header className="page-heading"><div><h1 id="history-title">History</h1><p className="page-description">Review your notes and to-dos by day.</p></div></header>
-          <History entries={entries} onOpenDay={openDay} />
-        </>}
-      </main>
+          <div className="topbar-actions">
+            {page === 'calendar' && google.connected && <span className="tag tag-blue">Google synced</span>}
+          </div>
+        </div>
+        <main className={page === 'calendar' ? 'workspace workspace-wide' : 'workspace'}>
+          {storageError && <p role="status" className="notice"><CircleAlert size={17} />{storageError}</p>}
+          {page === 'today' && <>
+            <header className="page-heading">
+              <div className="page-icon" aria-hidden="true">{current.icon}</div>
+              <h1>{day === today ? 'Today' : longWeekday.format(dateFromDay(day))}</h1>
+              <dl className="page-properties">
+                <div className="page-property"><dt><CalendarDays size={15} /> Date</dt><dd>{fullDate.format(dateFromDay(day))}</dd></div>
+                <div className="page-property">
+                  <dt><Clock3 size={15} /> Go to</dt>
+                  <dd className="heading-actions">
+                    <div className="segmented">
+                      <button className="icon-button" aria-label="Previous day" onClick={() => setDay(dayKey(addDays(dateFromDay(day), -1)))}><ChevronLeft size={17} /></button>
+                      <button className="icon-button" aria-label="Next day" onClick={() => setDay(dayKey(addDays(dateFromDay(day), 1)))}><ChevronRight size={17} /></button>
+                    </div>
+                    <button className="button" onClick={() => setDay(today)} disabled={day === today}>Today</button>
+                  </dd>
+                </div>
+              </dl>
+              <hr className="page-divider" />
+            </header>
+            <DailyEntry key={day} date={day} entry={activeDay} entries={entries} onChange={updateDay} onSchedule={schedule} />
+          </>}
+          {page === 'calendar' && <>
+            <header className="page-heading">
+              <div className="page-icon" aria-hidden="true">{current.icon}</div>
+              <h1>Calendar</h1>
+              <p className="page-description">Plan your time alongside your to-dos.</p>
+              <dl className="page-properties">
+                <div className="page-property">
+                  <dt><Link2 size={15} /> Google</dt>
+                  <dd>
+                    {google.connected ? (
+                      <button className="button button-outline" onClick={google.refresh} disabled={google.loading}><RefreshCw size={15} />{google.loading ? 'Syncing…' : 'Sync now'}</button>
+                    ) : <button className="button button-outline" onClick={() => settings.current?.showModal()}><Link2 size={15} /> Connect Google</button>}
+                  </dd>
+                </div>
+              </dl>
+            </header>
+            {google.error && <p role="status" className="notice"><CircleAlert size={17} />{google.error}</p>}
+            <div className="calendar-workspace">
+              <Calendar events={[...localEvents, ...google.events]} date={calendarDate} onDateChange={setCalendarDate}
+                view={calendarView} onViewChange={setCalendarView} onSave={saveEvent} onDelete={deleteEvent}
+                pendingTask={pendingTask} onTaskHandled={() => setPendingTask(null)} calendars={[localCalendar, ...google.calendars]}
+                selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE} />
+              <TaskTray calendarName={googlePrimary?.name ?? localCalendar.name} tasks={activeDay.tasks} label={day === today ? 'Today' : shortDate.format(dateFromDay(day))} onSchedule={schedule} />
+            </div>
+          </>}
+          {page === 'history' && <>
+            <header className="page-heading">
+              <div className="page-icon" aria-hidden="true">{current.icon}</div>
+              <h1 id="history-title">History</h1>
+              <p className="page-description">Review your notes and to-dos by day.</p>
+            </header>
+            <History entries={entries} onOpenDay={openDay} />
+          </>}
+        </main>
+      </div>
       <dialog className="settings-dialog" ref={settings} aria-labelledby="settings-heading">
-        <div className="dialog-heading"><h2 id="settings-heading">Settings</h2><button className="icon-button" aria-label="Close settings" onClick={() => settings.current?.close()}><X size={20} /></button></div>
+        <div className="dialog-heading"><h2 id="settings-heading">Settings</h2><button className="icon-button" aria-label="Close settings" onClick={() => settings.current?.close()}><X size={18} /></button></div>
         <section>
           <h3><CalendarDays size={18} /> Google Calendar</h3>
           <p>Connect your account to view and manage Google events. Your to-dos and notes stay in this browser.</p>
