@@ -2,7 +2,7 @@ export type Priority = 0 | 1 | 2 | 3
 export type Recurrence = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly'
 export type TaskStatus = 'todo' | 'doing'
 export type Subtask = { id: string; title: string; completed: boolean }
-export type TaskSource = { kind: 'github' | 'linear'; id: string; url: string }
+export type TaskSource = { kind: 'github' | 'linear'; id: string; url: string; label?: string; closed?: boolean }
 
 export type Task = {
   id: string

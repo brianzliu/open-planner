@@ -1,6 +1,11 @@
+import { aiBreakdown, aiPlan } from './ai'
+import { density, themes } from './appearance'
+import { board } from './board'
 import { calendars } from './calendars'
+import { dataTools } from './data'
 import { dailyPage } from './daily-page'
 import { focusTimer } from './focus'
+import { issues } from './issues'
 import { backlinks, markdown } from './notes'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
 import { naturalLanguage, rollover, templates } from './planning'
@@ -8,6 +13,7 @@ import { dailyReview, weeklyReview } from './reviews'
 import { autoSchedule, buffers, timeBlocking } from './scheduling'
 import { taskLists } from './task-lists'
 import type { PlannerPlugin } from './types'
+import { weather } from './weather'
 import { habits, journal, mood } from './wellbeing'
 
 /** Every plugin that ships with Open Planner, in the order the Plugins page lists them. */
@@ -29,9 +35,17 @@ export const PLUGINS: PlannerPlugin[] = [
   projects,
   priority,
   subtasks,
+  board,
   templates,
   markdown,
   journal,
   backlinks,
   calendars,
+  issues,
+  weather,
+  dataTools,
+  aiPlan,
+  aiBreakdown,
+  themes,
+  density,
 ]
