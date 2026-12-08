@@ -33,10 +33,11 @@
   font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .chat-answer { min-width: 0; color: var(--ink); font-size: 15.5px; line-height: 1.7; overflow-wrap: anywhere; }
-.chat-answer .markdown > * + * { margin-top: .7em; }
-.chat-answer .markdown .md-heading { margin-top: 1.4em; }
+.chat-answer .markdown > .md-gap { display: none; }
+.chat-answer .markdown > :not(.md-gap) ~ :not(.md-gap) { margin-top: .55em; }
+.chat-answer .markdown > :not(.md-gap) ~ .md-heading { margin-top: 1em; }
 .chat-answer .markdown ul, .chat-answer .markdown ol { padding-left: 1.4em; }
-.chat-answer .markdown hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
+.chat-answer .markdown hr { border: 0; border-top: 1px solid var(--line); }
 .chat-status { margin: 6px 0 0; color: var(--faint); font-size: 13px; }
 .chat-error { color: var(--danger); }
 .chat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 30px; margin-top: 4px; margin-left: -6px; color: var(--faint); }
