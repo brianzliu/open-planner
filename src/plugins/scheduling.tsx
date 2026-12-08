@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CalendarClock, Car, Sparkles, Target, Wand2 } from 'lucide-react'
 import { addDays, dateFromDay, dayKey, LOCAL_CALENDAR, type Decoration, type PlannerEvent, type Task } from '../model'
 import { getTasks, isPluginOn, readPluginData, updateLocalEvents, usePlanner, usePluginData, useLocalEvents, useTasks } from '../planner'
+import { TimePicker } from '../pickers'
 import { Property } from '../ui'
 import type { PlannerPlugin } from './types'
 
@@ -70,6 +71,10 @@ export const buffers: PlannerPlugin = {
 function minutesOf(value: string) {
   const [hours, minutes] = value.split(':').map(Number)
   return hours * 60 + minutes
+}
+
+function clockText(minute: number) {
+  return `${String(Math.floor(minute / 60) % 24).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 }
 
 function subtract(windows: Interval[], busy: Interval[]): Interval[] {
@@ -221,8 +226,8 @@ export const autoSchedule: PlannerPlugin = {
     const [hours, setHours] = usePluginData('auto-schedule', 'hours', DEFAULT_HOURS)
     return <>
       <div className="field-row">
-        <label className="field">Work starts<input type="time" value={hours.start} onChange={(event) => setHours({ ...hours, start: event.target.value || '09:00' })} /></label>
-        <label className="field">Work ends<input type="time" value={hours.end} onChange={(event) => setHours({ ...hours, end: event.target.value || '17:00' })} /></label>
+        <div className="field">Work starts<TimePicker label="Work starts" value={minutesOf(hours.start)} onChange={(minute) => setHours({ ...hours, start: clockText(minute) })} /></div>
+        <div className="field">Work ends<TimePicker label="Work ends" value={minutesOf(hours.end)} onChange={(minute) => setHours({ ...hours, end: clockText(minute) })} /></div>
         <label className="field">Look ahead
           <select value={hours.days} onChange={(event) => setHours({ ...hours, days: Number(event.target.value) })}>
             {[1, 3, 5, 7, 14].map((days) => <option key={days} value={days}>{days} {days === 1 ? 'day' : 'days'}</option>)}

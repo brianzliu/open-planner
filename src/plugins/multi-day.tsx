@@ -1,6 +1,7 @@
 import { CalendarRange, Sun, X } from 'lucide-react'
-import { dateFromDay, dayKey, daysBetween, shiftDay, type Task } from '../model'
+import { dateFromDay, dayKey, daysBetween, type Task } from '../model'
 import { plannedDays, setPlannedDays } from '../planner'
+import { DatePicker } from '../pickers'
 import { Property } from '../ui'
 import type { PlannerPlugin } from './types'
 
@@ -10,9 +11,7 @@ const chipDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: '
 function PlannedDaysField({ task }: { task: Task }) {
   const today = dayKey(new Date())
   const days = plannedDays(task)
-  const single = days.length <= 1
   const set = (next: string[]) => setPlannedDays(task.id, next)
-  const pick = (day: string) => set(single ? [day] : [...days, day])
   const spreadFrom = days[0] && days[0] > today ? days[0] : today
   const canSpread = !!task.due && task.due > spreadFrom && !task.completed
   const spreadDays = (skipWeekends: boolean) => [...days.filter((day) => day < spreadFrom), ...daysBetween(spreadFrom, task.due!, skipWeekends)]
@@ -26,15 +25,16 @@ function PlannedDaysField({ task }: { task: Task }) {
       <div className="planned-days">
         {days.map((day) => (
           <span key={day} className="day-chip" data-past={day < today} data-today={day === today}>
-            {day === today ? 'Today' : chipDate.format(dateFromDay(day))}
+            <DatePicker label={`Change ${chipDate.format(dateFromDay(day))}`} value={day} clearable={false} className="day-chip-label"
+              onChange={(next) => { if (next) set([...days.filter((current) => current !== day), next]) }}>
+              {day === today ? 'Today' : chipDate.format(dateFromDay(day))}
+            </DatePicker>
             <button type="button" aria-label={`Remove ${chipDate.format(dateFromDay(day))}`} onClick={() => set(days.filter((current) => current !== day))}><X size={11} /></button>
           </span>
         ))}
-        <input type="date" className="property-input day-picker" aria-label={single && days.length ? 'Change day' : 'Add a day'} value=""
-          onChange={(event) => { if (event.target.value) pick(event.target.value) }} />
-        {!days.includes(today) && <button type="button" className="button" onClick={() => pick(today)}>{single ? 'Today' : '+ Today'}</button>}
-        {!days.includes(shiftDay(today, 1)) && <button type="button" className="button" onClick={() => pick(shiftDay(today, 1))}>{single ? 'Tomorrow' : '+ Tomorrow'}</button>}
-        {days.length > 0 && !single && <span className="muted planned-count">{days.length} days</span>}
+        <DatePicker label="Add a day" clearable={false} className="button"
+          onChange={(day) => { if (day) set([...days, day]) }}>{days.length ? '+ Day' : 'Pick a day'}</DatePicker>
+        {days.length > 1 && <span className="muted planned-count">{days.length} days</span>}
       </div>
     </Property>
     {spreadOptions.length > 0 && (
