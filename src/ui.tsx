@@ -89,3 +89,37 @@ export function Dialog({ title, onClose, children, footer, width = 520 }: {
     </dialog>
   )
 }
+
+/**
+ * A day property that shows only its icon (or current value). Hovering or pressing it reveals the
+ * choices; pressing pins them open until you pick one, press Escape, or click elsewhere.
+ */
+export function RevealProperty({ label, trigger, set, children }: {
+  label: string; trigger: ReactNode; set?: boolean; children: (close: () => void) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const timer = useRef(0)
+  const close = () => { window.clearTimeout(timer.current); setOpen(false); setPinned(false) }
+  useEffect(() => {
+    if (!pinned) return
+    const onPointer = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) close() }
+    document.addEventListener('pointerdown', onPointer)
+    return () => document.removeEventListener('pointerdown', onPointer)
+  }, [pinned])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  return (
+    <div className="page-property reveal-property" ref={root}
+      onMouseEnter={() => { window.clearTimeout(timer.current); setOpen(true) }}
+      onMouseLeave={() => { if (!pinned) timer.current = window.setTimeout(() => setOpen(false), 200) }}
+      onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); close() } }}>
+      <dt><span className="property-label">{label}</span></dt>
+      <dd>
+        <button type="button" className="reveal-trigger" aria-label={label} title={label} aria-expanded={open} data-set={set}
+          onClick={() => { if (open && pinned) close(); else { setOpen(true); setPinned(true) } }}>{trigger}</button>
+        {open && <div className="reveal-panel" role="group" aria-label={label}>{children(close)}</div>}
+      </dd>
+    </div>
+  )
+}

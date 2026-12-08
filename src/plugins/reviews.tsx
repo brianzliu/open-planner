@@ -3,7 +3,7 @@ import { BarChart3, Moon, Trophy } from 'lucide-react'
 import { startOfWeek } from '../calendar-dates'
 import { dateFromDay, dayKey, formatMinutes, shiftDay, type Task } from '../model'
 import { appendNotes, carryOver, getTasks, isPlannedOn, plannedDays, readPluginData, updateTask, useLists, usePluginData, usePluginOn, useTasks } from '../planner'
-import { Property } from '../ui'
+import { Property, RevealProperty } from '../ui'
 import { HorizontalBars, PairedBars, RatingLines } from './charts'
 import type { FocusSession } from './focus'
 import type { PlannerPlugin } from './types'
@@ -71,7 +71,12 @@ export const dailyReview: PlannerPlugin = {
     const [opened, setOpened] = usePluginData<string>('daily-review', 'opened', '')
     if (day !== dayKey(new Date())) return null
     const status = reviewed[day] === 'done' ? 'Reviewed' : reviewed[day] === 'later' ? 'Skipped' : new Date().getHours() >= settings.hour || opened === day ? 'Ready below' : null
-    return <Property icon={<Moon size={15} />} label="Review">{status ? <span className="muted">{status}</span> : <button type="button" className="button" onClick={() => setOpened(day)}>Start review now</button>}</Property>
+    return (
+      <RevealProperty label={status ? `Review: ${status}` : 'Daily review'} set={reviewed[day] === 'done'} trigger={<Moon size={15} />}>
+        {(close) => status ? <span className="reveal-text">{status === 'Ready below' ? 'Your review is ready below.' : status}</span>
+          : <button type="button" className="button" onClick={() => { setOpened(day); close() }}>Start review now</button>}
+      </RevealProperty>
+    )
   },
   Settings: () => {
     const [settings, setSettings] = usePluginData('daily-review', 'settings', DEFAULT_REVIEW)

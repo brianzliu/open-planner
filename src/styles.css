@@ -301,3 +301,21 @@ h1, h2, h3, p { margin: 0; }
 }
 .setup-guide-origin:hover { background: var(--hover); }
 .setup-welcome .preset-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* ——— Day properties that reveal their choices ——— */
+.page-meta .reveal-property { position: relative; gap: 0; }
+.reveal-trigger {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px;
+  background: none; color: var(--faint); font: inherit; font-size: 13px; cursor: pointer;
+}
+.reveal-trigger:hover, .reveal-trigger[aria-expanded=true] { background: var(--hover); color: var(--ink); }
+.reveal-trigger[data-set=true] { color: var(--ink); }
+.reveal-emoji { font-size: 16px; line-height: 1; }
+.reveal-value { font-variant-numeric: tabular-nums; color: var(--muted); }
+.reveal-panel {
+  position: absolute; top: 100%; left: -4px; z-index: 30; display: flex; align-items: center; gap: 2px; margin-top: 2px; padding: 4px;
+  border-radius: 8px; background: var(--surface); box-shadow: var(--popover-shadow); white-space: nowrap; animation: pop .1s ease-out;
+}
+/* Bridge the gap so the pointer can travel from the icon to the panel. */
+.reveal-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; }
+.reveal-text { padding: 4px 8px; color: var(--muted); font-size: 13px; }
