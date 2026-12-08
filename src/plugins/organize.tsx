@@ -4,7 +4,7 @@ import { dateFromDay, dayKey, formatMinutes, LIST_COLORS, RECURRENCE_LABELS, shi
 import { addList, getLists, isPlannedOn, plannedDays, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
-import { PageHeader, Property } from '../ui'
+import { PageHeader, Property, RevealProperty } from '../ui'
 import type { PlannerPlugin } from './types'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -36,11 +36,18 @@ function PlannedTime({ day }: { day: string }) {
   const open = tasks.filter((task) => !task.completed).reduce((sum, task) => sum + share(task), 0)
   const done = tasks.filter((task) => task.completed).reduce((sum, task) => sum + share(task), 0)
   const unestimated = tasks.filter((task) => !task.completed && !task.duration).length
+  const total = tasks.filter((task) => !task.completed).length
   return (
-    <Property icon={<Timer size={15} />} label="Workload">
-      {open || done ? <span>{formatMinutes(Math.round(open))} left{done ? <span className="muted"> · {formatMinutes(Math.round(done))} done</span> : null}</span> : <span className="muted">No estimates yet</span>}
-      {unestimated > 0 && <span className="muted">· {unestimated} without an estimate</span>}
-    </Property>
+    <RevealProperty label="Workload" value={open ? `${formatMinutes(Math.round(open))} left` : undefined} set={open > 0}
+      trigger={<><Timer size={15} />{open > 0 && <span className="reveal-value">{formatMinutes(Math.round(open))}</span>}</>}>
+      {() => (
+        <dl className="reveal-stats">
+          <div><dt>Left</dt><dd>{open ? formatMinutes(Math.round(open)) : '—'}</dd></div>
+          <div><dt>Done</dt><dd>{done ? formatMinutes(Math.round(done)) : '—'}</dd></div>
+          {unestimated > 0 && <div><dt>No estimate</dt><dd>{unestimated} of {total}</dd></div>}
+        </dl>
+      )}
+    </RevealProperty>
   )
 }
 

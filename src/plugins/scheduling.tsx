@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { CalendarClock, Car, Sparkles, Wand2 } from 'lucide-react'
+import { CalendarClock, Car, Wand2 } from 'lucide-react'
 import { addDays, dateFromDay, dayKey, LOCAL_CALENDAR, type Decoration, type PlannerEvent, type Task } from '../model'
 import { getTasks, isPluginOn, readPluginData, updateLocalEvents, usePlanner, usePluginData, useLocalEvents, useTasks } from '../planner'
 import { TimePicker } from '../pickers'
-import { Property } from '../ui'
+import { RevealProperty } from '../ui'
 import type { PlannerPlugin } from './types'
 
 const slotTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
@@ -209,7 +209,14 @@ export const autoSchedule: PlannerPlugin = {
   requires: ['estimates'],
   TaskBadges: ScheduledBadge,
   Background: AutoScheduleBackground,
-  DayProperty: ({ day }) => day === dayKey(new Date()) ? <Property icon={<Sparkles size={15} />} label="Schedule"><ScheduleButton compact /></Property> : null,
+  DayProperty: ({ day }) => day === dayKey(new Date()) ? (
+    <RevealProperty label="Auto-schedule" trigger={<Wand2 size={15} />}>
+      {() => <div className="reveal-action">
+        <p>Fill open calendar time today with your to-dos, by deadline, priority, and estimate.</p>
+        <ScheduleButton compact />
+      </div>}
+    </RevealProperty>
+  ) : null,
   CalendarPanel: () => {
     const [hours] = usePluginData('auto-schedule', 'hours', DEFAULT_HOURS)
     return (

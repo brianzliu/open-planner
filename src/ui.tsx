@@ -90,35 +90,53 @@ export function Dialog({ title, onClose, children, footer, width = 520 }: {
   )
 }
 
+/** The open RevealProperty, so opening another closes it at once. */
+let openReveal: (() => void) | null = null
+
 /**
- * A day property that shows only its icon (or current value). Hovering or pressing it reveals the
- * choices; pressing pins them open until you pick one, press Escape, or click elsewhere.
+ * A day property that shows only its icon (and a short value). Hovering or pressing it reveals the
+ * details; pressing pins them open until you pick something, press Escape, or click elsewhere.
+ * Only one is open at a time.
  */
-export function RevealProperty({ label, trigger, set, children }: {
-  label: string; trigger: ReactNode; set?: boolean; children: (close: () => void) => ReactNode
+export function RevealProperty({ label, value, trigger, set, children }: {
+  label: string; value?: string; trigger: ReactNode; set?: boolean; children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const timer = useRef(0)
-  const close = () => { window.clearTimeout(timer.current); setOpen(false); setPinned(false) }
+  const closeRef = useRef(() => {})
+  closeRef.current = () => { window.clearTimeout(timer.current); setOpen(false); setPinned(false); if (openReveal === closeRef.current) openReveal = null }
+  const close = () => closeRef.current()
+  function show(pin: boolean) {
+    window.clearTimeout(timer.current)
+    if (openReveal && openReveal !== closeRef.current) openReveal()
+    openReveal = closeRef.current
+    setOpen(true)
+    if (pin) setPinned(true)
+  }
   useEffect(() => {
     if (!pinned) return
     const onPointer = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) close() }
     document.addEventListener('pointerdown', onPointer)
     return () => document.removeEventListener('pointerdown', onPointer)
   }, [pinned])
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => () => { window.clearTimeout(timer.current); if (openReveal === closeRef.current) openReveal = null }, [])
   return (
     <div className="page-property reveal-property" ref={root}
-      onMouseEnter={() => { window.clearTimeout(timer.current); setOpen(true) }}
-      onMouseLeave={() => { if (!pinned) timer.current = window.setTimeout(() => setOpen(false), 200) }}
+      onMouseEnter={() => { if (!pinned) show(false) }}
+      onMouseLeave={() => { if (!pinned) timer.current = window.setTimeout(close, 120) }}
       onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); close() } }}>
       <dt><span className="property-label">{label}</span></dt>
       <dd>
-        <button type="button" className="reveal-trigger" aria-label={label} title={label} aria-expanded={open} data-set={set}
-          onClick={() => { if (open && pinned) close(); else { setOpen(true); setPinned(true) } }}>{trigger}</button>
-        {open && <div className="reveal-panel" role="group" aria-label={label}>{children(close)}</div>}
+        <button type="button" className="reveal-trigger" aria-label={value ? `${label}: ${value}` : label} aria-expanded={open} data-set={set}
+          onClick={() => { if (open && pinned) close(); else show(true) }}>{trigger}</button>
+        {open && (
+          <div className="reveal-panel" role="group" aria-label={label}>
+            <span className="reveal-heading">{label}</span>
+            <div className="reveal-body">{children(close)}</div>
+          </div>
+        )}
       </dd>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { CloudSun, LocateFixed, Sunrise } from 'lucide-react'
+import { LocateFixed, Sunrise } from 'lucide-react'
 import { usePluginData, writePluginData, readPluginData } from '../planner'
-import { Property } from '../ui'
+import { RevealProperty } from '../ui'
 import type { PlannerPlugin } from './types'
 
 type Place = { name: string; latitude: number; longitude: number }
@@ -66,14 +66,17 @@ function DayWeather({ day }: { day: string }) {
   if (!today) return null
   const [icon, label] = describe(today.code)
   const time = (value: string) => clock.format(new Date(value))
+  const unit = units === 'fahrenheit' ? 'F' : 'C'
   return (
-    <Property icon={<CloudSun size={15} />} label="Weather">
-      <span className="weather" title={label}>
-        <span aria-hidden="true">{icon}</span> {label} · {today.high}° / {today.low}°{units === 'fahrenheit' ? 'F' : 'C'}
-        {today.rain ? <span className="muted"> · {today.rain}% rain</span> : null}
-        <span className="muted weather-sun"><Sunrise size={13} /> {time(today.sunrise)} – {time(today.sunset)}</span>
-      </span>
-    </Property>
+    <RevealProperty label="Weather" value={`${label}, ${today.high}°`} trigger={<><span className="reveal-emoji">{icon}</span><span className="reveal-value">{today.high}°</span></>}>
+      {() => (
+        <dl className="reveal-stats">
+          <div><dt>{label}</dt><dd>{today.high}° / {today.low}°{unit}</dd></div>
+          {today.rain ? <div><dt>Rain</dt><dd>{today.rain}%</dd></div> : null}
+          <div><dt><Sunrise size={13} /> Sun</dt><dd>{time(today.sunrise)} – {time(today.sunset)}</dd></div>
+        </dl>
+      )}
+    </RevealProperty>
   )
 }
 

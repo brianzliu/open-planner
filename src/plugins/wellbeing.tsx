@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Flame, NotebookPen, Plus, Smile, Sparkle, Trash2, Zap } from 'lucide-react'
 import { dateFromDay, dayKey, shiftDay } from '../model'
 import { appendNotes, readPluginData, usePluginData } from '../planner'
-import { EmojiGrid, Menu, Property, RevealProperty } from '../ui'
+import { EmojiGrid, Menu, RevealProperty } from '../ui'
 import { RatingLines } from './charts'
 import type { PlannerPlugin } from './types'
 
@@ -30,9 +30,11 @@ function HabitRow({ day }: { day: string }) {
   const [habits] = usePluginData<Habit[]>('habits', 'items', [])
   const [checks, setChecks] = usePluginData<HabitChecks>('habits', 'checks', {})
   const done = checks[day] ?? []
+  const count = habits.filter((habit) => done.includes(habit.id)).length
   return (
-    <Property icon={<Flame size={15} />} label="Habits">
-      {habits.length ? <span className="chip-list">{habits.map((habit) => {
+    <RevealProperty label="Habits" value={habits.length ? `${count} of ${habits.length} done` : undefined} set={habits.length > 0 && count === habits.length}
+      trigger={<><Flame size={15} />{habits.length > 0 && <span className="reveal-value">{count}/{habits.length}</span>}</>}>
+      {() => habits.length ? <span className="chip-list">{habits.map((habit) => {
         const checked = done.includes(habit.id)
         const current = streak(habit.id, checks, day)
         return (
@@ -41,8 +43,8 @@ function HabitRow({ day }: { day: string }) {
             <span>{habit.emoji}</span>{habit.name}{current > 1 && <span className="habit-streak">{current}</span>}
           </button>
         )
-      })}</span> : <span className="muted">Add habits on the Plugins page.</span>}
-    </Property>
+      })}</span> : <span className="reveal-text">Add habits in the Habit tracker’s settings.</span>}
+    </RevealProperty>
   )
 }
 
@@ -126,11 +128,11 @@ export const mood: PlannerPlugin = {
     const entry = log[day] ?? {}
     const set = (patch: MoodLog[string]) => setLog({ ...log, [day]: { ...entry, ...patch } })
     return <>
-      <RevealProperty label={entry.mood ? `Mood: ${entry.mood} of 5` : 'Mood'} set={!!entry.mood}
+      <RevealProperty label="Mood" value={entry.mood ? `${entry.mood} of 5` : undefined} set={!!entry.mood}
         trigger={entry.mood ? <span className="reveal-emoji">{MOODS[entry.mood - 1]}</span> : <Smile size={15} />}>
         {(close) => <Scale label="Mood" icons={MOODS} value={entry.mood} onChange={(value) => { set({ mood: value }); close() }} />}
       </RevealProperty>
-      <RevealProperty label={entry.energy ? `Energy: ${entry.energy} of 5` : 'Energy'} set={!!entry.energy}
+      <RevealProperty label="Energy" value={entry.energy ? `${entry.energy} of 5` : undefined} set={!!entry.energy}
         trigger={<><Zap size={15} />{entry.energy && <span className="reveal-value">{entry.energy}</span>}</>}>
         {(close) => <span className="energy"><Scale label="Energy" icons={['⚡', '⚡', '⚡', '⚡', '⚡']} value={entry.energy} onChange={(value) => { set({ energy: value }); close() }} /></span>}
       </RevealProperty>

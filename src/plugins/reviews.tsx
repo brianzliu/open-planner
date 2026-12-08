@@ -72,7 +72,7 @@ export const dailyReview: PlannerPlugin = {
     if (day !== dayKey(new Date())) return null
     const status = reviewed[day] === 'done' ? 'Reviewed' : reviewed[day] === 'later' ? 'Skipped' : new Date().getHours() >= settings.hour || opened === day ? 'Ready below' : null
     return (
-      <RevealProperty label={status ? `Review: ${status}` : 'Daily review'} set={reviewed[day] === 'done'} trigger={<Moon size={15} />}>
+      <RevealProperty label="Daily review" value={status ?? undefined} set={reviewed[day] === 'done'} trigger={<Moon size={15} />}>
         {(close) => status ? <span className="reveal-text">{status === 'Ready below' ? 'Your review is ready below.' : status}</span>
           : <button type="button" className="button" onClick={() => { setOpened(day); close() }}>Start review now</button>}
       </RevealProperty>

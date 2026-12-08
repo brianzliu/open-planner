@@ -304,6 +304,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* ——— Day properties that reveal their choices ——— */
 .page-meta .reveal-property { position: relative; gap: 0; }
+.page-meta:has(.reveal-property) { gap: 2px 4px; }
 .reveal-trigger {
   display: inline-flex; align-items: center; gap: 4px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px;
   background: none; color: var(--faint); font: inherit; font-size: 13px; cursor: pointer;
@@ -313,9 +314,20 @@ h1, h2, h3, p { margin: 0; }
 .reveal-emoji { font-size: 16px; line-height: 1; }
 .reveal-value { font-variant-numeric: tabular-nums; color: var(--muted); }
 .reveal-panel {
-  position: absolute; top: 100%; left: -4px; z-index: 30; display: flex; align-items: center; gap: 2px; margin-top: 2px; padding: 4px;
-  border-radius: 8px; background: var(--surface); box-shadow: var(--popover-shadow); white-space: nowrap; animation: pop .1s ease-out;
+  position: absolute; top: 100%; left: -4px; z-index: 30; display: grid; gap: 6px; min-width: 168px; margin-top: 4px; padding: 8px 8px 8px;
+  border-radius: 10px; background: var(--surface); box-shadow: var(--popover-shadow); animation: pop .1s ease-out;
 }
 /* Bridge the gap so the pointer can travel from the icon to the panel. */
-.reveal-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; }
-.reveal-text { padding: 4px 8px; color: var(--muted); font-size: 13px; }
+.reveal-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.reveal-heading { padding: 0 4px; color: var(--faint); font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.reveal-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; white-space: nowrap; }
+.reveal-stats { display: grid; gap: 2px; width: 100%; margin: 0; font-size: 13px; }
+.reveal-stats > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 3px 4px; border-radius: 5px; }
+.reveal-stats dt { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.reveal-stats dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.reveal-action { display: grid; gap: 8px; width: 240px; padding: 0 4px 2px; white-space: normal; }
+.reveal-action p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.reveal-action .button { justify-self: start; }
+.reveal-action .muted { font-size: 12px; }
+.reveal-body .chip-list { white-space: normal; max-width: 320px; }
+.reveal-text { padding: 0 4px; color: var(--muted); font-size: 13px; white-space: normal; }
