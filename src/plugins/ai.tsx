@@ -88,6 +88,93 @@ async function askOpenRouter<T>(prompt: string, schema: Schema<T>): Promise<T> {
   }
 }
 
+export type ChatTurn = { role: 'user' | 'assistant'; content: string }
+
+/**
+ * Streams a chat reply from the configured provider. `onText` gets the whole reply so far.
+ * Resolves with the finished text; rejects with an AbortError when `signal` fires.
+ */
+export async function streamAI(system: string, turns: ChatTurn[], onText: (text: string) => void, signal: AbortSignal): Promise<string> {
+  const provider = readPluginData<AiProvider>('ai', 'provider', 'anthropic')
+  return provider === 'openrouter' ? streamOpenRouter(system, turns, onText, signal) : streamAnthropic(system, turns, onText, signal)
+}
+
+async function streamAnthropic(system: string, turns: ChatTurn[], onText: (text: string) => void, signal: AbortSignal) {
+  const apiKey = readPluginData('ai', 'api-key', '')
+  if (!apiKey) throw new Error('Add your Anthropic API key in the AI settings first.')
+  const { default: Anthropic } = await import('@anthropic-ai/sdk')
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true })
+  try {
+    const stream = client.beta.messages.stream({
+      model: ANTHROPIC_MODEL,
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
+      system,
+      messages: turns,
+    }, { signal })
+    stream.on('text', (_delta, snapshot) => onText(snapshot))
+    const message = await stream.finalMessage()
+    if (message.stop_reason === 'refusal') throw new Error('Claude declined this request.')
+    return message.content.flatMap((block) => block.type === 'text' ? [block.text] : []).join('')
+  } catch (error) {
+    if (signal.aborted || error instanceof Anthropic.APIUserAbortError) throw new DOMException('Stopped', 'AbortError')
+    if (error instanceof Anthropic.AuthenticationError) throw new Error('Anthropic rejected the API key. Check it in the AI settings.')
+    if (error instanceof Anthropic.RateLimitError) throw new Error('Rate limited by the Anthropic API. Try again in a minute.')
+    if (error instanceof Anthropic.APIConnectionError) throw new Error('Could not reach the Anthropic API.')
+    if (error instanceof Anthropic.APIError) throw new Error(`The Anthropic API returned an error: ${error.message}`)
+    throw error
+  }
+}
+
+async function streamOpenRouter(system: string, turns: ChatTurn[], onText: (text: string) => void, signal: AbortSignal) {
+  const apiKey = readPluginData('ai', 'openrouter-api-key', '')
+  const model = readPluginData('ai', 'openrouter-model', OPENROUTER_MODEL) || OPENROUTER_MODEL
+  if (!apiKey) throw new Error('Add your OpenRouter API key in the AI settings first.')
+  let response: Response
+  try {
+    response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST', signal,
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': 'Open Planner' },
+      body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: system }, ...turns] }),
+    })
+  } catch (error) {
+    if (signal.aborted) throw error
+    throw new Error('Could not reach OpenRouter.')
+  }
+  if (response.status === 401) throw new Error('OpenRouter rejected the API key. Check it in the AI settings.')
+  if (response.status === 402) throw new Error('Your OpenRouter account is out of credits.')
+  if (response.status === 429) throw new Error('Rate limited by OpenRouter. Try again in a minute.')
+  if (!response.ok || !response.body) throw new Error(`OpenRouter returned an error (${response.status}).`)
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  let text = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue
+      const data = line.slice(5).trim()
+      if (data === '[DONE]') return text
+      try {
+        const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string } }[]; error?: { message?: string } }
+        if (chunk.error) throw new Error(`OpenRouter returned an error: ${chunk.error.message ?? 'unknown'}`)
+        const delta = chunk.choices?.[0]?.delta?.content
+        if (delta) { text += delta; onText(text) }
+      } catch (error) {
+        if (error instanceof SyntaxError) continue
+        throw error
+      }
+    }
+  }
+  return text
+}
+
 /** Provider and key settings, shared by the AI plugins and the setup screens. */
 export function AiSettings() {
   const [provider, setProvider] = usePluginData<AiProvider>('ai', 'provider', 'anthropic')

@@ -1,4 +1,5 @@
 import { aiBreakdown, aiPlan } from './ai'
+import { aiChat } from './ai-chat'
 import { density, themes } from './appearance'
 import { board } from './board'
 import { calendars } from './calendars'
@@ -52,6 +53,7 @@ export const PLUGINS: PlannerPlugin[] = [
   dataTools,
   aiPlan,
   aiBreakdown,
+  aiChat,
   themes,
   density,
 ]
