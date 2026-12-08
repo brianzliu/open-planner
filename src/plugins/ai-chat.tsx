@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, Check, Copy, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, RotateCcw, Search, Square, SquarePen, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, Copy, Link2, MessageSquare, MessageSquarePlus, MoreHorizontal, NotebookPen, Pencil, Pin, PinOff, RotateCcw, Search, Square, SquarePen, Trash2, X } from 'lucide-react'
 import { useContextMenu, type MenuEntry } from '../ContextMenu'
 import { dateFromDay, dayKey, type Entries } from '../model'
-import { getTasks, KEYS, usePlanner, usePluginData, writePluginData } from '../planner'
+import { appendNotes, getTasks, KEYS, usePlanner, usePluginData, writePluginData, type Planner } from '../planner'
+import { MonthGrid, Popover } from '../pickers'
 import { readStored } from '../storage'
 import { MarkdownView } from '../notes/Markdown'
+import { chatTargetFromHref, chatNoteReference } from '../notes/chat-links'
+import { Dialog, PageHeader } from '../ui'
 import { AiSettings, streamAI, type ChatTurn } from './ai'
+import { DayNavigator, DayNotes, daySubtitle } from './daily-page'
 import { buildPassages, searchNotes, type Passage } from './notes-search'
 import type { PlannerPlugin } from './types'
 import './ai-chat.css'
@@ -13,6 +17,8 @@ import './ai-chat.css'
 const ID = 'ai-chat'
 type Message = { role: 'user' | 'assistant'; content: string; sources?: string[]; status?: 'streaming' | 'stopped' | 'error'; error?: string }
 type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[]; pinned?: boolean }
+type ChatSelection = { text: string; index: number }
+type ChatTarget = NonNullable<ReturnType<typeof chatTargetFromHref>>
 const EMPTY: Chat[] = []
 const SUGGESTIONS = ['What did I work on last week?', 'Summarize my notes from this month', 'What ideas have I written down lately?', 'What did I say I would follow up on?']
 const SHORT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -109,19 +115,176 @@ function deleteChat(id: string) {
   writePluginData<Chat[]>(ID, 'chats', (chats) => chats.filter((chat) => chat.id !== id), EMPTY)
 }
 
-function chatActions(chat: Chat, options: { rename: () => void; remove: () => void; open?: () => void }): MenuEntry[][] {
+function chatActions(chat: Chat, options: { rename: () => void; remove: () => void; reference: () => void; open?: () => void }): MenuEntry[][] {
   return [
     [
       ...(options.open ? [{ label: 'Open', icon: <MessageSquare size={15} />, run: options.open }] : []),
       { label: 'Rename', icon: <Pencil size={15} />, run: options.rename },
       { label: chat.pinned ? 'Unpin' : 'Pin', icon: chat.pinned ? <PinOff size={15} /> : <Pin size={15} />, run: () => updateChat(chat.id, (current) => ({ ...current, pinned: !current.pinned || undefined })) },
       { label: 'Copy as Markdown', icon: <Copy size={15} />, run: () => void navigator.clipboard?.writeText(chatMarkdown(chat)) },
+      { label: 'Link chat in notes', icon: <Link2 size={15} />, run: options.reference },
     ],
     [{ label: 'Delete', icon: <Trash2 size={15} />, danger: true, run: options.remove }],
   ]
 }
 
-function ChatPage({ param }: { param?: string }) {
+function hasDailyPage(planner: Planner) {
+  return planner.pages.some((page) => page.id === 'today')
+}
+
+function openNotes(planner: Planner, day: string) {
+  if (hasDailyPage(planner)) planner.openDay(day)
+  else {
+    planner.setDay(day)
+    planner.navigate('chat-notes')
+  }
+}
+
+function ChatNotesPage() {
+  const { day, today } = usePlanner()
+  return <>
+    <PageHeader title="Daily notes" subtitle={daySubtitle(day, today)} actions={<DayNavigator />} />
+    <DayNotes day={day} />
+  </>
+}
+
+function ChatReferenceDialog({ chat, selection, onClose }: { chat: Chat; selection?: ChatSelection; onClose: () => void }) {
+  const planner = usePlanner()
+  const [day, setDay] = useState(planner.day)
+  function save() {
+    appendNotes(day, chatNoteReference(chat, selection))
+    onClose()
+    openNotes(planner, day)
+  }
+  return (
+    <Dialog title={selection ? 'Reference selection in notes' : 'Link chat in notes'} width={360} onClose={onClose} footer={<>
+      <button type="button" className="button" onClick={onClose}>Cancel</button>
+      <button type="button" className="button button-primary" onClick={save}>Add to notes</button>
+    </>}>
+      <MonthGrid value={day} today={planner.today} onPick={setDay} />
+    </Dialog>
+  )
+}
+
+function chatReferenceAnchor(target: EventTarget | null) {
+  return target instanceof Element ? target.closest<HTMLAnchorElement>('a[href^="#chat/"]') : null
+}
+
+function ChatReferences() {
+  const planner = usePlanner()
+  const [chats] = usePluginData(ID, 'chats', EMPTY)
+  const [preview, setPreview] = useState<{ anchor: HTMLAnchorElement; target: ChatTarget } | null>(null)
+  const [peek, setPeek] = useState<ChatTarget | null>(null)
+  const plannerRef = useRef(planner)
+  plannerRef.current = planner
+
+  useEffect(() => {
+    setPreview(null)
+    setPeek(null)
+  }, [planner.route.page, planner.route.param])
+  useEffect(() => {
+    if (planner.selectedTaskId) setPeek(null)
+  }, [planner.selectedTaskId])
+
+  useEffect(() => {
+    let hideTimer = 0
+    function openHash() {
+      const target = chatTargetFromHref(window.location.hash)
+      if (!target) return
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      plannerRef.current.navigate('chat', target.id)
+    }
+    function openLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = chatReferenceAnchor(event.target)
+      const target = chatTargetFromHref(anchor?.getAttribute('href') ?? null)
+      if (!target) return
+      event.preventDefault()
+      event.stopPropagation()
+      plannerRef.current.selectTask(null)
+      setPreview(null)
+      setPeek(target)
+    }
+    function showPreview(event: Event) {
+      if (event.target instanceof Element && event.target.closest('.chat-reference-preview')) {
+        window.clearTimeout(hideTimer)
+        return
+      }
+      const anchor = chatReferenceAnchor(event.target)
+      const target = chatTargetFromHref(anchor?.getAttribute('href') ?? null)
+      if (!anchor || !target) return
+      window.clearTimeout(hideTimer)
+      setPreview((previous) => previous?.anchor === anchor ? previous : { anchor, target })
+    }
+    function hidePreview(event: MouseEvent | FocusEvent) {
+      const anchor = chatReferenceAnchor(event.target)
+      const from = anchor ?? (event.target instanceof Element ? event.target.closest('.chat-reference-preview') : null)
+      if (!from || (event.relatedTarget instanceof Node && from.contains(event.relatedTarget))) return
+      window.clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(() => {
+        setPreview((previous) => !anchor || previous?.anchor === anchor ? null : previous)
+      }, 160)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('input, textarea, dialog, [role=menu], [contenteditable]'))) {
+        setPeek(null)
+      }
+    }
+    openHash()
+    window.addEventListener('hashchange', openHash)
+    document.addEventListener('click', openLink, true)
+    document.addEventListener('pointerover', showPreview)
+    document.addEventListener('pointerout', hidePreview)
+    document.addEventListener('focusin', showPreview)
+    document.addEventListener('focusout', hidePreview)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.clearTimeout(hideTimer)
+      window.removeEventListener('hashchange', openHash)
+      document.removeEventListener('click', openLink, true)
+      document.removeEventListener('pointerover', showPreview)
+      document.removeEventListener('pointerout', hidePreview)
+      document.removeEventListener('focusin', showPreview)
+      document.removeEventListener('focusout', hidePreview)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+  return <>
+    {preview && <ChatReferencePreview anchor={preview.anchor} chat={chats.find((chat) => chat.id === preview.target.id)}
+      index={preview.target.index} onClose={() => setPreview(null)} />}
+    {peek && <aside className="task-peek chat-peek" aria-label="Referenced chat">
+      <ChatPage key={`${peek.id}/${peek.index ?? ''}`} param={peek.id} peek={{ index: peek.index, close: () => setPeek(null) }} />
+    </aside>}
+  </>
+}
+
+function ChatReferencePreview({ anchor, chat, index, onClose }: { anchor: HTMLAnchorElement; chat?: Chat; index?: number; onClose: () => void }) {
+  const id = useId()
+  const message = index === undefined ? undefined : chat?.messages[index]
+  const start = index === undefined || !message ? 0 : Math.max(0, message.role === 'assistant' ? index - 1 : index)
+  const messages = chat?.messages.slice(start, start + 2).filter((turn) => turn.content.trim())
+  useEffect(() => {
+    const previous = anchor.getAttribute('aria-describedby')
+    anchor.setAttribute('aria-describedby', previous ? `${previous} ${id}` : id)
+    return () => {
+      if (previous) anchor.setAttribute('aria-describedby', previous)
+      else anchor.removeAttribute('aria-describedby')
+    }
+  }, [anchor, id])
+  return (
+    <Popover anchor={{ current: anchor }} onClose={onClose} className="chat-reference-preview">
+      <div id={id} role="tooltip">
+        <strong>{chat?.title ?? 'Deleted chat'}</strong>
+        {messages?.map((turn, offset) => <div className="chat-reference-preview-turn" key={offset}>
+          <small>{turn.role === 'user' ? 'You' : 'Assistant'}</small>
+          <p>{turn.content}</p>
+        </div>)}
+      </div>
+    </Popover>
+  )
+}
+
+function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; close: () => void } }) {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
   const [hasKey] = usePluginData('ai', 'api-key', '')
@@ -131,41 +294,88 @@ function ChatPage({ param }: { param?: string }) {
   const [draft, setDraft] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [atBottom, setAtBottom] = useState(true)
+  const [selection, setSelection] = useState<ChatSelection>()
+  const [reference, setReference] = useState<{ selection?: ChatSelection } | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const more = useRef<HTMLButtonElement>(null)
   const last = chat?.messages.at(-1)
   const busy = last?.status === 'streaming'
   const ready = provider === 'openrouter' ? !!hasRouterKey : !!hasKey
   const empty = !chat?.messages.length
-  const remove = () => { if (chat) deleteChat(chat.id); planner.navigate('chat') }
-  const menu = useContextMenu(() => chat ? chatActions(chat, { rename: () => setRenaming(true), remove }) : [], 'Chat actions')
+  const inPeek = !!peek
+  const initialMessage = peek?.index
+  const remove = () => {
+    if (chat) deleteChat(chat.id)
+    if (peek) peek.close()
+    else planner.navigate('chat')
+  }
+  const menu = useContextMenu(() => chat ? chatActions(chat, {
+    rename: () => setRenaming(true), remove, reference: () => setReference({}),
+  }) : [], 'Chat actions')
+  const selectionMenu = useContextMenu(() => [[
+    { label: 'Reference selection in notes', icon: <Link2 size={15} />, run: () => setReference({ selection }) },
+    { label: 'Copy', icon: <Copy size={15} />, run: () => { if (selection) void navigator.clipboard?.writeText(selection.text) } },
+  ]], 'Selected chat text')
 
-  useEffect(() => { input.current?.focus(); setRenaming(false) }, [param])
+  useEffect(() => { if (!inPeek) input.current?.focus(); setRenaming(false) }, [param, inPeek])
   useEffect(() => {
     // A reply cut off by a reload can't resume.
     if (chat && busy && !runs.has(chat.id)) updateLast(chat.id, { status: 'stopped' })
   }, [chat?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const onScroll = () => setAtBottom(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80)
+    const panel = inPeek ? scroller.current : null
+    const target = panel ?? window
+    const onScroll = () => setAtBottom(panel
+      ? panel.clientHeight + panel.scrollTop >= panel.scrollHeight - 80
+      : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80)
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    target.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
-  }, [])
+    return () => { target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
+  }, [inPeek])
   // Follow a streaming reply only while you're already at the bottom.
   useEffect(() => { if (atBottom) toBottom() }, [last?.content.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { toBottom() }, [chat?.messages.length, param])
+  useEffect(() => { if (initialMessage === undefined) toBottom() }, [chat?.messages.length, param, initialMessage]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (initialMessage === undefined || !scroller.current) return
+    const panel = scroller.current
+    const message = panel.querySelector<HTMLElement>(`[data-chat-turn="${initialMessage}"]`)
+    if (message) panel.scrollTop += message.getBoundingClientRect().top - panel.getBoundingClientRect().top - 60
+  }, [param, initialMessage])
+
+  function toBottom(smooth = false) {
+    const panel = inPeek ? scroller.current : null
+    const behavior = smooth ? 'smooth' : 'auto'
+    if (panel) panel.scrollTo({ top: panel.scrollHeight, behavior })
+    else if (!inPeek) window.scrollTo({ top: document.documentElement.scrollHeight, behavior })
+  }
 
   function submit(text = draft) {
     if (busy || !text.trim() || !ready) return
     send(chat?.id, text, planner.navigate)
     setDraft('')
+    if (inPeek) requestAnimationFrame(() => toBottom())
   }
 
   function retry() {
     if (!chat || busy) return
     updateChat(chat.id, (current) => ({ ...current, messages: current.messages.slice(0, -1) }))
     void reply(chat.id)
+  }
+
+  function onTextContextMenu(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.shiftKey || !(event.target instanceof Element) || !event.target.closest('.chat-answer, .chat-bubble')) return
+    const selected = window.getSelection()
+    if (!selected || selected.isCollapsed ||
+      !event.currentTarget.contains(selected.anchorNode) || !event.currentTarget.contains(selected.focusNode)) return
+    const text = selected.toString().trim()
+    const start = selected.getRangeAt(0).startContainer
+    const turn = (start instanceof Element ? start : start.parentElement)?.closest<HTMLElement>('[data-chat-turn]')
+    const index = Number(turn?.dataset.chatTurn ?? event.target.closest<HTMLElement>('[data-chat-turn]')?.dataset.chatTurn)
+    if (!text || !Number.isInteger(index)) return
+    setSelection({ text, index })
+    selectionMenu.onContextMenu(event)
   }
 
   const composer = (
@@ -185,22 +395,24 @@ function ChatPage({ param }: { param?: string }) {
   )
 
   return (
-    <div className="chat-page" data-empty={empty}>
+    <div className="chat-page" data-empty={empty} ref={scroller}>
       <header className="chat-bar">
         {renaming && chat ? (
           <input className="chat-title-input" autoFocus defaultValue={chat.title} aria-label="Chat name" onFocus={(event) => event.target.select()}
             onBlur={(event) => { const title = event.target.value.trim(); if (title) updateChat(chat.id, (current) => ({ ...current, title })); setRenaming(false) }}
             onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.value = chat.title; event.currentTarget.blur() } else if (event.key === 'Enter') event.currentTarget.blur() }} />
-        ) : <h1 className="chat-title" onDoubleClick={() => chat && setRenaming(true)}>{chat?.title ?? ''}</h1>}
+        ) : <h1 className="chat-title" onDoubleClick={() => chat && setRenaming(true)} onContextMenu={chat ? menu.onContextMenu : undefined}>{chat?.title ?? ''}</h1>}
         <div className="chat-bar-actions">
-          {chat && <button type="button" className="icon-button" aria-label="New chat" title="New chat" onClick={() => planner.navigate('chat')}><MessageSquarePlus size={16} /></button>}
+          {chat && !peek && <button type="button" className="icon-button" aria-label="New chat" title="New chat" onClick={() => planner.navigate('chat')}><MessageSquarePlus size={16} /></button>}
+          {chat && peek && <button type="button" className="icon-button" aria-label="Open full chat" title="Open full chat" onClick={() => { peek.close(); planner.navigate('chat', chat.id) }}><ArrowUpRight size={16} /></button>}
           {chat && <button type="button" ref={more} className="icon-button" aria-label="Chat actions" onClick={() => more.current && menu.openAt(more.current)}><MoreHorizontal size={16} /></button>}
+          {peek && <button type="button" className="icon-button" aria-label="Close chat pane" title="Close" autoFocus onClick={peek.close}><X size={16} /></button>}
         </div>
         {menu.menu}
       </header>
       {param && !chat && <p className="notice">This chat was deleted.</p>}
 
-      {empty ? (
+      {empty && peek ? null : empty ? (
         <div className="chat-start">
           <h2>What do you want to know?</h2>
           {composer}
@@ -209,14 +421,14 @@ function ChatPage({ param }: { param?: string }) {
           </div>
         </div>
       ) : <>
-        <div className="chat-thread" aria-live="polite">
+        <div className="chat-thread" aria-live="polite" onContextMenu={onTextContextMenu}>
           {chat!.messages.map((message, index) => message.role === 'user' ? (
-            <div className="chat-turn chat-user" key={index}>
+            <div className="chat-turn chat-user" key={index} data-chat-turn={index} data-referenced={initialMessage === index}>
               <div className="chat-bubble">{message.content}</div>
               <MessageTools text={message.content} />
             </div>
           ) : (
-            <div className="chat-turn chat-assistant" key={index}>
+            <div className="chat-turn chat-assistant" key={index} data-chat-turn={index} data-referenced={initialMessage === index}>
               <div className="chat-answer">
                 {message.content
                   ? <MarkdownView text={message.content} backlinks onOpenDay={planner.openDay} />
@@ -241,15 +453,13 @@ function ChatPage({ param }: { param?: string }) {
           {composer}
         </div>
       </>}
+      {selectionMenu.menu}
+      {chat && reference && <ChatReferenceDialog chat={chat} selection={reference.selection} onClose={() => setReference(null)} />}
     </div>
   )
 }
 
 /** Copy and retry buttons under a message, plus any sources. */
-function toBottom(smooth = false) {
-  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
-}
-
 function MessageTools({ text, onRetry, children }: { text: string; onRetry?: () => void; children?: ReactNode }) {
   const [copied, setCopied] = useState(false)
   if (!text && !onRetry) return null
@@ -286,6 +496,12 @@ function ChatNav() {
   const recent = matches.filter((chat) => !chat.pinned)
   return (
     <nav className="sidebar-section nav-chats" aria-label="Chats">
+      {!hasDailyPage(planner) && (
+        <button type="button" className={planner.route.page === 'chat-notes' ? 'nav-item active' : 'nav-item'}
+          aria-current={planner.route.page === 'chat-notes' ? 'page' : undefined} onClick={() => openNotes(planner, planner.day)}>
+          <NotebookPen size={17} strokeWidth={1.75} /><span>Daily notes</span>
+        </button>
+      )}
       <div className="nav-chat-actions">
         {searching ? (
           <label className="nav-chat-search">
@@ -319,9 +535,12 @@ function ChatNav() {
 function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
   const planner = usePlanner()
   const [renaming, setRenaming] = useState(false)
+  const [reference, setReference] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
   const remove = () => { deleteChat(chat.id); if (active) planner.navigate('chat') }
-  const context = useContextMenu(() => chatActions(chat, { rename: () => setRenaming(true), remove, open: () => planner.navigate('chat', chat.id) }), `Actions for ${chat.title}`)
+  const context = useContextMenu(() => chatActions(chat, {
+    rename: () => setRenaming(true), remove, reference: () => setReference(true), open: () => planner.navigate('chat', chat.id),
+  }), `Actions for ${chat.title}`)
   if (renaming) {
     return (
       <form className="nav-chat nav-chat-rename" onSubmit={(event) => { event.preventDefault(); setRenaming(false) }}>
@@ -332,13 +551,16 @@ function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
     )
   }
   return (
-    <div className="nav-chat" data-menu={context.open} onContextMenu={context.onContextMenu}>
-      <button type="button" className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} onClick={() => planner.navigate('chat', chat.id)} onDoubleClick={() => setRenaming(true)} title={chat.title}>
-        <span>{chat.title}</span>
-      </button>
-      <button type="button" ref={more} className="nav-chat-more" aria-label={`More actions for ${chat.title}`} onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={14} /></button>
-      {context.menu}
-    </div>
+    <>
+      <div className="nav-chat" data-menu={context.open} onContextMenu={context.onContextMenu}>
+        <button type="button" className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} onClick={() => planner.navigate('chat', chat.id)} onDoubleClick={() => setRenaming(true)} title={chat.title}>
+          <span>{chat.title}</span>
+        </button>
+        <button type="button" ref={more} className="nav-chat-more" aria-label={`More actions for ${chat.title}`} onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={14} /></button>
+        {context.menu}
+      </div>
+      {reference && <ChatReferenceDialog chat={chat} onClose={() => setReference(false)} />}
+    </>
   )
 }
 
@@ -358,8 +580,12 @@ export const aiChat: PlannerPlugin = {
     <div className="pv-chat pv-chat-user">What did I do last week?</div>
     <div className="pv-chat pv-anim-appear">You finished the essay draft on <u>Dec 3</u> and met Sam on <u>Dec 5</u>.</div>
   </>,
-  pages: [{ id: 'chat', label: 'Ask your notes', Icon: MessageSquare, emoji: '💬', hidden: true, wide: true, Component: ChatPage,
-    crumb: (param) => readStored<Chat[]>(`open-planner:plugin:${ID}:chats`, EMPTY).find((chat) => chat.id === param)?.title ?? 'New chat' }],
+  pages: [
+    { id: 'chat', label: 'Ask your notes', Icon: MessageSquare, emoji: '💬', hidden: true, wide: true, Component: ChatPage,
+      crumb: (param) => readStored<Chat[]>(`open-planner:plugin:${ID}:chats`, EMPTY).find((chat) => chat.id === param)?.title ?? 'New chat' },
+    { id: 'chat-notes', label: 'Daily notes', Icon: NotebookPen, emoji: '', hidden: true, Component: ChatNotesPage },
+  ],
   SidebarSection: ChatNav,
+  Overlay: ChatReferences,
   Settings: AiSettings,
 }

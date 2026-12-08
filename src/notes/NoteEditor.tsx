@@ -4,6 +4,7 @@ import { useEnabledPlugins, useEntries, usePlanner, useTasks } from '../planner'
 import type { NoteCommand } from '../plugins/types'
 import { Suggestions } from '../Suggestions'
 import { MarkdownView } from './Markdown'
+import { CHAT_LINK, readChatLink } from './chat-links'
 
 const RichNoteEditor = lazy(() => import('./RichNoteEditor'))
 
@@ -63,6 +64,12 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
   const showRendered = markdown && preview
   const lineIndex = value.slice(0, caret).split('\n').length - 1
   const currentLine = value.split('\n')[lineIndex] ?? ''
+  const chatLinks = !markdown
+    ? new Map(Array.from(value.matchAll(new RegExp(CHAT_LINK, 'g')), ([match]) => {
+      const link = readChatLink(match)!
+      return [link.href, link.label]
+    }))
+    : null
 
   useLayoutEffect(() => {
     if (pendingCaret.current === null || !area.current) return
@@ -172,6 +179,9 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
               onChange(next)
               detectSlash(next, selectionStart)
             }} />
+          {!!chatLinks?.size && <ul aria-label="Referenced chats">
+            {[...chatLinks].map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}
+          </ul>}
           <div ref={mirror} className="note-mirror" aria-hidden="true" />
           {slash && matches.length > 0 && (
             <div className="slash-menu" role="listbox" aria-label="Commands" style={{ top: slash.top, left: slash.left }} onMouseDown={(event) => event.preventDefault()}>

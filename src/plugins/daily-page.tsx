@@ -38,7 +38,6 @@ export function daySubtitle(day: string, today: string) {
 function DailyPage() {
   const { day, today } = usePlanner()
   const tasks = sortTasks(useTasks().filter((task) => isPlannedOn(task, day)))
-  const entries = useEntries()
   const hasMeta = useHasSlot('DayProperty')
   return (
     <>
@@ -53,14 +52,21 @@ function DailyPage() {
           <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} day={day} />)}</ul>
           <DueReminders day={day} />
         </section>
-        <section className="work-panel notes-panel" aria-labelledby="notes-heading">
-          <h2 id="notes-heading" className="section-label">Notes</h2>
-          <NoteEditor labelledBy="notes-heading" day={day} suggest value={entries[day]?.notes ?? ''}
-            placeholder="Write anything…" onChange={(notes) => setNotes(day, notes)} />
-        </section>
+        <DayNotes day={day} />
         <Slot name="DayFooter" day={day} />
       </div>
     </>
+  )
+}
+
+export function DayNotes({ day }: { day: string }) {
+  const entries = useEntries()
+  return (
+    <section className="work-panel notes-panel" aria-labelledby="notes-heading">
+      <h2 id="notes-heading" className="section-label">Notes</h2>
+      <NoteEditor key={day} labelledBy="notes-heading" day={day} suggest value={entries[day]?.notes ?? ''}
+        placeholder="Write anything…" onChange={(notes) => setNotes(day, notes)} />
+    </section>
   )
 }
 

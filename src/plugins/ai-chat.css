@@ -81,6 +81,41 @@
 }
 .chat-jump:hover { background: var(--hover); }
 
+/* References in notes */
+.note-editor a[href^="#chat/"], .note-rendered a[href^="#chat/"] {
+  display: inline-block; vertical-align: middle; max-width: min(100%, 42ch); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; padding: 2px 9px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--surface); color: var(--ink); font-size: .92em; text-decoration: none;
+}
+.note-editor a[href^="#chat/"]::before, .note-rendered a[href^="#chat/"]::before {
+  content: ""; display: inline-block; width: 11px; height: 10px; margin-right: 7px;
+  border: 1.4px solid var(--muted); border-radius: 4px 4px 4px 1px; vertical-align: -1px;
+}
+.note-editor a[href^="#chat/"]:hover, .note-rendered a[href^="#chat/"]:hover { background: var(--hover); border-color: var(--line-strong); }
+.chat-reference-preview {
+  width: min(320px, calc(100vw - 16px)); padding: 12px 14px;
+  color: var(--ink); font-size: 13px;
+}
+.chat-reference-preview strong { display: block; color: var(--ink-strong); overflow-wrap: anywhere; }
+.chat-reference-preview-turn { margin-top: 9px; }
+.chat-reference-preview-turn small { color: var(--muted); font-size: 11px; }
+.chat-reference-preview-turn p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; overflow-wrap: anywhere; margin: 1px 0 0; line-height: 1.45;
+}
+.chat-peek { z-index: 25; border-left: 1px solid var(--line); }
+.chat-peek .chat-page { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.chat-peek .chat-bar { flex: none; height: 48px; padding: 0 9px 0 16px; border-bottom: 1px solid var(--line); }
+.chat-peek .chat-bar-actions { flex: none; }
+.chat-peek .chat-thread { padding: 16px 16px 26px; }
+.chat-peek .chat-dock { padding-right: 12px; padding-left: 12px; }
+.chat-peek [data-referenced=true] {
+  scroll-margin-top: 60px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); padding: 8px 10px;
+}
+@media (min-width: 1120px) {
+  .app-shell:has(> .chat-peek) .main-column { margin-right: 440px; }
+}
+
 /* Tables in answers and notes */
 .md-table { overflow-x: auto; }
 .md-table table { width: 100%; border-collapse: collapse; font-size: .94em; line-height: 1.5; }

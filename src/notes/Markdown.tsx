@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { dateFromDay } from '../model'
+import { CHAT_LINK, ESCAPED_PUNCTUATION, readChatLink } from './chat-links'
 
 const linkDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 export const DAY_LINK = /@(\d{4}-\d{2}-\d{2})/g
@@ -26,8 +27,8 @@ export function TeX({ latex, display }: { latex: string; display?: boolean }) {
 const BASE_TOKENS = String.raw`\*\*[^*]+\*\*|~~[^~]+~~|` + '`[^`]+`' + String.raw`|\*[^*\s][^*]*\*|_[^_\s][^_]*_|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)]+`
 
 function inline(text: string, options: InlineOptions, keyPrefix = ''): ReactNode[] {
-  const tokens = [options.math ? String.raw`\$[^$\n]+\$` : '', BASE_TOKENS, options.backlinks ? String.raw`@\d{4}-\d{2}-\d{2}` : ''].filter(Boolean)
-  const pattern = new RegExp(`(${tokens.join('|')})`, 'g')
+  const tokens = [ESCAPED_PUNCTUATION.source, CHAT_LINK, options.math ? String.raw`\$[^$\n]+\$` : '', BASE_TOKENS, options.backlinks ? String.raw`@\d{4}-\d{2}-\d{2}` : ''].filter(Boolean)
+  const pattern = new RegExp(tokens.join('|'), 'g')
   const nodes: ReactNode[] = []
   let last = 0
   let index = 0
@@ -36,14 +37,17 @@ function inline(text: string, options: InlineOptions, keyPrefix = ''): ReactNode
     const start = match.index ?? 0
     if (start > last) nodes.push(text.slice(last, start))
     const key = `${keyPrefix}${index++}`
-    if (options.math && token.startsWith('$')) nodes.push(<TeX key={key} latex={token.slice(1, -1)} />)
+    if (token.startsWith('\\')) nodes.push(token.slice(1))
+    else if (options.math && token.startsWith('$')) nodes.push(<TeX key={key} latex={token.slice(1, -1)} />)
     else if (token.startsWith('**')) nodes.push(<strong key={key}>{inline(token.slice(2, -2), options, key)}</strong>)
     else if (token.startsWith('~~')) nodes.push(<s key={key}>{inline(token.slice(2, -2), options, key)}</s>)
     else if (token.startsWith('`')) nodes.push(<code key={key}>{token.slice(1, -1)}</code>)
     else if (token.startsWith('*') || token.startsWith('_')) nodes.push(<em key={key}>{inline(token.slice(1, -1), options, key)}</em>)
     else if (token.startsWith('[')) {
       const [, label, url] = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/) ?? []
-      nodes.push(safeUrl(url) ? <a key={key} href={url} target="_blank" rel="noreferrer">{label}</a> : token)
+      const chat = readChatLink(token)
+      if (chat) nodes.push(<a key={key} href={chat.href}>{chat.label}</a>)
+      else nodes.push(safeUrl(url) ? <a key={key} href={url} target="_blank" rel="noreferrer">{label}</a> : token)
     } else if (token.startsWith('@')) {
       const day = token.slice(1)
       const valid = !Number.isNaN(dateFromDay(day).getTime())
