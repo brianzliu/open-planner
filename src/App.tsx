@@ -7,6 +7,7 @@ import { PLUGINS } from './plugins/registry'
 import { Slot } from './plugins/Slot'
 import { useStorageError } from './storage'
 import { TaskDetail } from './tasks/TaskDetail'
+import { AskHost } from './ui'
 import './plugins.css'
 
 const CORE_PAGES = [
@@ -33,12 +34,12 @@ function Shell() {
         <div className="sidebar-scroll">
           <Slot name="SidebarTop" />
           <nav className="nav-list" aria-label="Pages">
-            {navPages.map(({ id, label, Icon }) => <button key={id} {...link(id)}><Icon size={17} strokeWidth={1.75} /><span>{label}</span></button>)}
+            {navPages.map(({ id, label, Icon }) => <button key={id} aria-label={label} title={label} {...link(id)}><Icon size={17} strokeWidth={1.75} /><span>{label}</span></button>)}
           </nav>
           <Slot name="SidebarSection" />
         </div>
         <div className="sidebar-footer">
-          <button {...link('settings')}><Settings2 size={17} strokeWidth={1.75} /><span>Settings</span></button>
+          <button aria-label="Settings" title="Settings" {...link('settings')}><Settings2 size={17} strokeWidth={1.75} /><span>Settings</span></button>
         </div>
       </aside>
       <div className="main-column" data-peek={!!planner.selectedTaskId}>
@@ -53,6 +54,7 @@ function Shell() {
       <Slot name="Overlay" />
       <Slot name="Background" />
       <Setup />
+      <AskHost />
     </div>
   )
 }

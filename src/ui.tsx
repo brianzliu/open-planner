@@ -90,6 +90,59 @@ export function Dialog({ title, onClose, children, footer, width = 520 }: {
   )
 }
 
+/* ——— In-app prompts, in place of the browser's prompt() and confirm() ——— */
+
+type Ask = { kind: 'text' | 'confirm'; title: string; label?: string; body?: ReactNode; value?: string; placeholder?: string; action: string; danger?: boolean; resolve: (value: string | null) => void }
+let showAsk: ((ask: Ask) => void) | null = null
+
+/** Ask for a line of text in an app dialog. Resolves to the trimmed text, or null if cancelled or empty. */
+export function askText({ title, label, value = '', placeholder, action = 'Save' }: { title: string; label?: string; value?: string; placeholder?: string; action?: string }) {
+  return new Promise<string | null>((resolve) => {
+    if (!showAsk) return resolve(null)
+    showAsk({ kind: 'text', title, label, value, placeholder, action, resolve: (text) => resolve(text?.trim() || null) })
+  })
+}
+
+/** Ask to confirm an action in an app dialog. */
+export function askConfirm({ title, body, action = 'OK', danger }: { title: string; body?: ReactNode; action?: string; danger?: boolean }) {
+  return new Promise<boolean>((resolve) => {
+    if (!showAsk) return resolve(false)
+    showAsk({ kind: 'confirm', title, body, action, danger, resolve: (answer) => resolve(answer !== null) })
+  })
+}
+
+/** Renders whichever askText or askConfirm is waiting. Mount once, near the app root. */
+export function AskHost() {
+  const [ask, setAsk] = useState<Ask | null>(null)
+  useEffect(() => {
+    showAsk = (next) => setAsk((current) => { current?.resolve(null); return next })
+    return () => { showAsk = null }
+  }, [])
+  if (!ask) return null
+  return <AskDialog key={ask.title + ask.value} ask={ask} done={(value) => { ask.resolve(value); setAsk(null) }} />
+}
+
+function AskDialog({ ask, done }: { ask: Ask; done: (value: string | null) => void }) {
+  const [value, setValue] = useState(ask.value ?? '')
+  const ready = ask.kind === 'confirm' || value.trim().length > 0
+  const submit = () => { if (ready) done(ask.kind === 'text' ? value : '') }
+  return (
+    <Dialog title={ask.title} width={420} onClose={() => done(null)} footer={<>
+      <button type="button" className="button" onClick={() => done(null)} data-autofocus={ask.danger ? true : undefined}>Cancel</button>
+      <button type="button" className={ask.danger ? 'button button-danger' : 'button button-primary'} disabled={!ready} onClick={submit}
+        data-autofocus={ask.kind === 'confirm' && !ask.danger ? true : undefined}>{ask.action}</button>
+    </>}>
+      {ask.body && <div className="dialog-lead">{ask.body}</div>}
+      {ask.kind === 'text' && (
+        <form className="ask-form" onSubmit={(event) => { event.preventDefault(); submit() }}>
+          <input data-autofocus aria-label={ask.label ?? ask.title} placeholder={ask.placeholder ?? ask.label} autoComplete="off" value={value}
+            onFocus={(event) => event.currentTarget.select()} onChange={(event) => setValue(event.target.value)} />
+        </form>
+      )}
+    </Dialog>
+  )
+}
+
 /** The open RevealProperty, so opening another closes it at once. */
 let openReveal: (() => void) | null = null
 

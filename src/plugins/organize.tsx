@@ -4,7 +4,7 @@ import { dateFromDay, dayKey, formatMinutes, LIST_COLORS, RECURRENCE_LABELS, shi
 import { addList, getLists, isPlannedOn, plannedDays, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
-import { PageHeader, Property, RevealProperty } from '../ui'
+import { PageHeader, Property, RevealProperty, askText } from '../ui'
 import type { PlannerPlugin } from './types'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -129,34 +129,36 @@ function ProjectSidebar() {
   const taskListsOn = usePluginOn('task-lists')
   const tags = [...new Set(tasks.flatMap((task) => task.tags ?? []))].sort()
   const active = planner.route.page === 'project' ? planner.route.param : undefined
+  const createProject = () => {
+    const name = prompt('Project name')?.trim()
+    if (!name) return
+    const list = addList({ name, emoji: '📁', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
+    planner.navigate('project', list.id)
+  }
   return (
-    <div className="sidebar-group">
-      {!taskListsOn && <>
-        <p className="sidebar-label sidebar-label-row">Projects
-          <button type="button" className="icon-button sidebar-add" aria-label="New project" title="New project" onClick={() => {
-            const name = prompt('Project name')?.trim()
-            if (!name) return
-            const list = addList({ name, emoji: '📁', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
-            planner.navigate('project', list.id)
-          }}><Plus size={14} /></button>
-        </p>
+    <>
+      {!taskListsOn && <nav className="sidebar-section" aria-label="Projects">
+        <div className="sidebar-heading">
+          <span>Projects</span>
+          {lists.length > 0 && <button type="button" className="icon-button" aria-label="New project" title="New project" onClick={createProject}><Plus size={15} /></button>}
+        </div>
         {lists.map((list) => (
-          <button key={list.id} className={active === list.id ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('project', list.id)}>
-            <span className="nav-emoji">{list.emoji}</span><span>{list.name}</span>
+          <button key={list.id} className={active === list.id ? 'nav-item active' : 'nav-item'} aria-current={active === list.id ? 'page' : undefined} onClick={() => planner.navigate('project', list.id)}>
+            <span className="nav-emoji" aria-hidden="true">{list.emoji}</span><span>{list.name}</span>
             <span className="nav-count">{tasks.filter((task) => task.listId === list.id && !task.completed).length || ''}</span>
           </button>
         ))}
-        {!lists.length && <p className="sidebar-empty">Group to-dos into projects with their own pages.</p>}
-      </>}
-      {tags.length > 0 && <>
-        <p className="sidebar-label">Tags</p>
+        {lists.length === 0 && <button type="button" className="nav-item nav-add" onClick={createProject}><Plus size={17} strokeWidth={1.75} /><span>New project</span></button>}
+      </nav>}
+      {tags.length > 0 && <nav className="sidebar-section" aria-label="Tags">
+        <p className="sidebar-heading">Tags</p>
         {tags.map((tag) => (
-          <button key={tag} className={active === `tag:${tag}` ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('project', `tag:${tag}`)}>
-            <Hash size={16} strokeWidth={1.75} /><span>{tag}</span>
+          <button key={tag} className={active === `tag:${tag}` ? 'nav-item active' : 'nav-item'} aria-current={active === `tag:${tag}` ? 'page' : undefined} onClick={() => planner.navigate('project', `tag:${tag}`)}>
+            <Hash size={17} strokeWidth={1.75} /><span>{tag}</span>
           </button>
         ))}
-      </>}
-    </div>
+      </nav>}
+    </>
   )
 }
 

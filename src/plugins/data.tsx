@@ -4,6 +4,7 @@ import { dayKey, downloadFile, type Entries, type Task, type TaskList } from '..
 import { getLists, getTasks, isPlannedOn, KEYS, plannedDays } from '../planner'
 import { isSecretKey, plannerKeys, readStored, restoreStored } from '../storage'
 import type { PlannerPlugin } from './types'
+import { askConfirm } from '../ui'
 
 const BACKUP_FORMAT = 'open-planner-backup'
 
@@ -67,7 +68,7 @@ function DataSettings() {
         try {
           const backup = JSON.parse(await file.text()) as { format?: string; data?: Record<string, unknown> }
           if (backup.format !== BACKUP_FORMAT || !backup.data) throw new Error('This file is not an Open Planner backup.')
-          if (!confirm('Replace everything in this browser with the backup? API keys and tokens stay as they are.')) return
+          if (!await askConfirm({ title: 'Restore this backup?', body: 'Everything in this browser is replaced with the backup. API keys and tokens stay as they are.', action: 'Replace and restore', danger: true })) return
           restoreStored(backup.data)
           setMessage('Backup restored.')
         } catch (error) {

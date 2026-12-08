@@ -5,7 +5,7 @@ import { addList, deleteList, getLists, isPlannedOn, plannedDays, sortTasks, upd
 import { DueReminders } from '../tasks/DueReminders'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
-import { EmojiGrid, Menu, MenuItem, PageHeader } from '../ui'
+import { EmojiGrid, Menu, MenuItem, PageHeader, askText, askConfirm } from '../ui'
 import { daySubtitle } from './daily-page'
 import { Slot, useHasSlot } from './Slot'
 import type { PlannerPlugin } from './types'
@@ -71,8 +71,8 @@ function ListNav() {
           </button>
         )
       })}
-      <button type="button" className="nav-item nav-add" onClick={() => {
-        const name = prompt('List name')?.trim()
+      <button type="button" className="nav-item nav-add" onClick={async () => {
+        const name = await askText({ title: 'New list', label: 'List name', action: 'Create' })
         if (!name) return
         const list = addList({ name, emoji: '📋', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
         planner.navigate('tasks', `list:${list.id}`)
@@ -127,12 +127,12 @@ function TasksPage({ param }: { param?: string }) {
   const listMenu = list && (
     <Menu label="List options" className="icon-button" align="end" trigger={<MoreHorizontal size={17} />}>
       {(close) => <>
-        <MenuItem onClick={() => { const name = prompt('Rename list', list.name)?.trim(); if (name) updateList(list.id, { name }); close() }}>Rename</MenuItem>
+        <MenuItem onClick={async () => { close(); const name = await askText({ title: 'Rename list', label: 'List name', value: list.name }); if (name) updateList(list.id, { name }) }}>Rename</MenuItem>
         <p className="menu-label">Icon</p>
         <EmojiGrid onPick={(emoji) => { updateList(list.id, { emoji }); close() }} />
         <p className="menu-label">Color</p>
         <div className="color-row">{LIST_COLORS.map((color) => <button type="button" key={color} aria-label={`Use color ${color}`} style={{ background: color }} onClick={() => { updateList(list.id, { color }); close() }} />)}</div>
-        <MenuItem onClick={() => { if (confirm(`Delete “${list.name}”? Its tasks move to the inbox.`)) { deleteList(list.id); planner.navigate('tasks', 'inbox') } close() }}>Delete list</MenuItem>
+        <MenuItem onClick={async () => { close(); if (await askConfirm({ title: `Delete “${list.name}”?`, body: 'Its to-dos move to the inbox.', action: 'Delete list', danger: true })) { deleteList(list.id); planner.navigate('tasks', 'inbox') } }}>Delete list</MenuItem>
       </>}
     </Menu>
   )

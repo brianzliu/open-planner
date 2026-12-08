@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { CornerDownRight, LayoutTemplate, Trash2 } from 'lucide-react'
 import { dateFromDay, dayKey, formatMinutes, type Priority, type Recurrence, RECURRENCE_LABELS, shiftDay, type Subtask } from '../model'
 import { addTask, carryOver, getTasks, isBehind, isPlannedOn, isPluginOn, updateTask, usePluginData, useTasks } from '../planner'
-import { Menu, MenuItem } from '../ui'
+import { Menu, MenuItem, askText } from '../ui'
 import type { ParsedTitle, PlannerPlugin } from './types'
 
 /* ——— Unfinished to-do rollover ——— */
@@ -85,12 +85,11 @@ function TemplateMenu({ day, listId }: { day?: string; listId?: string }) {
         ))}
         {!templates.length && <p className="menu-hint">Save a day’s to-dos as a template to reuse them, like “Gym day” or “Travel day”.</p>}
         <hr className="menu-divider" />
-        <MenuItem onClick={() => {
-          if (!tasks.length) { alert('Add some to-dos first.'); return }
-          const name = prompt('Template name', listId ? 'My list' : 'My day')?.trim()
-          if (name) setTemplates([...templates, { id: crypto.randomUUID(), name, tasks: tasks.map(({ title, duration, priority, subtasks, tags }) => ({ title, duration, priority, subtasks, tags })) }])
+        {tasks.length ? <MenuItem onClick={async () => {
           close()
-        }}>Save these {tasks.length} to-dos as a template</MenuItem>
+          const name = await askText({ title: 'Save as a template', label: 'Template name', value: listId ? 'My list' : 'My day', action: 'Save' })
+          if (name) setTemplates([...templates, { id: crypto.randomUUID(), name, tasks: tasks.map(({ title, duration, priority, subtasks, tags }) => ({ title, duration, priority, subtasks, tags })) }])
+        }}>Save these {tasks.length} to-dos as a template</MenuItem> : <p className="menu-hint">Add some to-dos to save them as a template.</p>}
       </>}
     </Menu>
   )
