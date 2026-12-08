@@ -74,6 +74,12 @@ export const templatePlugin: PlannerPlugin = {
   // conflicts: ['task-lists'],   // Turning this on turns these off.
   // privacy: 'Sends … to …',     // Required if the plugin sends anything off the device.
 
+  // The card in Settings and setup. Build it from the pv- classes in src/previews/previews.css.
+  Preview: () => <>
+    <div className="pv-title">Today</div>
+    <div className="pv-row"><span className="pv-box pv-anim-check" /><span className="pv-text">Finish 3 to-dos</span></div>
+    <div className="pv-meter"><span className="pv-anim-fill" /></div>
+  </>,
   DayProperty: GoalProperty,
   TaskBadges: ({ task }: { task: Task }) => task.completed && task.completedAt?.startsWith(dayKey(new Date())) ? <span className="badge">🎯</span> : null,
   Settings: GoalSettings,

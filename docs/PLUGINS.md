@@ -1,6 +1,6 @@
 # Writing a plugin
 
-Every feature beyond the calendar and history is a plugin, including both to-do layouts. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users turn plugins on and off in Settings, or during first-run setup.
+Every feature beyond the calendar is a plugin, including both to-do layouts, the week and month views, and the notes editor. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users turn plugins on and off in Settings, or during first-run setup.
 
 ## Quick start
 
@@ -8,7 +8,7 @@ Every feature beyond the calendar and history is a plugin, including both to-do 
 2. Change `ID`, the name, the emoji, the category, and the description. Delete what you don't use.
 3. Add the export to `PLUGINS` in [`src/plugins/registry.ts`](../src/plugins/registry.ts). The order there is the order in Settings, within each category.
 4. Add any styles to the end of [`src/plugins.css`](../src/plugins.css) under a `/* ——— Your plugin ——— */` heading.
-5. Run `npm run dev`, turn the plugin on under **Plugins**, and check it in light and dark mode.
+5. Run `npm run dev`, turn the plugin on in **Settings**, and check it in light and dark mode.
 6. Run `npm run build` and commit as `feat(plugins): Add <name> plugin`.
 
 ## The plugin object
@@ -18,17 +18,18 @@ Every feature beyond the calendar and history is a plugin, including both to-do 
 | Field | Purpose |
 |---|---|
 | `id` | Stable, kebab-case. Also the namespace for stored data, so never rename it once released. |
-| `name`, `emoji`, `description` | Shown in Settings and setup. Write the description as what the user gets, in one short sentence. |
+| `name`, `emoji`, `description` | The name labels the plugin's card in Settings and setup. The description is its tooltip and screen-reader text: what the user gets, in one short sentence. |
+| `Preview` | A small animated mock-up on the plugin's card, about 300×130 and faded at the bottom. Build it from the `pv-` classes in `src/previews/previews.css`. Without one, the card shows the emoji. Built-in previews live in `src/previews/previews.tsx`. |
 | `category` | `Layout`, `Planning`, `Focus & review`, `Organize`, `Notes`, `Integrations`, `AI`, or `Appearance`. It decides which first-run setup screen offers the plugin (see `STEPS` in `src/Setup.tsx`). |
 | `defaultEnabled` | On for new users. Keep this for the core layout. |
 | `requires` | Plugin ids this one needs. Turning it on turns them on; turning one of them off turns this off. |
 | `conflicts` | Plugin ids that cannot run alongside it. Turning it on turns them off. |
 | `privacy` | Required when the plugin sends anything off the device. Name what is sent and to whom. |
 | `pages` | Full pages. See [Pages](#pages). |
-| `Settings` | A form shown when the user expands the plugin in Settings. |
+| `Settings` | A form shown from the gear on the plugin's card in Settings, and inline in setup for AI and Appearance. |
 | `onTaskCompleted(task, planner)` | Runs when any to-do is checked off. |
 | `parseTitle(text, today)` | Turns typed to-do text into fields. The first enabled plugin with a parser wins. |
-| `noteCommands` | Entries for the `/` menu when the Markdown plugin is on. |
+| `noteCommands` | Entries for the `/` menu in rich text and Markdown notes. `insert` returns Markdown. |
 | `decorations(events)` | Hatched time ranges drawn on the calendar, such as buffers. |
 | `PlannedFor` | Replaces the core "Planned for" field in the to-do panel. The first enabled plugin with one wins. |
 | Slot components | See below. |
@@ -49,8 +50,9 @@ A slot is a place in the interface that renders the matching component from ever
 | `TaskActions` | `task` | Hover actions on a to-do row |
 | `TaskFields` | `task` | Fields in the to-do detail panel |
 | `CalendarPanel` | none | Calendar side column |
-| `HistoryDay` | `day` | Each day card in History |
-| `HistorySummary` | `start`, `end` | Top of the History range |
+| `EventActions` | `event` | Controls in the calendar's event editor, such as filling a focus block |
+| `OverviewDay` | `day` | Under each day in the week view |
+| `OverviewSummary` | `start`, `end` | Above the week and month views, for the range shown |
 | `Background` | none | Renders nothing visible. Use it for sync timers and document-level effects. Clean up in the effect's return. |
 | `Overlay` | none | Floating UI such as the focus timer |
 | `Settings` | none | The plugin's own settings form |

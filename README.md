@@ -14,10 +14,11 @@ npm run dev
 Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the static app in `dist/`.
 
 - **Today** shows a day's to-dos and notes on one page. Choose the **Lists** layout instead for a Microsoft To Do–style app with My Day, smart views, and your own lists, where notes belong to each to-do.
-- **Calendar** has week and month views. Drag a to-do from the tray onto the calendar to create an event, or select the to-do to open the event editor. Completing, editing, or deleting a to-do leaves its events intact.
-- **History** shows daily notes and completed and outstanding to-dos across weekly and monthly views.
-- **Setup** runs on first launch and walks through the plugins a few at a time. Skip it, or run it again from Settings.
-- **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, Markdown with slash commands, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning and task breakdown through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
+- **Calendar** has week and month views. Drag across empty time to create an event, drag an event to move it, and drag its bottom edge to resize it. Shift-click to select several events, then drag them together or press Delete; Undo brings them back. Drag a to-do from the tray onto the calendar to schedule it, and check it off right on the calendar.
+- **Week and month** shows every day's to-dos, due dates, and notes, past and future. Drag to-dos between days.
+- **Due dates** remind you on the day a to-do is due, and offer to work on it today.
+- **Setup** runs on first launch and shows the plugins a few at a time as cards with animated previews. Skip it, or run it again from Settings.
+- **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, rich text or Markdown notes, LaTeX math, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning and task breakdown through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
 
 To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. API keys and tokens stay in the browser and are left out of exports.
 
@@ -42,4 +43,4 @@ The app ships as a web build. Desktop installers and the native Google OAuth flo
 
 Start from [`src/plugins/_template.tsx`](src/plugins/_template.tsx) and follow [docs/PLUGINS.md](docs/PLUGINS.md). Coding agents can use the `new-plugin` skill in `.claude/skills/`.
 
-`src/model.ts` defines the app's data. `src/History.tsx` and `src/Suggestions.tsx` read daily entries and are starting points for adding a search or agent integration. See [AGENTS.md](AGENTS.md) for contribution conventions.
+`src/model.ts` defines the app's data. `src/plugins/overview.tsx` and `src/Suggestions.tsx` read daily entries and are starting points for adding a search or agent integration. See [AGENTS.md](AGENTS.md) for contribution conventions.
