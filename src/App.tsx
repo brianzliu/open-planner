@@ -26,20 +26,23 @@ function Shell() {
   const navPages = [...pluginPages.filter((page) => !page.hidden), ...CORE_PAGES]
   const current = [...pluginPages, ...CORE_PAGES].find((page) => page.id === route.page)
   const PluginPage = pluginPages.find((page) => page.id === route.page)?.Component
-  const link = (id: string) => ({ className: route.page === id ? 'nav-item active' : 'nav-item', 'aria-current': route.page === id ? 'page' as const : undefined, onClick: () => navigate(id) })
+  const link = (id: string, className = 'nav-item') => ({ className: route.page === id ? `${className} active` : className, 'aria-current': route.page === id ? 'page' as const : undefined, onClick: () => navigate(id) })
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
+        <div className="sidebar-header">
+          <span className="sidebar-brand">Open Planner</span>
+          <button aria-label="Settings" title="Settings" {...link('settings', 'sidebar-tool')}>
+            <Settings2 size={17} strokeWidth={1.75} />
+          </button>
+        </div>
         <div className="sidebar-scroll">
           <Slot name="SidebarTop" />
           <nav className="nav-list" aria-label="Pages">
             {navPages.map(({ id, label, Icon }) => <button key={id} aria-label={label} title={label} {...link(id)}><Icon size={17} strokeWidth={1.75} /><span>{label}</span></button>)}
           </nav>
           <Slot name="SidebarSection" />
-        </div>
-        <div className="sidebar-footer">
-          <button aria-label="Settings" title="Settings" {...link('settings')}><Settings2 size={17} strokeWidth={1.75} /><span>Settings</span></button>
         </div>
       </aside>
       <div className="main-column" data-peek={!!planner.selectedTaskId}>

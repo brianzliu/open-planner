@@ -74,33 +74,38 @@ a:hover { text-decoration-color: var(--ink); }
 h1, h2, h3, p { margin: 0; }
 
 /* ——— Shell ——— */
-.app-shell { min-height: 100dvh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.app-shell { min-height: 100dvh; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
 .sidebar {
   display: flex; flex-direction: column; gap: 8px; height: 100dvh; position: sticky; top: 0;
-  background: var(--sidebar); box-shadow: inset -1px 0 0 var(--line); padding: 12px 10px 10px;
+  background: var(--sidebar); box-shadow: inset -1px 0 0 var(--line); padding: 10px 8px;
   color: var(--sidebar-ink); font-family: var(--ui-font); font-size: 13px;
 }
 .sidebar-scroll {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start;
   overflow-y: auto; min-height: 0; padding: 2px; scrollbar-width: thin;
 }
-.nav-list, .sidebar-footer, .sidebar-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.nav-list, .sidebar-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .sidebar-section:empty { display: none; }
-.sidebar-footer { margin-top: auto; padding: 2px; }
+.sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 12px; }
+.sidebar-brand { color: var(--ink-strong); font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
+.sidebar-tool {
+  display: grid; flex: none; place-items: center; width: 32px; height: 32px;
+  padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted);
+}
+.sidebar-tool:hover, .sidebar-tool.active { background: var(--hover); color: var(--ink-strong); }
 .sidebar-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding-inline: 10px 2px; min-height: 22px;
   color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.25;
 }
-.sidebar-heading .icon-button { width: 26px; min-height: 26px; }
 .nav-item {
   display: flex; align-items: center; gap: 8px; text-decoration: none; text-align: left; width: 100%; min-width: 0;
-  border: 0; border-radius: var(--radius); background: transparent; color: var(--sidebar-ink); min-height: 32px;
-  padding: 4px 10px; font-weight: 500; font-size: 13px; line-height: 1.4; transition: background .1s ease;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink); min-height: 34px;
+  padding: 4px 10px; font-weight: 400; font-size: 14px; line-height: 1.4; transition: background .1s ease;
 }
 .nav-item svg { flex: none; color: var(--muted); }
 .nav-item:hover { background: var(--hover); color: var(--ink-strong); }
-.nav-item.active { background: var(--pressed); color: var(--ink-strong); font-weight: 600; }
+.nav-item.active { background: var(--hover); color: var(--ink-strong); font-weight: 500; }
 .nav-item.active svg { color: inherit; }
 
 .main-column { min-width: 0; display: flex; flex-direction: column; }
@@ -240,14 +245,15 @@ h1, h2, h3, p { margin: 0; }
   }
   .sidebar-scroll { display: flex; gap: 6px; overflow-x: auto; min-width: 0; }
   .sidebar-scroll > * { flex: none; }
-  .sidebar .nav-list, .sidebar-footer, .sidebar .sidebar-section { display: flex; align-items: center; }
+  .sidebar .nav-list, .sidebar .sidebar-section { display: flex; align-items: center; }
   .sidebar .sidebar-section:empty { display: none; }
   .sidebar .sidebar-section { margin-inline-start: 4px; }
-  .sidebar-footer { flex: none; margin: 0; }
+  .sidebar-header { flex: none; padding: 0; }
+  .sidebar-brand { display: none; }
   .sidebar-heading { padding-inline: 2px; }
   .sidebar-heading > span, .sidebar-heading:not(:has(button)) { display: none; }
   .sidebar .nav-item { width: auto; white-space: nowrap; }
-  .nav-list[aria-label="Pages"] .nav-item span, .sidebar-footer .nav-item span { display: none; }
+  .nav-list[aria-label="Pages"] .nav-item span { display: none; }
   .workspace, .workspace-wide { padding: 24px 16px 64px; }
   .page-properties .page-property { grid-template-columns: 96px minmax(0, 1fr); }
   .task-actions { opacity: 1; }

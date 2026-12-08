@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Flag, Hash, ListChecks, Plus, Repeat, Tag, Timer, CalendarClock, X } from 'lucide-react'
+import { Check, Flag, Folder, Hash, ListChecks, Plus, Repeat, Tag, Timer, CalendarClock, X } from 'lucide-react'
 import { dateFromDay, dayKey, formatMinutes, LIST_COLORS, RECURRENCE_LABELS, shiftDay, type Priority, type Recurrence, type Task } from '../model'
 import { addList, getLists, isPlannedOn, plannedDays, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
@@ -140,15 +140,14 @@ function ProjectSidebar() {
       {!taskListsOn && <nav className="sidebar-section" aria-label="Projects">
         <div className="sidebar-heading">
           <span>Projects</span>
-          {lists.length > 0 && <button type="button" className="icon-button" aria-label="New project" title="New project" onClick={createProject}><Plus size={15} /></button>}
+          <button type="button" className="sidebar-tool" aria-label="New project" title="New project" onClick={createProject}><Plus size={16} strokeWidth={1.75} /></button>
         </div>
         {lists.map((list) => (
           <button key={list.id} className={active === list.id ? 'nav-item active' : 'nav-item'} aria-current={active === list.id ? 'page' : undefined} onClick={() => planner.navigate('project', list.id)}>
-            <span className="nav-emoji" aria-hidden="true">{list.emoji}</span><span>{list.name}</span>
+            {list.emoji === '📁' ? <Folder size={17} strokeWidth={1.75} aria-hidden="true" /> : <span className="nav-emoji" aria-hidden="true">{list.emoji}</span>}<span>{list.name}</span>
             <span className="nav-count">{tasks.filter((task) => task.listId === list.id && !task.completed).length || ''}</span>
           </button>
         ))}
-        {lists.length === 0 && <button type="button" className="nav-item nav-add" onClick={createProject}><Plus size={17} strokeWidth={1.75} /><span>New project</span></button>}
       </nav>}
       {tags.length > 0 && <nav className="sidebar-section" aria-label="Tags">
         <p className="sidebar-heading">Tags</p>
