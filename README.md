@@ -1,22 +1,24 @@
 # Open Planner
 
-![A day's plan with a poster design task and a calendar event for its review](docs/repository.svg)
+Open Planner is a customizable, local-first calendar. Use it for a simple week of events, or turn on plugins for time estimates, automatic scheduling, focus sessions, and daily notes. You can plan in your browser without a Google account.
 
-[Setup guide](docs/SETUP.md) · [Changelog](CHANGELOG.md) · [Plugin guide](docs/PLUGINS.md) · [Commit activity](https://github.com/brianzliu/open-planner/commits/main/)
+[Set up locally](docs/SETUP.md) · [Fork Open Planner](https://github.com/brianzliu/open-planner/fork) · [Build a plugin](docs/PLUGINS.md) · [Changelog](CHANGELOG.md)
 
-A local-first planner for daily to-dos, notes, and time blocking. Fork the MIT-licensed project to make it your own.
+## Personalize your calendar
 
-## Create a task
+Choose plugins during setup or change them later in **Settings**. The recording shows two that work together. **Time estimates** gives each to-do a duration. **Auto-scheduler** uses those estimates to fit work into open time on your calendar.
 
-Type a to-do on the Today page and press Enter to add it to the day.
+![Animated plugin walkthrough showing Time estimates and Auto-scheduler being enabled in Settings](docs/media/plugins.gif)
 
-![Recording of adding “Sketch the launch poster” to Today](docs/media/create-task.gif)
+## Plan a task and an event
 
-## Create an event
+Capture “Sketch the launch poster” on the Today page, then create a separate “Poster design review” event in the week view. To reserve time for the task itself, drag it from the calendar’s to-do tray into a time slot.
 
-Choose **Event** in the calendar and give it a title. The new event appears in its time slot in the week view.
+![A screen recording with animated callouts follows a poster task from entry in Today to the creation of a separate design review event in Calendar](docs/media/workflow.gif)
 
-![Recording of creating “Poster design review” in the weekly calendar](docs/media/create-event.gif)
+## Fork it as your starting point
+
+Use this MIT-licensed repository as a starter for your own planner. Fork it, clone your fork, and follow the [setup guide](docs/SETUP.md). To add a feature, copy the [plugin template](src/plugins/_template.tsx), register it in [the registry](src/plugins/registry.ts), and follow the [plugin guide](docs/PLUGINS.md) to choose where it appears.
 
 <details>
 <summary><strong>Explore the app and run it locally</strong></summary>
