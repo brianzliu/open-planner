@@ -270,7 +270,6 @@ function MessageTools({ text, onRetry, children }: { text: string; onRetry?: () 
 function ChatNav() {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
-  const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const active = planner.route.page === 'chat' ? planner.route.param ?? 'new' : ''
   const needle = query.trim().toLowerCase()
@@ -280,18 +279,23 @@ function ChatNav() {
   const recent = matches.filter((chat) => !chat.pinned)
   return (
     <nav className="sidebar-section nav-chats" aria-label="Chats">
-      <p className="sidebar-heading">Chats</p>
       <button type="button" className={active === 'new' ? 'nav-item active' : 'nav-item'} aria-current={active === 'new' ? 'page' : undefined} onClick={() => planner.navigate('chat')}>
         <MessageSquarePlus size={17} strokeWidth={1.75} /><span>New chat</span>
       </button>
-      <button type="button" className="nav-item" aria-expanded={searching} onClick={() => { setSearching(!searching); setQuery('') }}>
-        <Search size={17} strokeWidth={1.75} /><span>Search chats</span>
-      </button>
-      {searching && <input className="nav-chat-search" autoFocus placeholder="Search" value={query} aria-label="Search chats"
-        onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearching(false); setQuery('') } }} />}
+      <label className="nav-chat-search">
+        <Search size={17} strokeWidth={1.75} aria-hidden="true" />
+        <input type="search" placeholder="Search chats" value={query} aria-label="Search chats"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            if (query) setQuery('')
+            else event.currentTarget.blur()
+          }} />
+      </label>
       {pinned.length > 0 && <div className="sidebar-heading nav-chat-heading">Pinned</div>}
       {pinned.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
-      {recent.length > 0 && <div className="sidebar-heading nav-chat-heading">{needle ? 'Results' : 'Recent chats'}</div>}
+      {pinned.length > 0 && recent.length > 0 && <div className="sidebar-heading nav-chat-heading">Recent</div>}
       {recent.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
       {needle && !matches.length && <p className="nav-empty">No chats match.</p>}
     </nav>
@@ -316,7 +320,7 @@ function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
   return (
     <div className="nav-chat" data-menu={context.open} onContextMenu={context.onContextMenu}>
       <button type="button" className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} onClick={() => planner.navigate('chat', chat.id)} onDoubleClick={() => setRenaming(true)} title={chat.title}>
-        {chat.pinned ? <Pin size={15} aria-hidden="true" /> : <MessageSquare size={15} strokeWidth={1.75} aria-hidden="true" />}
+        {chat.pinned && <Pin size={14} strokeWidth={1.75} aria-hidden="true" />}
         <span>{chat.title}</span>
       </button>
       <button type="button" ref={more} className="nav-chat-more" aria-label={`More actions for ${chat.title}`} onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={14} /></button>
