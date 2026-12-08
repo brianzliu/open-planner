@@ -108,7 +108,7 @@ function WeekColumn({ day, tasks }: { day: string; tasks: Task[] }) {
       <ul className="overview-tasks">{planned.map((task) => <OverviewTask key={task.id} task={task} day={day} />)}</ul>
       <DueItems day={day} tasks={tasks} />
       <QuickAdd day={day} />
-      {notes && <p className="overview-notes">{notes.split('\n').filter((line) => line.trim()).slice(0, 3).join(' · ').replace(/[#>*`_-]+\s?/g, '')}</p>}
+      {notes && <p className="overview-notes">{notes.split('\n').filter((line) => line.trim()).slice(0, 4).map((line) => line.replace(/^\s*(?:[#>]+|[-*+]\s+\[[ xX]\]|[-*+]|\d+\.)\s*/, '').replace(/[*`_~]+/g, '')).join('\n')}</p>}
       <Slot name="OverviewDay" day={day} />
     </section>
   )
