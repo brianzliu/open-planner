@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { pluginRegistry, usePlanner } from './planner'
+import { usePlanner } from './planner'
 import { applyPreset, currentPreset, PRESETS, readFlags, writeFlags, type Preset } from './presets'
+import { TemplatePreview } from './previews/templates'
 
-/** Template cards. Picking one switches the plugins over, with Undo. */
+/** Template cards, each with an animated scene of the template in use. Picking one switches the plugins over, with Undo. */
 export function Presets({ onPick }: { onPick?: (preset: Preset) => void }) {
   const { enabled } = usePlanner()
   const [undo, setUndo] = useState<{ name: string; flags: Record<string, boolean> } | null>(null)
   const active = currentPreset(new Set(enabled.map((plugin) => plugin.id)))
-  const plugins = new Map(pluginRegistry().map((plugin) => [plugin.id, plugin]))
   return <>
     <ul className="preset-cards" role="radiogroup" aria-label="Templates">
       {PRESETS.map((preset) => {
@@ -21,13 +21,12 @@ export function Presets({ onPick }: { onPick?: (preset: Preset) => void }) {
               applyPreset(preset)
               onPick?.(preset)
             }}>
-              <span className="preset-emoji" aria-hidden="true">{preset.emoji}</span>
-              <strong>{preset.name}</strong>
-              <span className="preset-blurb">{preset.blurb}</span>
-              <span className="preset-plugins" aria-label={`${preset.plugins.length} plugins`}>
-                {preset.plugins.map((id) => plugins.get(id)).filter((plugin) => plugin).map((plugin) => <span key={plugin!.id} title={plugin!.name}>{plugin!.emoji}</span>)}
+              <TemplatePreview id={preset.id} />
+              <span className="preset-text">
+                <span className="preset-name"><strong>{preset.name}</strong>{selected && <span className="preset-check"><Check size={12} strokeWidth={3} /></span>}</span>
+                <span className="preset-blurb">{preset.blurb}</span>
+                <span className="preset-count">{new Set(preset.plugins).size} plugins</span>
               </span>
-              {selected && <span className="preset-check"><Check size={12} strokeWidth={3} /></span>}
             </button>
           </li>
         )

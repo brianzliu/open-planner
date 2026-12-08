@@ -1,6 +1,6 @@
 # Writing a plugin
 
-Every feature beyond the calendar is a plugin, including both to-do layouts, the week and month views, and the notes editor. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users pick a template of plugins (`src/presets.ts`) in Settings or first-run setup, and can turn single plugins on and off under Customize plugins. Add a new plugin to the templates it suits.
+Every feature beyond the calendar is a plugin, including both to-do layouts, the week and month views, and the notes editor. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users pick a template of plugins (`src/presets.ts`) in Settings or first-run setup, and can turn single plugins on and off on the Plugins page. Add a new plugin to the templates it suits; each template has an animated scene in `src/previews/templates.tsx`.
 
 ## Quick start
 

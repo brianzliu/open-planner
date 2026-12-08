@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Settings2 } from 'lucide-react'
+import { ArrowLeft, Blocks, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Settings2 } from 'lucide-react'
 import { preloadGoogle } from '../google'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
 import { PluginBoundary } from '../plugins/Slot'
@@ -12,24 +12,29 @@ import { Dialog, PageHeader } from '../ui'
 
 export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
 
-/** Templates first; individual plugins only for people who want to tweak; then connections. */
+/** Templates first, then a way into the individual plugins, then connections. Plugins get their own page. */
 export function SettingsPage() {
-  const { enabled } = usePlanner()
-  const [customizing, setCustomizing] = useState(false)
+  const { enabled, route, navigate } = usePlanner()
   const configurable = enabled.filter((plugin) => plugin.category !== 'Appearance').length
+  if (route.param === 'plugins') return <>
+    <button type="button" className="back-link" onClick={() => navigate('settings')}><ArrowLeft size={15} /> Settings</button>
+    <PageHeader title="Plugins" subtitle={`${configurable} on`} />
+    <p className="settings-lead">Turn on what you need. Each card shows what the plugin adds; the gear opens its options.</p>
+    <PluginList />
+  </>
   return <>
     <PageHeader title="Settings" actions={<button type="button" className="button" onClick={() => writeStored(SETUP_KEY, false)}>Run setup</button>} />
     <section className="settings-group" aria-labelledby="templates-heading">
       <h2 id="templates-heading">Start from a template</h2>
       <Presets />
-    </section>
-    <section className="settings-group" aria-labelledby="plugins-heading">
-      <button type="button" className="settings-disclosure" aria-expanded={customizing} onClick={() => setCustomizing(!customizing)}>
-        {customizing ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        <h2 id="plugins-heading">Customize plugins</h2>
-        <span className="muted">{configurable} on</span>
+      <button type="button" className="integration-row settings-link" onClick={() => navigate('settings', 'plugins')}>
+        <span className="integration-icon"><Blocks size={18} /></span>
+        <span className="integration-text">
+          <strong>Customize plugins</strong>
+          <span>{configurable} on · Turn individual features on or off</span>
+        </span>
+        <ChevronRight size={16} className="settings-link-chevron" />
       </button>
-      {customizing && <PluginList />}
     </section>
     <section className="settings-group" aria-labelledby="connections-heading">
       <h2 id="connections-heading">Connections</h2>

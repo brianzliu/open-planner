@@ -2,22 +2,22 @@ import { KEYS, pluginRegistry, setPluginEnabled } from './planner'
 import { readStored, writeStored } from './storage'
 
 /** Ready-made sets of plugins. Picking one turns its plugins on and the others off; Appearance plugins are left alone. */
-export type Preset = { id: string; name: string; emoji: string; blurb: string; plugins: string[] }
+export type Preset = { id: string; name: string; blurb: string; plugins: string[] }
 
 /** The plugins that are on by default. */
 const BASICS = ['daily-page', 'overview', 'rich-text']
 
 export const PRESETS: Preset[] = [
-  { id: 'simple', name: 'Just the basics', emoji: '📝', blurb: 'A day page, notes, and a week view.', plugins: BASICS },
-  { id: 'time-blocker', name: 'Time blocker', emoji: '🗓️', blurb: 'Give every to-do a slot on the calendar.',
+  { id: 'simple', name: 'Just the basics', blurb: 'A day page, notes, and a week view.', plugins: BASICS },
+  { id: 'time-blocker', name: 'Time blocker', blurb: 'Give every to-do a slot on the calendar.',
     plugins: [...BASICS, 'rollover', 'estimates', 'time-blocking', 'auto-schedule', 'buffers', 'focus', 'natural-language'] },
-  { id: 'student', name: 'Student', emoji: '🎓', blurb: 'Due dates, classes, problem sets, and math.',
+  { id: 'student', name: 'Student', blurb: 'Due dates, classes, problem sets, and math.',
     plugins: [...BASICS, 'rollover', 'latex', 'multi-day', 'recurring', 'estimates', 'priority', 'subtasks', 'weekly-review', 'ics', 'focus'] },
-  { id: 'journal', name: 'Journal', emoji: '📓', blurb: 'Write each day and notice patterns.',
+  { id: 'journal', name: 'Journal', blurb: 'Write each day and notice patterns.',
     plugins: [...BASICS, 'journal', 'backlinks', 'mood', 'habits', 'daily-review', 'weekly-review'] },
-  { id: 'projects', name: 'Projects', emoji: '🧩', blurb: 'Lists, projects, a board, and your issues.',
+  { id: 'projects', name: 'Projects', blurb: 'Lists, projects, a board, and your issues.',
     plugins: ['task-lists', 'overview', 'rich-text', 'projects', 'priority', 'subtasks', 'board', 'templates', 'issues', 'recurring', 'natural-language'] },
-  { id: 'ai', name: 'AI assistant', emoji: '✨', blurb: 'Plan the day, split big to-dos, and chat with your notes.',
+  { id: 'ai', name: 'AI assistant', blurb: 'Plan the day, split big to-dos, and chat with your notes.',
     plugins: [...BASICS, 'rollover', 'estimates', 'subtasks', 'time-blocking', 'ai-plan', 'ai-breakdown', 'ai-chat'] },
 ]
 
