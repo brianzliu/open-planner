@@ -41,6 +41,14 @@ function migrate() {
 }
 migrate()
 
+/** Markdown notes predate rich text, which is now the default. Keep Markdown for those who chose it. */
+function migrateNotes() {
+  if (typeof localStorage === 'undefined') return
+  const flags = readStored<Record<string, boolean>>(KEYS.plugins, {})
+  if (flags.markdown && flags['rich-text'] === undefined) writeStored(KEYS.plugins, { ...flags, 'rich-text': false })
+}
+migrateNotes()
+
 /* ——— Tasks ——— */
 
 export function getTasks() { return readStored(KEYS.tasks, EMPTY_TASKS) }

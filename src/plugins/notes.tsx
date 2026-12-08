@@ -5,12 +5,35 @@ import type { PlannerPlugin } from './types'
 
 const linkDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
+export const richText: PlannerPlugin = {
+  id: 'rich-text',
+  name: 'Rich text notes',
+  emoji: '📝',
+  category: 'Notes',
+  description: 'Notes that format like a doc: ⌘B bold, ⌘I italic, checklists, and Markdown shortcuts such as “# ” or “- [ ] ” as you type. Type “/” for blocks.',
+  defaultEnabled: true,
+  conflicts: ['markdown'],
+}
+
 export const markdown: PlannerPlugin = {
   id: 'markdown',
-  name: 'Markdown and slash commands',
+  name: 'Markdown notes',
   emoji: '✍️',
   category: 'Notes',
-  description: 'Write notes with headings, checklists, lists, quotes, and code. Type “/” for a block menu, and notes render once you click away.',
+  description: 'Write notes as Markdown source that renders when you click away. Type “/” for blocks.',
+  conflicts: ['rich-text'],
+}
+
+export const latex: PlannerPlugin = {
+  id: 'latex',
+  name: 'LaTeX math',
+  emoji: '∑',
+  category: 'Notes',
+  description: 'Typeset math in notes: $x^2$ inline and $$…$$ on its own line. Works with rich text and Markdown notes.',
+  noteCommands: [
+    { id: 'math', label: 'Inline equation', hint: 'LaTeX inside a line', keywords: 'latex tex math formula', insert: () => '$x^2$' },
+    { id: 'math-block', label: 'Equation block', hint: 'LaTeX on its own line', keywords: 'latex tex math formula display', insert: () => '$$\n\\sum_{i=1}^{n} i\n$$\n' },
+  ],
 }
 
 function Backlinks({ day }: { day: string }) {
@@ -44,7 +67,6 @@ export const backlinks: PlannerPlugin = {
   emoji: '🔗',
   category: 'Notes',
   description: 'Mention a day like @2026-12-03 in any note to link it. Each day lists the notes and to-dos that link to it.',
-  requires: ['markdown'],
   DayFooter: Backlinks,
   noteCommands: [
     { id: 'today', label: 'Link to today', hint: 'Mention today’s page', keywords: 'link mention', insert: () => `@${dayKey(new Date())} ` },

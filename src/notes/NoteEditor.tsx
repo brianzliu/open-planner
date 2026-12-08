@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { dayKey } from '../model'
 import { useEnabledPlugins, useEntries, usePlanner, useTasks } from '../planner'
 import type { NoteCommand } from '../plugins/types'
 import { Suggestions } from '../Suggestions'
 import { MarkdownView } from './Markdown'
+
+const RichNoteEditor = lazy(() => import('./RichNoteEditor'))
 
 export const CORE_COMMANDS: NoteCommand[] = [
   { id: 'todo', label: 'To-do', hint: 'Checklist item', keywords: 'check task', insert: () => '- [ ] ' },
@@ -20,13 +22,31 @@ export const CORE_COMMANDS: NoteCommand[] = [
 
 type Slash = { start: number; query: string; top: number; left: number }
 
-/** Day and task notes. Plain text by default; Markdown with slash commands when that plugin is on. */
-export function NoteEditor({ value, onChange, placeholder, labelledBy, day, suggest }: {
+/** Day and task notes: rich text, Markdown source, or plain text, depending on the notes plugin that is on. */
+export function NoteEditor(props: {
+  value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean
+}) {
+  const plugins = useEnabledPlugins()
+  const on = (id: string) => plugins.some((plugin) => plugin.id === id)
+  if (on('rich-text') && !on('markdown')) {
+    const commands = [...CORE_COMMANDS, ...plugins.flatMap((plugin) => plugin.noteCommands ?? [])]
+    return (
+      <Suspense fallback={<div className="note-editor rich-editor"><div className="rich-note markdown"><MarkdownView text={props.value} backlinks={false} /></div></div>}>
+        <RichNoteEditor value={props.value} onChange={props.onChange} placeholder={props.placeholder} labelledBy={props.labelledBy}
+          day={props.day} commands={commands} math={on('latex')} />
+      </Suspense>
+    )
+  }
+  return <SourceNoteEditor {...props} />
+}
+
+function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, suggest }: {
   value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean
 }) {
   const planner = usePlanner()
   const plugins = useEnabledPlugins()
   const markdown = plugins.some((plugin) => plugin.id === 'markdown')
+  const math = plugins.some((plugin) => plugin.id === 'latex')
   const backlinks = plugins.some((plugin) => plugin.id === 'backlinks')
   const tasks = useTasks()
   const entries = useEntries()
@@ -128,7 +148,7 @@ export function NoteEditor({ value, onChange, placeholder, labelledBy, day, sugg
       <div className="note-rendered" role="button" tabIndex={0} aria-label="Edit notes" onClick={(event) => {
         if (!(event.target as HTMLElement).closest('a, button')) startEditing()
       }} onKeyDown={(event) => { if (event.key === 'Enter' && event.target === event.currentTarget) startEditing() }}>
-        <MarkdownView text={value} backlinks={backlinks} onOpenDay={planner.openDay} onToggleLine={toggleLine} />
+        <MarkdownView text={value} backlinks={backlinks} math={math} onOpenDay={planner.openDay} onToggleLine={toggleLine} />
       </div>
     )
   }
