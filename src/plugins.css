@@ -392,7 +392,8 @@
 .day-chip[data-past="true"] { color: var(--faint); }
 .day-chip button { display: grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; opacity: .6; }
 .day-chip button:hover { opacity: 1; background: var(--pressed); }
-.day-chip-label { border: 0; padding: 0; background: none; color: inherit; font: inherit; }
+.day-chip .day-chip-label { display: inline; width: auto; height: auto; border: 0; padding: 0; background: none; color: inherit; font: inherit; opacity: 1; }
+.day-chip .day-chip-label:hover { background: none; text-decoration: underline; }
 .planned-count { font-size: 13px; margin-left: 4px; }
 .task-peek .note-editor, .task-peek .note-rendered { margin-top: 16px; }
 
