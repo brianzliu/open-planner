@@ -96,6 +96,13 @@ function send(chatId: string | undefined, text: string, navigate: (page: string,
   void reply(id)
 }
 
+/** Days the reply cites with @YYYY-MM-DD that were among the notes it was given. */
+function citedDays(message: Message) {
+  const given = new Set(message.sources)
+  const cited = [...message.content.matchAll(/@(\d{4}-\d{2}-\d{2})/g)].map((match) => match[1])
+  return [...new Set(cited)].filter((day) => given.has(day)).sort()
+}
+
 function deleteChat(id: string) {
   runs.get(id)?.abort()
   writePluginData<Chat[]>(ID, 'chats', (chats) => chats.filter((chat) => chat.id !== id), EMPTY)
@@ -157,13 +164,16 @@ function ChatPage({ param }: { param?: string }) {
                 {index === chat.messages.length - 1 && <button type="button" className="link-button" onClick={() => { updateChat(chat.id, (current) => ({ ...current, messages: current.messages.slice(0, -1) })); void reply(chat.id) }}>Try again</button>}
               </p>
             )}
-            {!!message.sources?.length && message.status !== 'streaming' && (
-              <div className="chat-sources">
-                <span>From</span>
-                {message.sources.slice(0, 8).map((day) => <button type="button" key={day} onClick={() => planner.openDay(day)}>{SHORT.format(dateFromDay(day))}</button>)}
-                {message.sources.length > 8 && <span>+{message.sources.length - 8}</span>}
-              </div>
-            )}
+            {message.status !== 'streaming' && (() => {
+              const cited = citedDays(message)
+              return cited.length > 0 && (
+                <div className="chat-sources">
+                  <span>From</span>
+                  {cited.slice(0, 8).map((day) => <button type="button" key={day} onClick={() => planner.openDay(day)}>{SHORT.format(dateFromDay(day))}</button>)}
+                  {cited.length > 8 && <span>+{cited.length - 8}</span>}
+                </div>
+              )
+            })()}
           </div>
         ))}
         <div ref={end} />
