@@ -499,3 +499,22 @@
 .markdown .katex { font-size: 1.05em; }
 .rich-note:focus-visible { outline: 0; }
 .setup-welcome { width: min(100%, 520px); }
+.note-toolbar {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 1px; margin: 0 0 6px -4px; padding: 3px;
+  border-radius: 8px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--line);
+}
+.task-peek .note-toolbar { background: var(--surface); }
+.note-tool {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.note-tool:hover { background: var(--hover); color: var(--ink); }
+.note-tool[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-ink); }
+.note-toolbar-divider { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.note-toolbar-spacer { flex: 1; }
+.note-toolbar-show {
+  position: absolute; top: -30px; right: 0; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0;
+  border-radius: 5px; background: transparent; color: var(--faint); cursor: pointer;
+}
+.note-toolbar-show:hover { background: var(--hover); color: var(--ink); }
+.link-popover form { display: grid; gap: 4px; }

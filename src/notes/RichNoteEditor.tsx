@@ -8,6 +8,7 @@ import { Mathematics } from '@tiptap/extension-mathematics'
 import 'katex/dist/katex.min.css'
 import type { NoteCommand } from '../plugins/types'
 import { Popover } from '../pickers'
+import { NoteToolbar } from './NoteToolbar'
 
 type Slash = { from: number; query: string; left: number; top: number }
 type MathEdit = { pos: number; latex: string; block: boolean; anchor: DOMRect }
@@ -143,6 +144,7 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
 
   return (
     <div className="note-editor rich-editor" ref={root}>
+      <NoteToolbar editor={editor} math={math} />
       <EditorContent editor={editor} />
       {slash && matches.length > 0 && (
         <div className="slash-menu" role="listbox" aria-label="Blocks" style={{ top: slash.top, left: Math.max(0, slash.left) }} onMouseDown={(event) => event.preventDefault()}>
