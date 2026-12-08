@@ -8,7 +8,8 @@ import { Mathematics } from '@tiptap/extension-mathematics'
 import 'katex/dist/katex.min.css'
 import type { NoteCommand } from '../plugins/types'
 import { Popover } from '../pickers'
-import { NoteToolbar } from './NoteToolbar'
+import { NoteContextMenu } from './NoteContextMenu'
+import { LinkPopover, NoteToolbar } from './NoteToolbar'
 
 type Slash = { from: number; query: string; left: number; top: number }
 type MathEdit = { pos: number; latex: string; block: boolean; anchor: DOMRect }
@@ -52,6 +53,8 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
   const [slash, setSlash] = useState<Slash | null>(null)
   const [active, setActive] = useState(0)
   const [mathEdit, setMathEdit] = useState<MathEdit | null>(null)
+  const [linkAt, setLinkAt] = useState<DOMRect | null>(null)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const emitted = useRef(value)
   const root = useRef<HTMLDivElement>(null)
   const state = useRef({ slash, active, matches: [] as NoteCommand[] })
@@ -142,9 +145,42 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
     setMathEdit(null)
   }
 
+  /**
+   * Formatting shortcuts double as browser shortcuts (⌘B opens bookmarks in some browsers). Handle them
+   * here for the whole editor, toolbar included, so a fast repeat never reaches the browser.
+   */
+  function onShortcut(event: React.KeyboardEvent) {
+    if (!editor || !(event.metaKey || event.ctrlKey) || event.altKey) return
+    const key = event.key.toLowerCase()
+    if (key === 'k' && !event.shiftKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      setLinkAt(selectionRect(editor))
+      return
+    }
+    const action = event.shiftKey
+      ? { s: () => editor.chain().focus().toggleStrike().run(), x: () => editor.chain().focus().toggleStrike().run() }[key]
+      : { b: () => editor.chain().focus().toggleBold().run(), i: () => editor.chain().focus().toggleItalic().run(), u: () => editor.chain().focus().toggleUnderline().run(), e: () => editor.chain().focus().toggleCode().run() }[key]
+    if (!action) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) action()
+  }
+
+  /** Right-click opens the note menu. Shift-right-click keeps the browser's own menu, for spelling and the like. */
+  function openMenu(event: React.MouseEvent) {
+    if (!editor || event.shiftKey || !(event.target as HTMLElement).closest('.ProseMirror')) return
+    event.preventDefault()
+    const at = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })
+    const { from, to } = editor.state.selection
+    if (at && (at.pos < from || at.pos > to)) editor.chain().focus().setTextSelection(at.pos).run()
+    else editor.commands.focus()
+    setMenuAt({ x: event.clientX, y: event.clientY })
+  }
+
   return (
-    <div className="note-editor rich-editor" ref={root}>
-      <NoteToolbar editor={editor} math={math} />
+    <div className="note-editor rich-editor" ref={root} onKeyDownCapture={onShortcut} onContextMenu={openMenu}>
+      <NoteToolbar editor={editor} math={math} onLink={setLinkAt} />
       <EditorContent editor={editor} />
       {slash && matches.length > 0 && (
         <div className="slash-menu" role="listbox" aria-label="Blocks" style={{ top: slash.top, left: Math.max(0, slash.left) }} onMouseDown={(event) => event.preventDefault()}>
@@ -157,9 +193,18 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
           ))}
         </div>
       )}
+      {menuAt && editor && <NoteContextMenu editor={editor} x={menuAt.x} y={menuAt.y} onLink={setLinkAt} onClose={() => setMenuAt(null)} />}
+      {linkAt && editor && <LinkPopover editor={editor} anchor={linkAt} onClose={() => setLinkAt(null)} />}
       {mathEdit && <MathInput edit={mathEdit} onSave={saveMath} onCancel={() => setMathEdit(null)} />}
     </div>
   )
+}
+
+function selectionRect(editor: Editor) {
+  const { from, to } = editor.state.selection
+  const start = editor.view.coordsAtPos(from)
+  const end = editor.view.coordsAtPos(to)
+  return new DOMRect(start.left, start.top, Math.max(1, end.right - start.left), end.bottom - start.top)
 }
 
 function MathInput({ edit, onSave, onCancel }: { edit: MathEdit; onSave: (latex: string) => void; onCancel: () => void }) {
