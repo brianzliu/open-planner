@@ -87,29 +87,35 @@
 .md-table td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 
 /* Sidebar */
-.nav-chats { margin-top: 14px; }
 .nav-chat .nav-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-chats .nav-heading { margin-top: 10px; }
+.nav-chat-heading { margin-top: 4px; }
+.nav-chats > .nav-item[aria-expanded=true] { background: var(--hover); color: var(--ink-strong); }
 .nav-chat-search {
-  margin: 2px 0 4px; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0;
+  width: 100%; min-width: 0; margin: 2px 0 4px; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 13px;
 }
 .nav-chat-search:focus { border-color: var(--accent); }
 .nav-empty { margin: 4px 10px; color: var(--faint); font-size: 12px; }
-.nav-heading { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; color: var(--faint); font-size: 12px; font-weight: 500; }
 .nav-chat { position: relative; }
-.nav-chat .nav-item { width: 100%; padding-right: 28px; }
+.nav-chat .nav-item { max-width: 100%; padding-right: 30px; font-weight: 400; }
+.nav-chat .nav-item.active { font-weight: 600; }
 .nav-chat-more {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 22px; height: 22px;
   padding: 0; border: 0; border-radius: 5px; background: none; color: var(--faint); opacity: 0; cursor: pointer;
 }
-.nav-chat:hover .nav-chat-more, .nav-chat[data-menu=true] .nav-chat-more, .nav-chat-more:focus-visible { opacity: 1; }
+.nav-chat:hover .nav-chat-more, .nav-chat:focus-within .nav-chat-more, .nav-chat[data-menu=true] .nav-chat-more, .nav-chat-more:focus-visible { opacity: 1; }
 .nav-chat-more:hover { background: var(--line); color: var(--ink); }
 .nav-chat[data-menu=true] .nav-item { background: var(--hover); }
 .nav-chat-rename input {
   width: 100%; min-height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; outline: 0;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 14px;
 }
+
+@media (max-width: 760px) {
+  .nav-chat { max-width: 160px; }
+  .nav-chat-search, .nav-chat-rename input { width: 145px; margin-block: 0; }
+}
+@media (hover: none) { .nav-chat-more { opacity: 1; } }
 
 /* Setup and Settings card */
 .pv-chat { align-self: flex-start; max-width: 88%; margin: 4px 0; padding: 5px 9px; border-radius: 10px; background: var(--hover); font-size: 11px; line-height: 1.4; }

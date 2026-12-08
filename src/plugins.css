@@ -1,5 +1,5 @@
 /* ——— Sidebar additions ——— */
-.nav-add { color: var(--faint); }
+.nav-add { color: var(--muted); }
 .nav-count { margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .nav-emoji { width: 18px; text-align: center; font-size: 14px; flex: none; }
 .nav-item > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -183,7 +183,6 @@
 }
 @media (max-width: 900px) {
   .main-column[data-peek=true] { margin-right: 0; }
-  .sidebar-scroll { display: contents; }
 }
 
 /* ——— Planning and organizing plugins ——— */

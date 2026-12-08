@@ -129,8 +129,8 @@ function ProjectSidebar() {
   const taskListsOn = usePluginOn('task-lists')
   const tags = [...new Set(tasks.flatMap((task) => task.tags ?? []))].sort()
   const active = planner.route.page === 'project' ? planner.route.param : undefined
-  const createProject = () => {
-    const name = prompt('Project name')?.trim()
+  const createProject = async () => {
+    const name = await askText({ title: 'New project', label: 'Project name', action: 'Create' })
     if (!name) return
     const list = addList({ name, emoji: '📁', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
     planner.navigate('project', list.id)
