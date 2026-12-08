@@ -390,3 +390,25 @@
 .day-picker::-webkit-datetime-edit { display: none; }
 .planned-count { font-size: 13px; margin-left: 4px; }
 .task-peek .note-editor, .task-peek .note-rendered { margin-top: 16px; }
+
+/* ——— Setup ——— */
+.setup { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: var(--canvas); display: grid; justify-items: center; padding: max(48px, 10vh) 20px 48px; }
+.setup-body { width: min(100%, 560px); display: grid; gap: 12px; align-content: start; animation: arrive .2s ease-out; }
+.setup h1 { font-size: 26px; font-weight: 700; color: var(--ink-strong); letter-spacing: -.01em; }
+.setup-hint { color: var(--muted); font-size: 15px; line-height: 1.5; }
+.setup-progress { display: flex; gap: 4px; margin-bottom: 12px; }
+.setup-progress span { width: 24px; height: 3px; border-radius: 2px; background: var(--line); }
+.setup-progress span[data-done="true"] { background: var(--accent); }
+.setup-list { margin-top: 8px; border-top: 1px solid var(--line); }
+.setup-emoji { width: 24px; text-align: center; font-size: 16px; flex: none; line-height: 1.4; }
+.setup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
+.setup-choice { position: relative; display: grid; gap: 4px; justify-items: start; text-align: left; padding: 16px; border: 0; border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 14px; color: var(--muted); line-height: 1.45; }
+.setup-choice:hover { background: var(--hover); }
+.setup-choice[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.setup-choice strong { color: var(--ink-strong); font-weight: 600; font-size: 15px; }
+.setup-choice-emoji { font-size: 22px; line-height: 28px; height: 28px; margin-bottom: 4px; }
+.setup-check { position: absolute; top: 14px; right: 14px; color: var(--accent); }
+.setup-settings { display: grid; gap: 10px; padding: 12px 0 0; }
+.setup-actions { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.setup-actions .button-primary { margin-left: auto; min-width: 72px; }
+.setup-skip { color: var(--muted); }

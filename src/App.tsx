@@ -3,6 +3,7 @@ import { History } from './History'
 import { PlannerProvider, usePlanner } from './planner'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { Setup } from './Setup'
 import { PLUGINS } from './plugins/registry'
 import { Slot } from './plugins/Slot'
 import { useStorageError } from './storage'
@@ -58,6 +59,7 @@ function Shell() {
       <TaskDetail />
       <Slot name="Overlay" />
       <Slot name="Background" />
+      <Setup />
     </div>
   )
 }

@@ -3,6 +3,8 @@ import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
 import { PluginBoundary } from '../plugins/Slot'
 import type { PluginCategory } from '../plugins/types'
+import { SETUP_KEY } from '../Setup'
+import { writeStored } from '../storage'
 import { PageHeader, Toggle } from '../ui'
 
 export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
@@ -10,7 +12,7 @@ export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & revi
 /** Plugins, grouped by category, then Google Calendar. */
 export function SettingsPage() {
   return <>
-    <PageHeader title="Settings" />
+    <PageHeader title="Settings" actions={<button type="button" className="button" onClick={() => writeStored(SETUP_KEY, false)}>Run setup</button>} />
     <PluginList />
     <section className="settings-group" aria-labelledby="google-heading">
       <h2 id="google-heading">Google Calendar</h2>

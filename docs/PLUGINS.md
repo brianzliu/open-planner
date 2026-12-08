@@ -19,7 +19,7 @@ Every feature beyond the calendar and history is a plugin, including both to-do 
 |---|---|
 | `id` | Stable, kebab-case. Also the namespace for stored data, so never rename it once released. |
 | `name`, `emoji`, `description` | Shown in Settings and setup. Write the description as what the user gets, in one short sentence. |
-| `category` | `Layout`, `Planning`, `Focus & review`, `Organize`, `Notes`, `Integrations`, `AI`, or `Appearance`. |
+| `category` | `Layout`, `Planning`, `Focus & review`, `Organize`, `Notes`, `Integrations`, `AI`, or `Appearance`. It decides which first-run setup screen offers the plugin (see `STEPS` in `src/Setup.tsx`). |
 | `defaultEnabled` | On for new users. Keep this for the core layout. |
 | `requires` | Plugin ids this one needs. Turning it on turns them on; turning one of them off turns this off. |
 | `conflicts` | Plugin ids that cannot run alongside it. Turning it on turns them off. |

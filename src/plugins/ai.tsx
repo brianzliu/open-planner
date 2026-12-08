@@ -206,7 +206,6 @@ function PlanMyDay({ day }: { day: string }) {
     return (
       <div className="ai-bar">
         <button type="button" className="button button-outline" disabled={busy} onClick={run}><Sparkles size={14} /> {busy ? 'Planning…' : 'Plan my day'}</button>
-        <span className="muted">{open.length} open to-do{open.length === 1 ? '' : 's'} · {busyTimes.length} event{busyTimes.length === 1 ? '' : 's'}</span>
         {error && <span className="ai-error" role="alert">{error}</span>}
       </div>
     )
