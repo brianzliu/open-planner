@@ -54,6 +54,8 @@ export type SlotProps = {
   TaskActions: { task: Task }
   TaskFields: { task: Task }
   CalendarPanel: object
+  /** Buttons in the Calendar page header. `day` is the day the to-do tray shows. */
+  CalendarHeader: { day: string }
   /** Controls in the calendar's event editor. */
   EventActions: { event: PlannerEvent }
   /** Under a day in the week and month views. */

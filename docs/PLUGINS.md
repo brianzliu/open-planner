@@ -50,6 +50,7 @@ A slot is a place in the interface that renders the matching component from ever
 | `TaskActions` | `task` | Hover actions on a to-do row |
 | `TaskFields` | `task` | Fields in the to-do detail panel |
 | `CalendarPanel` | none | Calendar side column |
+| `CalendarHeader` | `day` | Buttons in the Calendar page header, such as Plan my day |
 | `EventActions` | `event` | Controls in the calendar's event editor, such as filling a focus block |
 | `OverviewDay` | `day` | Under each day in the week view |
 | `OverviewSummary` | `start`, `end` | Above the week and month views, for the range shown |

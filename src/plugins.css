@@ -536,3 +536,7 @@
 .note-context-item:hover, .note-context-item:focus-visible { background: var(--hover); outline: 0; }
 .note-context-item[data-active=true] svg { color: var(--accent); }
 .note-context-item[data-active=true] span::after { content: ' ✓'; color: var(--accent); }
+.ai-plan-popover { padding: 14px; display: grid; gap: 8px; }
+.ai-plan-popover .ai-plan header { display: flex; align-items: center; gap: 8px; }
+.ai-plan-popover .ai-plan h2 { margin: 0; font-size: 15px; }
+.ai-plan-popover .ai-error { margin: 0; }

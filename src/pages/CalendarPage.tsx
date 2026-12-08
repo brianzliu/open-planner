@@ -43,13 +43,16 @@ export function CalendarPage() {
   const googlePrimary = google.calendars.find((calendar) => calendar.primary && calendar.writable) ?? google.calendars.find((calendar) => calendar.writable)
   return (
     <>
-      <PageHeader title="Calendar" actions={google.connected && (
-        <button className="icon-button" aria-label="Sync Google Calendar" title="Sync Google Calendar" onClick={google.refresh} disabled={google.loading}><RefreshCw size={15} /></button>
-      )} />
+      <PageHeader title="Calendar" actions={<>
+        <Slot name="CalendarHeader" day={planner.day} />
+        {google.connected && (
+          <button className="icon-button" aria-label="Sync Google Calendar" title="Sync Google Calendar" onClick={google.refresh} disabled={google.loading}><RefreshCw size={15} /></button>
+        )}
+      </>} />
       {google.error && <p role="status" className="notice"><CircleAlert size={17} />{google.error}</p>}
       <div className="calendar-workspace">
         <Calendar events={planner.events} date={planner.calendarDate} onDateChange={planner.setCalendarDate}
-          view={planner.calendarView} onViewChange={planner.setCalendarView} onSave={planner.saveEvent} onDelete={planner.deleteEvent}
+          view={planner.calendarView} onViewChange={planner.setCalendarView} onSave={planner.saveEvent} onDelete={planner.deleteEvent} onRestore={planner.restoreEvent}
           pendingTask={planner.pendingTask} onTaskHandled={planner.clearPendingTask} calendars={[localCalendar, ...google.calendars]}
           selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE}
           decorations={decorations} allowBlocks={allowBlocks} completedTaskIds={completedTaskIds} onToggleTask={toggleTask}

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Sparkles, Wand2, X } from 'lucide-react'
 import type { ZodType } from 'zod'
 import { dateFromDay, dayKey, LOCAL_CALENDAR, type Task } from '../model'
 import { carryOver, isPlannedOn, plannedDays, readPluginData, updateTask, usePlanner, usePluginData, useTasks } from '../planner'
 import { DEFAULT_HOURS } from './scheduling'
+import { Popover } from '../pickers'
 import type { PlannerPlugin } from './types'
 
 const ANTHROPIC_MODEL = 'claude-opus-5-5'
@@ -149,11 +150,12 @@ function PlanMyDay({ day }: { day: string }) {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const anchor = useRef<HTMLButtonElement>(null)
   const today = dayKey(new Date())
   if (day < today) return null
   const open = tasks.filter((task) => !task.completed && (isPlannedOn(task, day) || plannedDays(task).every((planned) => planned < day) && !!task.date || (task.due && task.due <= day)))
   const dayStart = dateFromDay(day).getTime()
-  const busyTimes = planner.events.filter((event) => !event.allDay && new Date(event.end).getTime() > dayStart && new Date(event.start).getTime() < dayStart + 86_400_000)
+  const busyTimes = planner.events.filter((event) => !event.allDay && !event.free && new Date(event.end).getTime() > dayStart && new Date(event.start).getTime() < dayStart + 86_400_000)
 
   async function run() {
     setBusy(true)
@@ -201,44 +203,46 @@ function PlanMyDay({ day }: { day: string }) {
     setPlan(null)
   }
 
-  if (!plan) {
-    if (!open.length) return null
-    return (
-      <div className="ai-bar">
-        <button type="button" className="button button-outline" disabled={busy} onClick={run}><Sparkles size={14} /> {busy ? 'Planning…' : 'Plan my day'}</button>
-        {error && <span className="ai-error" role="alert">{error}</span>}
-      </div>
-    )
-  }
-  return (
-    <section className="review-card ai-plan" aria-labelledby="ai-plan-heading">
-      <header><Sparkles size={16} /><h2 id="ai-plan-heading">Suggested plan</h2></header>
-      <p>{plan.summary}</p>
-      <ol className="ai-blocks">
-        {plan.blocks.map((block, index) => (
-          <li key={index} data-break={!block.taskId}>
-            <span className="ai-time">{clock.format(toTime(day, block.start))} – {clock.format(toTime(day, block.end))}</span>
-            <span>{block.title}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="button-row">
-        <button type="button" className="button button-primary" onClick={accept}><Check size={14} /> Add to calendar</button>
-        <button type="button" className="button" disabled={busy} onClick={run}>{busy ? 'Planning…' : 'Try again'}</button>
-        <button type="button" className="button" onClick={() => setPlan(null)}><X size={14} /> Discard</button>
-      </div>
-    </section>
-  )
+  const label = day === today ? 'Plan my day' : `Plan ${shortDay.format(dateFromDay(day))}`
+  return <>
+    <button type="button" ref={anchor} className="button button-outline" disabled={busy || !open.length} onClick={plan ? () => setPlan(null) : run}
+      title={open.length ? 'Ask AI for a time-blocked plan around your meetings' : 'No open to-dos for this day'}>
+      <Sparkles size={14} /> {busy ? 'Planning…' : label}
+    </button>
+    {(plan || error) && (
+      <Popover anchor={anchor} onClose={() => { setPlan(null); setError('') }} className="ai-plan-popover" width={380}>
+        {error ? <p className="ai-error" role="alert">{error}</p> : plan && <section className="ai-plan" aria-labelledby="ai-plan-heading">
+          <header><Sparkles size={16} /><h2 id="ai-plan-heading">Suggested plan</h2></header>
+          <p>{plan.summary}</p>
+          <ol className="ai-blocks">
+            {plan.blocks.map((block, index) => (
+              <li key={index} data-break={!block.taskId}>
+                <span className="ai-time">{clock.format(toTime(day, block.start))} – {clock.format(toTime(day, block.end))}</span>
+                <span>{block.title}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="button-row">
+            <button type="button" className="button button-primary" onClick={accept}><Check size={14} /> Add to calendar</button>
+            <button type="button" className="button" disabled={busy} onClick={run}>{busy ? 'Planning…' : 'Try again'}</button>
+            <button type="button" className="button" onClick={() => setPlan(null)}><X size={14} /> Discard</button>
+          </div>
+        </section>}
+      </Popover>
+    )}
+  </>
 }
+
+const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 
 export const aiPlan: PlannerPlugin = {
   id: 'ai-plan',
   name: 'Plan my day with AI',
   emoji: '✨',
   category: 'AI',
-  description: 'AI proposes a time-blocked plan for the day around your meetings. Review it, then add it to your calendar in one click.',
+  description: 'A Plan my day button on the Calendar page. AI proposes a time-blocked plan around your meetings; review it, then add it to your calendar in one click.',
   privacy: aiPrivacy('the to-dos and calendar times involved'),
-  DayPanel: PlanMyDay,
+  CalendarHeader: PlanMyDay,
   Settings: AiSettings,
 }
 
