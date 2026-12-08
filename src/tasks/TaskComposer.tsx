@@ -37,7 +37,6 @@ export function TaskComposer({ defaults, placeholder, suggestDate }: {
       <form className="task-composer" onSubmit={submit}>
         <Plus size={16} aria-hidden="true" />
         <input aria-label="New to-do" placeholder={placeholder} value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
-        <button className="button" type="submit" disabled={!title.trim()}>Add ↵</button>
       </form>
       {parsed && parsed.chips.length > 0 && (
         <div className="parse-preview" aria-live="polite">{parsed.chips.map((chip) => <span className="badge badge-blue" key={chip}>{chip}</span>)}</div>

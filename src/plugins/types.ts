@@ -42,6 +42,8 @@ export type NoteCommand = {
 }
 
 export type SlotProps = {
+  /** Top of the sidebar, above the page links. For a layout's own navigation. */
+  SidebarTop: object
   SidebarSection: object
   DayProperty: { day: string }
   DayPanel: { day: string }

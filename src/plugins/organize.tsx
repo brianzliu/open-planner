@@ -168,15 +168,11 @@ function ProjectPage({ param = '' }: { param?: string }) {
   if (!tag && !list) return <p className="panel-empty">This project no longer exists.</p>
   return (
     <>
-      <PageHeader pageId={`project:${param}`} emoji={list?.emoji ?? '🏷️'} title={list?.name ?? `#${tag}`}>
-        <Property icon={<ListChecks size={15} />} label="Progress">{done.length} of {tasks.length} done</Property>
-        {tags.length > 0 && <Property icon={<Tag size={15} />} label="Filter">
-          <span className="chip-list">
-            {tags.map((current) => <button type="button" key={current} className={`badge ${filter === current ? 'badge-blue' : ''}`} onClick={() => setFilter(filter === current ? '' : current)}>#{current}</button>)}
-          </span>
-        </Property>}
-      </PageHeader>
-      <hr className="page-divider" />
+      <PageHeader title={list ? `${list.emoji} ${list.name}` : `#${tag}`} subtitle={`${done.length} of ${tasks.length} done`} actions={tags.length > 0 && (
+        <span className="chip-list">
+          {tags.map((current) => <button type="button" key={current} className={`badge ${filter === current ? 'badge-blue' : ''}`} onClick={() => setFilter(filter === current ? '' : current)}>#{current}</button>)}
+        </span>
+      )} />
       <section className="work-panel daily-sections">
         <div>
           <TaskComposer defaults={list ? { listId: list.id } : { tags: [tag!] }} placeholder={`Add a to-do to ${list?.name ?? `#${tag}`}`} />

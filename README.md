@@ -13,10 +13,10 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the static app in `dist/`.
 
-- **Today** shows a day's to-dos and notes on one page. Turn on **To-do lists** under Plugins for a Microsoft To Do–style layout instead, with My Day, smart views, and custom lists, where notes belong to each to-do.
+- **Today** shows a day's to-dos and notes on one page. Choose the **Lists** layout instead for a Microsoft To Do–style app with My Day, smart views, and your own lists, where notes belong to each to-do.
 - **Calendar** has week and month views. Drag a to-do from the tray onto the calendar to create an event, or select the to-do to open the event editor. Completing, editing, or deleting a to-do leaves its events intact.
 - **History** shows daily notes and completed and outstanding to-dos across weekly and monthly views.
-- **Plugins** turns features on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, Markdown with slash commands, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning and task breakdown through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
+- **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, Markdown with slash commands, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning and task breakdown through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
 
 To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. API keys and tokens stay in the browser and are left out of exports.
 

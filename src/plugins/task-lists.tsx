@@ -4,9 +4,9 @@ import { dateFromDay, dayKey, LIST_COLORS, shiftDay, type Task } from '../model'
 import { addList, deleteList, getLists, isPlannedOn, plannedDays, sortTasks, updateList, useLists, usePlanner, useTasks } from '../planner'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
-import { EmojiGrid, Menu, MenuItem, PageHeader, Property } from '../ui'
-import { DayNavigator } from './daily-page'
-import { Slot } from './Slot'
+import { EmojiGrid, Menu, MenuItem, PageHeader } from '../ui'
+import { daySubtitle } from './daily-page'
+import { Slot, useHasSlot } from './Slot'
 import type { PlannerPlugin } from './types'
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
@@ -17,8 +17,7 @@ const SMART_VIEWS: SmartView[] = [
   { id: 'my-day', label: 'My Day', emoji: '☀️', Icon: Sun, filter: (task, today) => isPlannedOn(task, today) },
   { id: 'next7', label: 'Next 7 days', emoji: '🗓️', Icon: CalendarRange, filter: (task, today) => plannedDays(task).some((day) => inWeek(day, today)) || inWeek(task.due, today) },
   { id: 'inbox', label: 'Inbox', emoji: '📥', Icon: Inbox, filter: (task) => !task.listId && !task.date },
-  { id: 'all', label: 'All tasks', emoji: '🗂️', Icon: Layers, filter: () => true },
-  { id: 'completed', label: 'Completed', emoji: '✅', Icon: CheckCheck, filter: (task) => task.completed },
+  { id: 'all', label: 'All', emoji: '🗂️', Icon: Layers, filter: () => true },
 ]
 
 function inWeek(day: string | undefined, today: string) {
@@ -32,32 +31,37 @@ function relativeDay(day: string, today: string) {
   return weekday.format(dateFromDay(day))
 }
 
-function TaskSidebar() {
+function useSidebarState() {
   const planner = usePlanner()
-  const tasks = useTasks()
-  const lists = useLists()
-  const today = dayKey(new Date())
   const active = planner.route.page === 'tasks' ? planner.route.param ?? 'my-day' : ''
-  const open = tasks.filter((task) => !task.completed)
+  const open = useTasks().filter((task) => !task.completed)
+  return { planner, active, open }
+}
+
+/** My Day, Next 7 days, Inbox, and All, above the other pages. */
+function SmartViews() {
+  const { planner, active, open } = useSidebarState()
+  const today = dayKey(new Date())
   return (
-    <div className="sidebar-group">
-      <p className="sidebar-label">Tasks</p>
+    <nav className="nav-list" aria-label="To-do views">
       {SMART_VIEWS.map(({ id, label, Icon, filter }) => {
-        const count = id === 'completed' ? 0 : open.filter((task) => filter(task, today)).length
+        const count = open.filter((task) => filter(task, today)).length
         return (
           <button key={id} className={active === id ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('tasks', id)}>
-            <Icon size={18} strokeWidth={1.75} /><span>{label}</span>{count > 0 && <span className="nav-count">{count}</span>}
+            <Icon size={17} strokeWidth={1.75} /><span>{label}</span>{count > 0 && <span className="nav-count">{count}</span>}
           </button>
         )
       })}
-      <p className="sidebar-label sidebar-label-row">Lists
-        <button type="button" className="icon-button sidebar-add" aria-label="New list" title="New list" onClick={() => {
-          const name = prompt('List name')?.trim()
-          if (!name) return
-          const list = addList({ name, emoji: '📋', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
-          planner.navigate('tasks', `list:${list.id}`)
-        }}><Plus size={14} /></button>
-      </p>
+    </nav>
+  )
+}
+
+/** The user's own lists, below the other pages. */
+function ListNav() {
+  const { planner, active, open } = useSidebarState()
+  const lists = useLists()
+  return (
+    <nav className="nav-list nav-lists" aria-label="Lists">
       {lists.map((list) => {
         const count = open.filter((task) => task.listId === list.id).length
         return (
@@ -66,8 +70,13 @@ function TaskSidebar() {
           </button>
         )
       })}
-      {!lists.length && <p className="sidebar-empty">Group tasks into lists like Work or Groceries.</p>}
-    </div>
+      <button type="button" className="nav-item nav-add" onClick={() => {
+        const name = prompt('List name')?.trim()
+        if (!name) return
+        const list = addList({ name, emoji: '📋', color: LIST_COLORS[lists.length % LIST_COLORS.length] })
+        planner.navigate('tasks', `list:${list.id}`)
+      }}><Plus size={17} strokeWidth={1.75} /><span>New list</span></button>
+    </nav>
   )
 }
 
@@ -97,6 +106,7 @@ function TasksPage({ param }: { param?: string }) {
   const done = inView.filter((task) => task.completed)
   const defaults: Partial<Task> = list ? { listId: list.id } : view === 'my-day' || view === 'next7' ? { date: today } : {}
   const day = view === 'my-day' ? today : undefined
+  const hasMeta = useHasSlot('DayProperty')
 
   let groups: { label?: string; day?: string; tasks: Task[] }[] = [{ tasks: open, day }]
   if (view === 'next7') {
@@ -112,41 +122,30 @@ function TasksPage({ param }: { param?: string }) {
       ...lists.map((current) => ({ label: `${current.emoji} ${current.name}`, tasks: open.filter((task) => task.listId === current.id) }))]
   }
 
-  const title = list ? list.name : smart!.label
+  const title = list ? `${list.emoji} ${list.name}` : smart!.label
+  const listMenu = list && (
+    <Menu label="List options" className="icon-button" align="end" trigger={<MoreHorizontal size={17} />}>
+      {(close) => <>
+        <MenuItem onClick={() => { const name = prompt('Rename list', list.name)?.trim(); if (name) updateList(list.id, { name }); close() }}>Rename</MenuItem>
+        <p className="menu-label">Icon</p>
+        <EmojiGrid onPick={(emoji) => { updateList(list.id, { emoji }); close() }} />
+        <p className="menu-label">Color</p>
+        <div className="color-row">{LIST_COLORS.map((color) => <button type="button" key={color} aria-label={`Use color ${color}`} style={{ background: color }} onClick={() => { updateList(list.id, { color }); close() }} />)}</div>
+        <MenuItem onClick={() => { if (confirm(`Delete “${list.name}”? Its tasks move to the inbox.`)) { deleteList(list.id); planner.navigate('tasks', 'inbox') } close() }}>Delete list</MenuItem>
+      </>}
+    </Menu>
+  )
   return (
     <div className="tasks-page">
-      <PageHeader pageId={`tasks:${view}`} emoji={list?.emoji ?? smart!.emoji} title={<>
-        {title}
-        {list && (
-          <Menu label="List options" className="icon-button title-menu" trigger={<MoreHorizontal size={18} />}>
-            {(close) => <>
-              <MenuItem onClick={() => { const name = prompt('Rename list', list.name)?.trim(); if (name) updateList(list.id, { name }); close() }}>Rename</MenuItem>
-              <p className="menu-label">Icon</p>
-              <EmojiGrid onPick={(emoji) => { updateList(list.id, { emoji }); close() }} />
-              <p className="menu-label">Color</p>
-              <div className="color-row">{LIST_COLORS.map((color) => <button type="button" key={color} aria-label={`Use color ${color}`} style={{ background: color }} onClick={() => { updateList(list.id, { color }); close() }} />)}</div>
-              <MenuItem onClick={() => { if (confirm(`Delete “${list.name}”? Its tasks move to the inbox.`)) { deleteList(list.id); planner.navigate('tasks', 'inbox') } close() }}>Delete list</MenuItem>
-            </>}
-          </Menu>
-        )}
-      </>}>
-        {view === 'my-day' && <>
-          <Property icon={<CalendarDays size={15} />} label="Date">{fullDate.format(new Date())}</Property>
-          <Slot name="DayProperty" day={today} />
-        </>}
-        {list && <Property icon={<ListChecks size={15} />} label="Open">{open.length} of {inView.length}</Property>}
-        {view === 'completed' && <Property icon={<Clock3 size={15} />} label="Completed">{done.length} tasks</Property>}
+      <PageHeader title={title} subtitle={view === 'my-day' ? daySubtitle(today, today) : undefined}
+        actions={<><Slot name="ListToolbar" day={day} listId={list?.id} />{listMenu}</>}>
+        {view === 'my-day' && hasMeta && <Slot name="DayProperty" day={today} />}
       </PageHeader>
-      <hr className="page-divider" />
       <div className="daily-sections">
         {day && <Slot name="DayPanel" day={day} />}
-        <section className="work-panel">
-          <header className="panel-heading panel-heading-compact">
-            <div className="panel-tools"><Slot name="ListToolbar" day={day} listId={list?.id} /></div>
-          </header>
-          {view !== 'completed' && <TaskComposer defaults={defaults} placeholder={`Add a task${list ? ` to ${list.name}` : view === 'my-day' ? ' to My Day' : ''}`} />}
+        <section className="work-panel" aria-label={title}>
+          {view !== 'completed' && <TaskComposer defaults={defaults} placeholder="Add a to-do" />}
           {groups.map((group, index) => <Group key={group.label ?? index} label={group.label} day={group.day} tasks={group.tasks} showDate={view !== 'my-day' && view !== 'next7'} />)}
-          {!open.length && view !== 'completed' && <p className="panel-empty">{view === 'my-day' ? 'Nothing planned for today yet. Add a task or pick some from your lists.' : 'No open tasks here.'}</p>}
           <Group label="Completed" tasks={done} showDate collapsible={view !== 'completed'} />
         </section>
         {day && <Slot name="DayFooter" day={day} />}
@@ -155,15 +154,15 @@ function TasksPage({ param }: { param?: string }) {
   )
 }
 
-
 export const taskLists: PlannerPlugin = {
   id: 'task-lists',
-  name: 'Task lists',
+  name: 'Lists',
   emoji: '✅',
   category: 'Layout',
-  description: 'Lists in the TickTick or Microsoft To Do style: My Day, Next 7 days, Inbox, and your own lists. Notes live inside each task instead of on the page.',
+  description: 'My Day, Next 7 days, Inbox, and your own lists, like Microsoft To Do. Notes live inside each to-do.',
   conflicts: ['daily-page'],
   pages: [{ id: 'tasks', label: 'Tasks', Icon: ListChecks, emoji: '✅', hidden: true, Component: TasksPage,
     crumb: (param = 'my-day') => SMART_VIEWS.find((view) => view.id === param)?.label ?? getLists().find((list) => `list:${list.id}` === param)?.name ?? 'Tasks' }],
-  SidebarSection: TaskSidebar,
+  SidebarTop: SmartViews,
+  SidebarSection: ListNav,
 }

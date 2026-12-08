@@ -1,12 +1,12 @@
 # Writing a plugin
 
-Every feature beyond the calendar and history is a plugin, including both to-do layouts. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users turn plugins on and off on the Plugins page.
+Every feature beyond the calendar and history is a plugin, including both to-do layouts. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users turn plugins on and off in Settings, or during first-run setup.
 
 ## Quick start
 
 1. Copy [`src/plugins/_template.tsx`](../src/plugins/_template.tsx) to `src/plugins/<name>.tsx`. It is a small working plugin that touches the most common extension points.
 2. Change `ID`, the name, the emoji, the category, and the description. Delete what you don't use.
-3. Add the export to `PLUGINS` in [`src/plugins/registry.ts`](../src/plugins/registry.ts). The order there is the order on the Plugins page, within each category.
+3. Add the export to `PLUGINS` in [`src/plugins/registry.ts`](../src/plugins/registry.ts). The order there is the order in Settings, within each category.
 4. Add any styles to the end of [`src/plugins.css`](../src/plugins.css) under a `/* ——— Your plugin ——— */` heading.
 5. Run `npm run dev`, turn the plugin on under **Plugins**, and check it in light and dark mode.
 6. Run `npm run build` and commit as `feat(plugins): Add <name> plugin`.
@@ -18,14 +18,14 @@ Every feature beyond the calendar and history is a plugin, including both to-do 
 | Field | Purpose |
 |---|---|
 | `id` | Stable, kebab-case. Also the namespace for stored data, so never rename it once released. |
-| `name`, `emoji`, `description` | Shown on the plugin card. Write the description as what the user gets, in one or two sentences. |
+| `name`, `emoji`, `description` | Shown in Settings and setup. Write the description as what the user gets, in one short sentence. |
 | `category` | `Layout`, `Planning`, `Focus & review`, `Organize`, `Notes`, `Integrations`, `AI`, or `Appearance`. |
 | `defaultEnabled` | On for new users. Keep this for the core layout. |
 | `requires` | Plugin ids this one needs. Turning it on turns them on; turning one of them off turns this off. |
 | `conflicts` | Plugin ids that cannot run alongside it. Turning it on turns them off. |
 | `privacy` | Required when the plugin sends anything off the device. Name what is sent and to whom. |
 | `pages` | Full pages. See [Pages](#pages). |
-| `Settings` | A component shown under **Configure** on the plugin card. |
+| `Settings` | A form shown when the user expands the plugin in Settings. |
 | `onTaskCompleted(task, planner)` | Runs when any to-do is checked off. |
 | `parseTitle(text, today)` | Turns typed to-do text into fields. The first enabled plugin with a parser wins. |
 | `noteCommands` | Entries for the `/` menu when the Markdown plugin is on. |
@@ -39,8 +39,9 @@ A slot is a place in the interface that renders the matching component from ever
 
 | Slot | Props | Where it appears |
 |---|---|---|
+| `SidebarTop` | none | Sidebar, above the page links. For a layout's own views. |
 | `SidebarSection` | none | Sidebar, below the page links |
-| `DayProperty` | `day` | Property rows under the day title (Today page, My Day) |
+| `DayProperty` | `day` | A compact icon-and-value item under the day title (Today, My Day). Use `Property`; its label becomes a tooltip. |
 | `DayPanel` | `day` | Between the day properties and the to-do list |
 | `DayFooter` | `day` | Below the day's notes |
 | `ListToolbar` | `day?`, `listId?` | Buttons beside a to-do list heading |
@@ -64,11 +65,11 @@ To add a new slot, add it to `SlotProps` in `types.ts`, render `<Slot name="..."
 pages: [{ id: 'board', label: 'Board', Icon: Columns3, emoji: '🗂️', wide: true, Component: Board }]
 ```
 
-- `Icon` is a `lucide-react` icon for the sidebar. `emoji` is the page icon.
+- `Icon` is a `lucide-react` icon for the sidebar.
 - `wide` drops the reading-width limit, for boards and grids.
 - `hidden` keeps the page out of the sidebar. Reach it with `usePlanner().navigate(id, param)`.
 - `crumb(param)` sets the breadcrumb for pages that take a parameter.
-- `Component` receives `{ param }`. Start it with `<PageHeader pageId=... emoji=... title=... />` so it gets the icon and cover controls from the Themes plugin.
+- `Component` receives `{ param }`. Start it with `<PageHeader title=... subtitle=... actions=... />`. Put controls in `actions`, and only the ones the page needs.
 
 ## Data
 
@@ -97,7 +98,9 @@ If a plugin needs a new field on `Task`, add it as optional in `model.ts` so exi
 
 ## Interface
 
-Match the Notion-like look. Reuse what exists before adding CSS:
+The look is Notion's: quiet colors, system font, no borders where spacing will do. The layout is a to-do app's. Keep it minimal: add an element only if the feature can't work without it, and prefer a plugin setting over a visible control.
+
+Reuse what exists before adding CSS:
 
 - Components in [`src/ui.tsx`](../src/ui.tsx): `PageHeader`, `Property`, `Menu`, `MenuItem`, `Toggle`, `SettingsSection`, `EmojiGrid`.
 - `Checkbox` and `setTaskDrag` in `src/tasks/TaskRow.tsx`; `NoteEditor` for any notes field.

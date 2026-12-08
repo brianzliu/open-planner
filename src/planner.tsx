@@ -245,7 +245,6 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   const [calendarView, setCalendarView] = useState<'week' | 'month'>('week')
   const [pendingTask, setPendingTask] = useState<PendingTask | null>(null)
   const [selectedTaskId, selectTask] = useState<string | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [clientId, setClientId] = useStored(KEYS.clientId, import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '')
   const localEvents = useLocalEvents()
   const [icsEvents] = useStored(KEYS.icsEvents, EMPTY_EVENTS)
@@ -257,7 +256,7 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   const pages = enabled.flatMap((plugin) => plugin.pages ?? [])
   const home: Route = pages.some((page) => page.id === 'today') ? { page: 'today' }
     : pages.some((page) => page.id === 'tasks') ? { page: 'tasks', param: 'my-day' } : { page: 'calendar' }
-  const corePages = ['calendar', 'history', 'plugins']
+  const corePages = ['calendar', 'history', 'settings']
   const current = corePages.includes(route.page) || pages.some((page) => page.id === route.page) ? route : home
 
   useEffect(() => {
@@ -318,7 +317,7 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   return {
     today, day, setDay, route: current, navigate, openDay, schedule, pendingTask, clearPendingTask: () => setPendingTask(null),
     calendarDate, setCalendarDate, calendarView, setCalendarView, google, clientId, setClientId, events, saveEvent, deleteEvent,
-    selectedTaskId, selectTask, settingsOpen, setSettingsOpen, pages, enabled,
+    selectedTaskId, selectTask, pages, enabled,
   }
 }
 

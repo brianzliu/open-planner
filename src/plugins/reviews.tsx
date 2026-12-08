@@ -126,16 +126,11 @@ function WeeklyReview() {
 
   return (
     <>
-      <PageHeader pageId="weekly-review" emoji="📊" title="Weekly review" description="Look back at what you planned, what got done, and where your time went.">
-        <Property icon={<BarChart3 size={15} />} label="Week">
-          <div className="segmented">
-            <button className="icon-button" aria-label="Previous week" onClick={() => setOffset(offset - 1)}><ChevronLeft size={17} /></button>
-            <button className="icon-button" aria-label="Next week" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
-          </div>
-          <span>{rangeFormat.formatRange(dateFromDay(days[0]), dateFromDay(days[6]))}</span>
-          {offset !== 0 && <button className="button" onClick={() => setOffset(0)}>This week</button>}
-        </Property>
-      </PageHeader>
+      <PageHeader title="Weekly review" subtitle={rangeFormat.formatRange(dateFromDay(days[0]), dateFromDay(days[6]))} actions={<>
+        {offset !== 0 && <button className="button" onClick={() => setOffset(0)}>This week</button>}
+        <button className="icon-button" aria-label="Previous week" onClick={() => setOffset(offset - 1)}><ChevronLeft size={17} /></button>
+        <button className="icon-button" aria-label="Next week" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
+      </>} />
       <div className="stat-row">
         <div className="stat"><strong>{planned.length}</strong><span>Planned</span></div>
         <div className="stat"><strong>{done.length}</strong><span>Done</span></div>

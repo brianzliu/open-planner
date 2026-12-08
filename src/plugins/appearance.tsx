@@ -31,10 +31,10 @@ function ThemeBackground() {
 
 export const themes: PlannerPlugin = {
   id: 'themes',
-  name: 'Themes and page icons',
+  name: 'Theme',
   emoji: '🎨',
   category: 'Appearance',
-  description: 'Pick an accent color and font, and give each page its own icon and cover, like a Notion page.',
+  description: 'Pick an accent color and a font.',
   Background: ThemeBackground,
   Settings: () => {
     const [theme, setTheme] = usePluginData('themes', 'settings', DEFAULT_THEME)
@@ -52,7 +52,6 @@ export const themes: PlannerPlugin = {
           <option value="default">Default</option><option value="serif">Serif</option><option value="mono">Mono</option>
         </select>
       </label>
-      <p className="field-help">Hover over a page title to change its icon or add a cover.</p>
     </>
   },
 }

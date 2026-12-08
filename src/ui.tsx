@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ImagePlus, X } from 'lucide-react'
-import { usePluginData, usePluginOn } from './planner'
 
 /** A Notion-style dropdown anchored to its trigger. */
 export function Menu({ label, trigger, children, align = 'start', className = 'button' }: {
@@ -31,53 +29,29 @@ export function MenuItem({ children, onClick, active }: { children: ReactNode; o
   return <button type="button" role="menuitem" className="menu-item" data-active={active} onClick={onClick}>{children}</button>
 }
 
+/** A labelled value. In the to-do panel it is a row; in a page header it collapses to an icon and its value. */
 export function Property({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
-  return <div className="page-property"><dt>{icon} {label}</dt><dd>{children}</dd></div>
+  return <div className="page-property"><dt title={label}>{icon}<span className="property-label">{label}</span></dt><dd>{children}</dd></div>
 }
 
-export const EMOJI = ['☀️', '🗓️', '🕰️', '✅', '📋', '📌', '🎯', '🚀', '📚', '💼', '🏠', '💡', '🧠', '🌱', '🔥', '⭐', '🎨', '🏃', '🧘', '🍎', '💪', '✍️', '📝', '🧩', '🔧', '🎵', '✈️', '🌙', '☕', '💰', '❤️', '🗂️', '📈', '🐛', '🧹', '🛒']
-export const COVERS = [
-  'linear-gradient(120deg, #f6d365, #fda085)', 'linear-gradient(120deg, #a1c4fd, #c2e9fb)', 'linear-gradient(120deg, #d4fc79, #96e6a1)',
-  'linear-gradient(120deg, #fbc2eb, #a6c1ee)', 'linear-gradient(120deg, #e0c3fc, #8ec5fc)', 'linear-gradient(120deg, #fccb90, #d57eeb)',
-  'linear-gradient(160deg, #0f2027, #2c5364)', 'linear-gradient(120deg, #e6dada, #274046)', '#e9e5e3', '#d3e5ef', '#dbeddb', '#fadec9',
-]
+export const EMOJI = ['📋', '✅', '📌', '🎯', '🚀', '📚', '💼', '🏠', '💡', '🧠', '🌱', '🔥', '⭐', '🎨', '🏃', '🧘', '🍎', '💪', '✍️', '📝', '🧩', '🔧', '🎵', '✈️', '🌙', '☕', '💰', '❤️', '🗂️', '📈', '🐛', '🧹', '🛒', '☀️', '🗓️', '🎓']
 
 export function EmojiGrid({ onPick }: { onPick: (emoji: string) => void }) {
   return <div className="emoji-grid">{EMOJI.map((emoji) => <button type="button" key={emoji} onClick={() => onPick(emoji)}>{emoji}</button>)}</div>
 }
 
-/** The icon, optional cover, title, and properties at the top of every page. */
-export function PageHeader({ pageId, emoji, title, titleId, description, children }: {
-  pageId: string; emoji: string; title: ReactNode; titleId?: string; description?: ReactNode; children?: ReactNode
+/** The title row of a page, with an optional subtitle, actions on the right, and properties below. */
+export function PageHeader({ title, titleId, subtitle, actions, children }: {
+  title: ReactNode; titleId?: string; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode
 }) {
-  const themes = usePluginOn('themes')
-  const [icons, setIcons] = usePluginData<Record<string, string>>('themes', 'icons', {})
-  const [covers, setCovers] = usePluginData<Record<string, string>>('themes', 'covers', {})
-  const icon = themes ? icons[pageId] ?? emoji : emoji
-  const cover = themes ? covers[pageId] : undefined
   return (
     <header className="page-heading">
-      {cover && (
-        <div className="page-cover" style={{ background: cover }}>
-          <Menu label="Change cover" className="button cover-button" align="end" trigger={<><ImagePlus size={14} /> Change cover</>}>
-            {(close) => <div className="cover-grid">
-              {COVERS.map((value) => <button type="button" key={value} aria-label="Use this cover" style={{ background: value }} onClick={() => { setCovers({ ...covers, [pageId]: value }); close() }} />)}
-              <button type="button" className="menu-item" onClick={() => { const { [pageId]: _, ...rest } = covers; setCovers(rest); close() }}><X size={14} /> Remove cover</button>
-            </div>}
-          </Menu>
-        </div>
-      )}
-      {themes ? (
-        <div className="page-icon-row">
-          <Menu label="Change page icon" className="page-icon page-icon-button" trigger={icon}>
-            {(close) => <EmojiGrid onPick={(value) => { setIcons({ ...icons, [pageId]: value }); close() }} />}
-          </Menu>
-          {!cover && <button type="button" className="button add-cover" onClick={() => setCovers({ ...covers, [pageId]: COVERS[Math.floor(Math.random() * COVERS.length)] })}><ImagePlus size={14} /> Add cover</button>}
-        </div>
-      ) : <div className="page-icon" aria-hidden="true">{icon}</div>}
-      <h1 id={titleId}>{title}</h1>
-      {description && <p className="page-description">{description}</p>}
-      {children && <dl className="page-properties">{children}</dl>}
+      <div className="page-title-row">
+        <h1 id={titleId}>{title}</h1>
+        {subtitle && <span className="page-subtitle">{subtitle}</span>}
+        {actions && <div className="page-actions">{actions}</div>}
+      </div>
+      {children && <dl className="page-meta">{children}</dl>}
     </header>
   )
 }

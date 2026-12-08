@@ -1,13 +1,11 @@
 import { useEffect } from 'react'
-import { CalendarDays, CalendarPlus, ChevronsRight, FolderOpen, Trash2 } from 'lucide-react'
+import { CalendarPlus, ChevronsRight, FolderOpen, Trash2 } from 'lucide-react'
 import { deleteTask, toggleTask, updateTask, useEnabledPlugins, useLists, usePlanner, useTasks } from '../planner'
 import { NoteEditor } from '../notes/NoteEditor'
 import { Slot } from '../plugins/Slot'
 import { Property } from '../ui'
 import { PlanFields } from './PlanFields'
 import { Checkbox } from './TaskRow'
-
-const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** A Notion-style side peek with the task's properties and its own notes. */
 export function TaskDetail() {
@@ -31,7 +29,7 @@ export function TaskDetail() {
     <aside className="task-peek" aria-label="To-do details">
       <div className="peek-toolbar">
         <button type="button" className="icon-button" aria-label="Close details" title="Close" onClick={() => planner.selectTask(null)}><ChevronsRight size={18} /></button>
-        <span className="peek-crumb">{lists.find((list) => list.id === task.listId)?.name ?? (task.date ? 'Planned' : 'Inbox')}</span>
+        <span className="peek-spacer" />
         <button type="button" className="icon-button" aria-label="Schedule on calendar" title="Schedule on calendar" onClick={() => planner.schedule({ title: task.title, taskId: task.id, duration: task.duration })}><CalendarPlus size={16} /></button>
         <button type="button" className="icon-button" aria-label="Delete to-do" title="Delete" onClick={() => { planner.selectTask(null); deleteTask(task.id) }}><Trash2 size={15} /></button>
       </div>
@@ -53,11 +51,8 @@ export function TaskDetail() {
             </Property>
           )}
           <Slot name="TaskFields" task={task} />
-          <Property icon={<CalendarDays size={15} />} label="Created"><span className="muted">{stamp.format(new Date(task.createdAt))}</span></Property>
-          {task.completedAt && <Property icon={<CalendarDays size={15} />} label="Completed"><span className="muted">{stamp.format(new Date(task.completedAt))}</span></Property>}
         </dl>
-        <hr className="page-divider" />
-        <NoteEditor key={task.id} value={task.notes ?? ''} placeholder="Add notes, links, or details…" day={task.date}
+        <NoteEditor key={task.id} value={task.notes ?? ''} placeholder="Notes" day={task.date}
           onChange={(notes) => updateTask(task.id, { notes })} />
       </div>
     </aside>

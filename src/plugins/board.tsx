@@ -3,7 +3,7 @@ import { Columns3, Plus } from 'lucide-react'
 import { dayKey, type Priority, shiftDay, type Task, TASK_DRAG_TYPE, type TaskDrag } from '../model'
 import { addTask, isPlannedOn, plannedDays, setTaskCompleted, sortTasks, updateTask, useLists, usePlanner, usePluginOn, useTasks } from '../planner'
 import { Checkbox, setTaskDrag } from '../tasks/TaskRow'
-import { PageHeader, Property } from '../ui'
+import { PageHeader } from '../ui'
 import { Slot } from './Slot'
 import type { PlannerPlugin } from './types'
 
@@ -55,19 +55,16 @@ function Board() {
 
   return (
     <>
-      <PageHeader pageId="board" emoji="🗂️" title="Board" description="Drag cards between columns to update them.">
-        <Property icon={<Columns3 size={15} />} label="Show">
+      <PageHeader title="Board" actions={<>
           <select className="property-input" value={scope} onChange={(event) => setScope(event.target.value as Scope)}>
             <option value="today">Today</option><option value="week">Next 7 days</option><option value="all">All open to-dos</option>
           </select>
-          <span className="muted">grouped by</span>
           <select className="property-input" value={groupBy} onChange={(event) => setGroupBy(event.target.value as GroupBy)}>
             <option value="status">Status</option>
             {priorityOn && <option value="priority">Priority</option>}
             {lists.length > 0 && <option value="project">Project</option>}
           </select>
-        </Property>
-      </PageHeader>
+      </>} />
       <div className="board">
         {columns.map((column) => {
           const items = inScope.filter(column.match)

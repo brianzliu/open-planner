@@ -1,15 +1,15 @@
-import { CalendarPlus, CircleAlert, GripVertical, Link2, RefreshCw } from 'lucide-react'
+import { CalendarPlus, CircleAlert, GripVertical, RefreshCw } from 'lucide-react'
 import { Calendar } from '../Calendar'
 import { dateFromDay, LOCAL_CALENDAR, TASK_DRAG_TYPE } from '../model'
 import { isPlannedOn, sortTasks, usePlanner, usePluginOn, useTasks } from '../planner'
 import { Slot } from '../plugins/Slot'
 import { setTaskDrag } from '../tasks/TaskRow'
-import { PageHeader, Property } from '../ui'
+import { PageHeader } from '../ui'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const localCalendar = { id: LOCAL_CALENDAR, name: 'Local calendar', writable: true }
 
-function TaskTray({ calendarName }: { calendarName: string }) {
+function TaskTray() {
   const planner = usePlanner()
   const tasks = sortTasks(useTasks().filter((task) => isPlannedOn(task, planner.day) && !task.completed))
   return (
@@ -17,7 +17,6 @@ function TaskTray({ calendarName }: { calendarName: string }) {
       <header className="panel-heading"><h2 id="tray-heading">To-dos</h2><p>{planner.day === planner.today ? 'Today' : shortDate.format(dateFromDay(planner.day))}</p></header>
       {tasks.length ? (
         <>
-          <p className="tray-hint">Drop onto {calendarName} or select a to-do to pick a time.</p>
           <ul>
             {tasks.map((task) => (
               <li key={task.id}>
@@ -44,13 +43,9 @@ export function CalendarPage() {
   const googlePrimary = google.calendars.find((calendar) => calendar.primary && calendar.writable) ?? google.calendars.find((calendar) => calendar.writable)
   return (
     <>
-      <PageHeader pageId="calendar" emoji="🗓️" title="Calendar" description="Plan your time alongside your to-dos.">
-        <Property icon={<Link2 size={15} />} label="Google">
-          {google.connected ? (
-            <button className="button button-outline" onClick={google.refresh} disabled={google.loading}><RefreshCw size={15} />{google.loading ? 'Syncing…' : 'Sync now'}</button>
-          ) : <button className="button button-outline" onClick={() => planner.setSettingsOpen(true)}><Link2 size={15} /> Connect Google</button>}
-        </Property>
-      </PageHeader>
+      <PageHeader title="Calendar" actions={google.connected && (
+        <button className="icon-button" aria-label="Sync Google Calendar" title="Sync Google Calendar" onClick={google.refresh} disabled={google.loading}><RefreshCw size={15} /></button>
+      )} />
       {google.error && <p role="status" className="notice"><CircleAlert size={17} />{google.error}</p>}
       <div className="calendar-workspace">
         <Calendar events={planner.events} date={planner.calendarDate} onDateChange={planner.setCalendarDate}
@@ -59,7 +54,7 @@ export function CalendarPage() {
           selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE}
           decorations={decorations} allowBlocks={allowBlocks} completedTaskIds={completedTaskIds} />
         <div className="calendar-side">
-          <TaskTray calendarName={googlePrimary?.name ?? localCalendar.name} />
+          <TaskTray />
           <Slot name="CalendarPanel" />
         </div>
       </div>

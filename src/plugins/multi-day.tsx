@@ -18,7 +18,7 @@ function PlannedDaysField({ task }: { task: Task }) {
   const spreadDays = (skipWeekends: boolean) => [...days.filter((day) => day < spreadFrom), ...daysBetween(spreadFrom, task.due!, skipWeekends)]
   const same = (other: string[]) => other.length === days.length && other.every((day, index) => day === days[index])
   const spreadOptions = canSpread
-    ? ([['Every day until due', false], ['Weekdays until due', true]] as const).filter(([, skip]) => !same(spreadDays(skip)))
+    ? ([['Every day', false], ['Weekdays', true]] as const).filter(([, skip]) => !same(spreadDays(skip)))
     : []
 
   return <>
@@ -38,7 +38,7 @@ function PlannedDaysField({ task }: { task: Task }) {
       </div>
     </Property>
     {spreadOptions.length > 0 && (
-      <Property icon={<CalendarRange size={15} />} label="Spread out">
+      <Property icon={<CalendarRange size={15} />} label="Until due">
         <div className="button-row">
           {spreadOptions.map(([label, skip]) => <button key={label} type="button" className="button" onClick={() => set(spreadDays(skip))}>{label}</button>)}
         </div>

@@ -10,7 +10,7 @@
  */
 import { Target } from 'lucide-react'
 import { dayKey, shiftDay, type Task } from '../model'
-import { usePluginData, useTasks, writePluginData } from '../planner'
+import { isPlannedOn, usePluginData, useTasks, writePluginData } from '../planner'
 import { PageHeader, Property } from '../ui'
 import type { PlannerPlugin } from './types'
 
@@ -41,10 +41,10 @@ function GoalPage() {
   const days = Array.from({ length: 7 }, (_, index) => shiftDay(today, -index))
   return (
     <>
-      <PageHeader pageId={ID} emoji="🎯" title="Daily goal" description={`Finish ${settings.goal} to-dos a day.`} />
+      <PageHeader title="Daily goal" subtitle={`${settings.goal} a day`} />
       <ul className="win-list">
         {days.map((day) => {
-          const done = tasks.filter((task) => task.date === day && task.completed).length
+          const done = tasks.filter((task) => isPlannedOn(task, day) && task.completed).length
           return <li key={day}>{day}: {done}/{settings.goal}</li>
         })}
       </ul>
