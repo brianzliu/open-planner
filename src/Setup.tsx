@@ -5,6 +5,7 @@ import { PluginBoundary } from './plugins/Slot'
 import type { PluginCategory } from './plugins/types'
 import { PluginCard } from './previews/PluginCard'
 import { useStored } from './storage'
+import { Presets } from './PresetPicker'
 
 export const SETUP_KEY = 'open-planner:onboarded:v1'
 
@@ -39,10 +40,11 @@ export function Setup() {
       <div className="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title">
         <div className="setup-body setup-welcome">
           <h1 id="setup-title">Set up your planner</h1>
-          <p className="setup-hint">Everything beyond a to-do list is a plugin. Pick what you want now, or skip and start with the basics. You can change anything later in Settings.</p>
+          <p className="setup-hint">Pick a starting point. Everything is a plugin, so you can switch templates or fine-tune them any time in Settings.</p>
+          <Presets />
           <div className="setup-actions">
-            <button type="button" className="button" onClick={finish}>Skip</button>
-            <button type="button" className="button button-primary" onClick={() => setIndex(0)}>Start</button>
+            <button type="button" className="button setup-skip" onClick={() => setIndex(0)}>Customize each plugin</button>
+            <button type="button" className="button button-primary" onClick={finish}>Done</button>
           </div>
         </div>
       </div>

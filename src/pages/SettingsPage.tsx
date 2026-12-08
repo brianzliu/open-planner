@@ -1,22 +1,38 @@
-import { useState } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Settings2 } from 'lucide-react'
+import { preloadGoogle } from '../google'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
 import { PluginBoundary } from '../plugins/Slot'
 import type { PluginCategory } from '../plugins/types'
+import { Presets } from '../PresetPicker'
 import { SETUP_KEY } from '../Setup'
 import { writeStored } from '../storage'
 import { PluginCard } from '../previews/PluginCard'
-import { PageHeader } from '../ui'
+import { Dialog, PageHeader } from '../ui'
 
 export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
 
-/** Plugins, grouped by category, then Google Calendar. */
+/** Templates first; individual plugins only for people who want to tweak; then connections. */
 export function SettingsPage() {
+  const { enabled } = usePlanner()
+  const [customizing, setCustomizing] = useState(false)
+  const configurable = enabled.filter((plugin) => plugin.category !== 'Appearance').length
   return <>
     <PageHeader title="Settings" actions={<button type="button" className="button" onClick={() => writeStored(SETUP_KEY, false)}>Run setup</button>} />
-    <PluginList />
-    <section className="settings-group" aria-labelledby="google-heading">
-      <h2 id="google-heading">Google Calendar</h2>
+    <section className="settings-group" aria-labelledby="templates-heading">
+      <h2 id="templates-heading">Start from a template</h2>
+      <Presets />
+    </section>
+    <section className="settings-group" aria-labelledby="plugins-heading">
+      <button type="button" className="settings-disclosure" aria-expanded={customizing} onClick={() => setCustomizing(!customizing)}>
+        {customizing ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <h2 id="plugins-heading">Customize plugins</h2>
+        <span className="muted">{configurable} on</span>
+      </button>
+      {customizing && <PluginList />}
+    </section>
+    <section className="settings-group" aria-labelledby="connections-heading">
+      <h2 id="connections-heading">Connections</h2>
       <GoogleSettings />
     </section>
   </>
@@ -35,8 +51,8 @@ function PluginList() {
       const expanded = group.find((plugin) => plugin.id === open && on.has(plugin.id) && plugin.Settings)
       const Settings = expanded?.Settings
       return (
-        <section className="settings-group" key={category} aria-labelledby={`category-${category}`}>
-          <h2 id={`category-${category}`}>{category}</h2>
+        <div className="settings-subgroup" key={category}>
+          <h3 id={`category-${category}`}>{category}</h3>
           <ul className="plugin-cards" role={category === 'Layout' ? 'radiogroup' : undefined} aria-labelledby={`category-${category}`}>
             {group.map((plugin) => {
               const active = on.has(plugin.id)
@@ -55,23 +71,92 @@ function PluginList() {
               <PluginBoundary name={expanded.name}><Settings /></PluginBoundary>
             </div>
           )}
-        </section>
+        </div>
       )
     })}
   </>
 }
 
+/** One row: status and a Connect button. The client ID and how to get one live in a dialog. */
 export function GoogleSettings() {
+  const { google, clientId } = usePlanner()
+  const [dialog, setDialog] = useState(false)
+  const count = google.calendars.length
+  return <>
+    <div className="integration-row">
+      <span className="integration-icon"><CalendarDays size={18} /></span>
+      <span className="integration-text">
+        <strong>Google Calendar</strong>
+        <span>{google.connected ? `Connected · ${count} calendar${count === 1 ? '' : 's'}` : google.connecting ? 'Connecting…' : 'See and edit your Google events here'}</span>
+      </span>
+      {!google.connected && clientId.trim() && (
+        <button type="button" className="icon-button" aria-label="Google client ID" title="Client ID" onClick={() => setDialog(true)}><Settings2 size={15} /></button>
+      )}
+      {google.connected
+        ? <button type="button" className="button" onClick={() => void google.disconnect()}>Disconnect</button>
+        : <button type="button" className="button" disabled={google.connecting} onClick={() => clientId.trim() ? void google.connect() : setDialog(true)}>Connect</button>}
+    </div>
+    {google.error && !dialog && <p role="status" className="notice"><CircleAlert size={16} />{google.error}</p>}
+    {dialog && <GoogleDialog onClose={() => setDialog(false)} />}
+  </>
+}
+
+const STEPS: { title: string; body: string; link?: [string, string] }[] = [
+  { title: 'Create a Google Cloud project', body: 'Sign in with the Google account whose calendar you want, and create a project. Any name works.', link: ['Open Google Cloud', 'https://console.cloud.google.com/projectcreate'] },
+  { title: 'Turn on the Google Calendar API', body: 'With the project selected, enable the Google Calendar API.', link: ['Enable the API', 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com'] },
+  { title: 'Set up the consent screen', body: 'Under Google Auth Platform, give the app a name and your email. In Audience, keep it External and add yourself as a test user.', link: ['Open Google Auth Platform', 'https://console.cloud.google.com/auth/overview'] },
+  { title: 'Create a client ID', body: 'In Clients, create a client of type Web application. Under Authorized JavaScript origins, add this address:', link: ['Open Clients', 'https://console.cloud.google.com/auth/clients'] },
+  { title: 'Paste the client ID below', body: 'Copy the Client ID, which ends in .apps.googleusercontent.com. You don’t need the client secret.' },
+]
+
+function GoogleDialog({ onClose }: { onClose: () => void }) {
   const { google, clientId, setClientId } = usePlanner()
-  return <div className="settings-form">
-    <label className="field">OAuth client ID
-      <input autoComplete="off" spellCheck={false} placeholder="…apps.googleusercontent.com" value={clientId}
-        disabled={google.connected || google.connecting} onChange={(event) => setClientId(event.target.value)} />
-    </label>
-    <p className="field-help">Register this site’s address in your Google Cloud project. <a href="https://developers.google.com/workspace/calendar/api/quickstart/js#authorize_credentials_for_a_web_application" target="_blank" rel="noreferrer">Setup guide</a></p>
-    {google.error && <p role="status" className="notice"><CircleAlert size={16} />{google.error}</p>}
-    <div>{google.connected
-      ? <button className="button button-outline" onClick={() => void google.disconnect()}>Disconnect</button>
-      : <button className="button button-primary" disabled={!clientId.trim() || google.connecting} onClick={() => void google.connect()}>{google.connecting ? 'Connecting…' : 'Connect'}</button>}</div>
-  </div>
+  const [value, setValue] = useState(clientId)
+  const [guide, setGuide] = useState(!clientId.trim())
+  const [copied, setCopied] = useState(false)
+  const valid = value.trim().endsWith('.apps.googleusercontent.com')
+  useEffect(() => { void preloadGoogle().catch(() => {}) }, [])
+  useEffect(() => { if (google.connected) onClose() }, [google.connected, onClose])
+
+  function connect() {
+    setClientId(value.trim())
+    void google.connect(value.trim())
+  }
+
+  return (
+    <Dialog title="Connect Google Calendar" onClose={onClose} footer={<>
+      <button type="button" className="button" onClick={onClose}>Cancel</button>
+      <button type="button" className="button button-primary" disabled={!valid || google.connecting} onClick={connect}>{google.connecting ? 'Connecting…' : 'Connect'}</button>
+    </>}>
+      <p className="dialog-lead">Open Planner talks to Google straight from this browser, so it needs a client ID from your own Google Cloud project. It takes about five minutes, once.</p>
+      <label className="field">Client ID
+        <input data-autofocus autoComplete="off" spellCheck={false} placeholder="1234…apps.googleusercontent.com" value={value}
+          onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && valid) connect() }} />
+      </label>
+      {value.trim() && !valid && <p className="field-help">A client ID ends in .apps.googleusercontent.com.</p>}
+      {google.error && <p role="status" className="notice"><CircleAlert size={16} />{google.error}</p>}
+      <button type="button" className="settings-disclosure dialog-disclosure" aria-expanded={guide} onClick={() => setGuide(!guide)}>
+        {guide ? <ChevronDown size={15} /> : <ChevronRight size={15} />} How to get a client ID
+      </button>
+      {guide && (
+        <ol className="setup-guide">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span className="setup-guide-number">{index + 1}</span>
+              <div>
+                <strong>{step.title}</strong>
+                <p>{step.body}</p>
+                {index === 3 && (
+                  <button type="button" className="setup-guide-origin" onClick={() => { void navigator.clipboard?.writeText(location.origin); setCopied(true) }}>
+                    <code>{location.origin}</code>{copied ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                )}
+                {step.link && <a href={step.link[1]} target="_blank" rel="noreferrer">{step.link[0]} <ExternalLink size={12} /></a>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Dialog>
+  )
 }

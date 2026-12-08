@@ -47,7 +47,6 @@
 .chat-send:disabled { background: var(--line-strong); color: var(--surface); cursor: default; }
 .chat-key, .chat-privacy { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
 .chat-privacy { margin: 6px 0 0; text-align: center; color: var(--faint); font-size: 11px; }
-.link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 
 /* Sidebar */
 .nav-chats { margin-top: 14px; }

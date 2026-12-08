@@ -36,11 +36,12 @@ export function useGoogleCalendar(clientId: string, rangeStart: number, rangeEnd
     }
   }
 
-  async function connect() {
+  /** Pass `id` when the client ID was just entered and isn't in state yet. */
+  async function connect(id = clientId) {
     setConnecting(true)
     setError('')
     try {
-      const accessToken = await connectGoogle(clientId.trim())
+      const accessToken = await connectGoogle(id.trim())
       const available = await listGoogleCalendars(accessToken)
       setCalendars(available)
       setToken(accessToken)

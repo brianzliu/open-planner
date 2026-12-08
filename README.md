@@ -24,10 +24,12 @@ To-dos, notes, and local events are stored in the current browser profile for th
 
 ## Connect Google Calendar
 
+In Settings → Connections, select **Connect** next to Google Calendar. The dialog walks through these steps and shows the origin to register:
+
 1. Create a Google Cloud project and enable the Google Calendar API.
 2. Configure the OAuth consent screen. If your project is in testing mode, add your Google account as a test user.
 3. Create a **Web application** OAuth client. Add the exact app origin to **Authorized JavaScript origins**. For the local setup above, add `http://127.0.0.1:5173`. If you use localhost, Google recommends registering both `http://localhost` and `http://localhost:5173`.
-4. Paste the client ID into Settings, then select **Connect Google**. To supply a default for a fork, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`.
+4. Paste the client ID into the dialog, then select **Connect**. To supply a default for a fork, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`.
 
 The app uses Google's browser token flow with calendar-list read access and event read/write access. Access tokens live in memory. Reconnect after reloading or when Google expires the session. The calendar refreshes while the page is visible and after edits. Writable Google calendars support adding, editing, and deleting events. Read-only calendars display their events. New events can target a Google calendar or the local calendar.
 
