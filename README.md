@@ -1,10 +1,22 @@
 # Open Planner
 
-![Animated diagram of the Open Planner repository branching into the app, plugins, and docs](docs/repository.svg)
+![A day's plan with a poster design task and a calendar event for its review](docs/repository.svg)
 
 [Setup guide](docs/SETUP.md) · [Changelog](CHANGELOG.md) · [Plugin guide](docs/PLUGINS.md) · [Commit activity](https://github.com/brianzliu/open-planner/commits/main/)
 
 A local-first planner for daily to-dos, notes, and time blocking. Fork the MIT-licensed project to make it your own.
+
+## Create a task
+
+Type a to-do on the Today page and press Enter to add it to the day.
+
+![Recording of adding “Sketch the launch poster” to Today](docs/media/create-task.gif)
+
+## Create an event
+
+Choose **Event** in the calendar and give it a title. The new event appears in its time slot in the week view.
+
+![Recording of creating “Poster design review” in the weekly calendar](docs/media/create-event.gif)
 
 <details>
 <summary><strong>Explore the app and run it locally</strong></summary>

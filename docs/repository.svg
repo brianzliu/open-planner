@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 170"><title>Open Planner repository structure</title><style>@media(prefers-reduced-motion:no-preference){.pulse{animation:travel 3s linear infinite}@keyframes travel{to{stroke-dashoffset:-120}}}</style><rect width="800" height="170" rx="12" fill="#122331"/><g font-family="monospace" fill="#edf7ef"><text x="32" y="93" font-size="26">open-planner/</text>
-<path d="M260 85 C370 85 345 38 465 38" fill="none" stroke="#58717b" stroke-width="2"/><path class="pulse" d="M260 85 C370 85 345 38 465 38" fill="none" stroke="#96e3b1" stroke-width="3" stroke-dasharray="8 112"/><circle cx="465" cy="38" r="5" fill="#96e3b1"/><text x="488" y="45" font-size="21">src/</text>
-<path d="M260 85 C370 85 345 85 465 85" fill="none" stroke="#58717b" stroke-width="2"/><path class="pulse" d="M260 85 C370 85 345 85 465 85" fill="none" stroke="#f7cb82" stroke-width="3" stroke-dasharray="8 112"/><circle cx="465" cy="85" r="5" fill="#f7cb82"/><text x="488" y="92" font-size="21">src/plugins/</text>
-<path d="M260 85 C370 85 345 132 465 132" fill="none" stroke="#58717b" stroke-width="2"/><path class="pulse" d="M260 85 C370 85 345 132 465 132" fill="none" stroke="#8ad9ea" stroke-width="3" stroke-dasharray="8 112"/><circle cx="465" cy="132" r="5" fill="#8ad9ea"/><text x="488" y="139" font-size="21">docs/</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" role="img" aria-labelledby="title">
+  <title id="title">Open Planner — today's to-dos and events</title>
+  <rect width="900" height="200" rx="14" fill="#172d33"/>
+  <g font-family="system-ui,sans-serif">
+    <text x="36" y="65" fill="#a8cfbd" font-size="16" letter-spacing="2">OPEN PLANNER</text>
+    <text x="34" y="127" fill="#fff8e7" font-size="48" font-weight="650">Plan the day.</text>
+    <rect x="390" y="25" width="476" height="150" rx="12" fill="#fff9ea"/>
+    <text x="415" y="58" fill="#32524c" font-size="17" font-weight="650">Today</text>
+    <rect x="416" y="78" width="16" height="16" rx="4" fill="none" stroke="#53766b" stroke-width="2"/>
+    <text x="446" y="93" fill="#203a38" font-size="19">Sketch the launch poster</text>
+    <rect x="414" y="112" width="424" height="42" rx="6" fill="#d8e9dc"/>
+    <rect x="414" y="112" width="5" height="42" rx="2" fill="#53846c"/>
+    <text x="430" y="139" fill="#244b41" font-size="17">6:00 AM</text>
+    <text x="530" y="139" fill="#203a38" font-size="18" font-weight="600">Poster design review</text>
+  </g>
+</svg>
