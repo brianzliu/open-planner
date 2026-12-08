@@ -12,6 +12,7 @@ const STOP = new Set(('a an and are as at be but by did do does for from had has
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const MAX_CHARS = 700
+const PERSONAL = /\b(i|i'm|i've|me|my|mine|we|our|notes?|journal|to-?dos?|tasks?|plan(?:ned)?|schedule|week|month|today|yesterday|lately|recently|summari[sz]e)\b/i
 
 function stem(word: string) {
   if (word.length > 5 && word.endsWith('ing')) return word.slice(0, -3)
@@ -115,6 +116,7 @@ export function searchNotes(query: string, passages: Passage[], today: string, l
     return { passage, score, inRange }
   })
   let chosen = scored.filter((item) => item.inRange || item.score > 0.35).sort((a, b) => b.score - a.score).slice(0, limit)
-  if (!chosen.length) chosen = scored.filter((item) => item.passage.day <= today).sort((a, b) => b.passage.day.localeCompare(a.passage.day)).slice(0, limit)
+  // With no keyword match, fall back to recent days only for questions about the user's own life or notes.
+  if (!chosen.length && PERSONAL.test(query)) chosen = scored.filter((item) => item.passage.day <= today).sort((a, b) => b.passage.day.localeCompare(a.passage.day)).slice(0, limit)
   return { passages: chosen.map((item) => item.passage).sort((a, b) => a.day.localeCompare(b.day)), range }
 }
