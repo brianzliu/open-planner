@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Sparkles, Wand2, X } from 'lucide-react'
 import type { ZodType } from 'zod'
 import { dateFromDay, dayKey, LOCAL_CALENDAR, type Task } from '../model'
@@ -6,21 +6,33 @@ import { carryOver, isPlannedOn, plannedDays, readPluginData, updateTask, usePla
 import { DEFAULT_HOURS } from './scheduling'
 import type { PlannerPlugin } from './types'
 
-const MODEL = 'claude-opus-5-5'
+const ANTHROPIC_MODEL = 'claude-opus-5-5'
+const OPENROUTER_MODEL = 'anthropic/claude-opus-5.5'
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const PRIVACY = 'Sends the to-dos and calendar times involved to Anthropic’s Claude API using your own API key.'
 
-/** Asks Claude for structured output that matches a Zod schema. The SDK loads only when first used. */
-export async function askClaude<T>(prompt: string, schema: (z: typeof import('zod').z) => ZodType<T>): Promise<T> {
+export type AiProvider = 'anthropic' | 'openrouter'
+type Schema<T> = (z: typeof import('zod').z) => ZodType<T>
+
+/**
+ * Asks the configured AI provider for an answer that matches a Zod schema.
+ * Settings are shared by every AI plugin and live under the `ai` plugin id.
+ */
+export async function askAI<T>(prompt: string, schema: Schema<T>): Promise<T> {
+  const provider = readPluginData<AiProvider>('ai', 'provider', 'anthropic')
+  return provider === 'openrouter' ? askOpenRouter(prompt, schema) : askAnthropic(prompt, schema)
+}
+
+/** Anthropic's API through the official SDK, which loads only when first used. */
+async function askAnthropic<T>(prompt: string, schema: Schema<T>): Promise<T> {
   const apiKey = readPluginData('ai', 'api-key', '')
-  if (!apiKey) throw new Error('Add your Anthropic API key in this plugin’s settings first.')
+  if (!apiKey) throw new Error('Add your Anthropic API key in the AI settings first.')
   const [{ default: Anthropic }, { betaZodOutputFormat }, { z }] = await Promise.all([
     import('@anthropic-ai/sdk'), import('@anthropic-ai/sdk/helpers/beta/zod'), import('zod'),
   ])
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true })
   try {
     const message = await client.beta.messages.parse({
-      model: MODEL,
+      model: ANTHROPIC_MODEL,
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
@@ -31,7 +43,7 @@ export async function askClaude<T>(prompt: string, schema: (z: typeof import('zo
     if (!message.parsed_output) throw new Error('Claude did not return a usable answer. Try again.')
     return message.parsed_output as T
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) throw new Error('Anthropic rejected the API key. Check it in settings.')
+    if (error instanceof Anthropic.AuthenticationError) throw new Error('Anthropic rejected the API key. Check it in the AI settings.')
     if (error instanceof Anthropic.RateLimitError) throw new Error('Rate limited by the Anthropic API. Try again in a minute.')
     if (error instanceof Anthropic.APIConnectionError) throw new Error('Could not reach the Anthropic API.')
     if (error instanceof Anthropic.APIError) throw new Error(`The Anthropic API returned an error: ${error.message}`)
@@ -39,14 +51,83 @@ export async function askClaude<T>(prompt: string, schema: (z: typeof import('zo
   }
 }
 
-function ApiKeySettings() {
-  const [key, setKey] = usePluginData('ai', 'api-key', '')
+/** Any model on OpenRouter, through its chat completions API with a JSON schema response format. */
+async function askOpenRouter<T>(prompt: string, schema: Schema<T>): Promise<T> {
+  const apiKey = readPluginData('ai', 'openrouter-api-key', '')
+  const model = readPluginData('ai', 'openrouter-model', OPENROUTER_MODEL) || OPENROUTER_MODEL
+  if (!apiKey) throw new Error('Add your OpenRouter API key in the AI settings first.')
+  const { z } = await import('zod')
+  const zodSchema = schema(z)
+  const { $schema: _, ...jsonSchema } = z.toJSONSchema(zodSchema) as Record<string, unknown>
+  let response: Response
+  try {
+    response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': 'Open Planner' },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: `${prompt}\n\nReply with only a JSON object that matches this schema:\n${JSON.stringify(jsonSchema)}` }],
+        response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: jsonSchema } },
+      }),
+    })
+  } catch {
+    throw new Error('Could not reach OpenRouter.')
+  }
+  const body = await response.json().catch(() => null) as { choices?: { message?: { content?: string } }[]; error?: { message?: string } } | null
+  if (response.status === 401) throw new Error('OpenRouter rejected the API key. Check it in the AI settings.')
+  if (response.status === 402) throw new Error('Your OpenRouter account is out of credits.')
+  if (response.status === 429) throw new Error('Rate limited by OpenRouter. Try again in a minute.')
+  if (!response.ok) throw new Error(`OpenRouter returned an error: ${body?.error?.message ?? response.status}`)
+  const content = body?.choices?.[0]?.message?.content ?? ''
+  const json = content.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')
+  try {
+    return zodSchema.parse(JSON.parse(json))
+  } catch {
+    throw new Error(`${model} did not return a usable answer. Try again, or pick a model that supports structured outputs.`)
+  }
+}
+
+/** Provider and key settings, shared by the AI plugins and the setup screens. */
+export function AiSettings() {
+  const [provider, setProvider] = usePluginData<AiProvider>('ai', 'provider', 'anthropic')
+  const [anthropicKey, setAnthropicKey] = usePluginData('ai', 'api-key', '')
+  const [openRouterKey, setOpenRouterKey] = usePluginData('ai', 'openrouter-api-key', '')
+  const [model, setModel] = usePluginData('ai', 'openrouter-model', OPENROUTER_MODEL)
+  const [models, setModels] = useState<string[]>([])
+  useEffect(() => {
+    if (provider !== 'openrouter' || models.length) return
+    fetch('https://openrouter.ai/api/v1/models')
+      .then((response) => response.json() as Promise<{ data: { id: string; supported_parameters?: string[] }[] }>)
+      .then(({ data }) => setModels(data.filter((item) => item.supported_parameters?.includes('structured_outputs')).map((item) => item.id).sort()))
+      .catch(() => undefined)
+  }, [provider, models.length])
   return <>
-    <label className="field">Anthropic API key
-      <input type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(event) => setKey(event.target.value.trim())} />
-    </label>
-    <p className="field-help">Create a key in the Claude Console. It is shared by the AI plugins, stays in this browser, and is never exported. Requests use {MODEL}, with fallback to another model if it is unavailable.</p>
+    <div className="segmented-control" role="radiogroup" aria-label="AI provider">
+      {([['anthropic', 'Anthropic'], ['openrouter', 'OpenRouter']] as const).map(([value, label]) => (
+        <button type="button" key={value} role="radio" aria-checked={provider === value} onClick={() => setProvider(value)}>{label}</button>
+      ))}
+    </div>
+    {provider === 'anthropic' ? <>
+      <label className="field">Anthropic API key
+        <input type="password" autoComplete="off" placeholder="sk-ant-…" value={anthropicKey} onChange={(event) => setAnthropicKey(event.target.value.trim())} />
+      </label>
+      <p className="field-help">Uses {ANTHROPIC_MODEL}, falling back to another Claude model if it is unavailable.</p>
+    </> : <>
+      <label className="field">OpenRouter API key
+        <input type="password" autoComplete="off" placeholder="sk-or-…" value={openRouterKey} onChange={(event) => setOpenRouterKey(event.target.value.trim())} />
+      </label>
+      <label className="field">Model
+        <input list="openrouter-models" spellCheck={false} value={model} onChange={(event) => setModel(event.target.value.trim())} />
+        <datalist id="openrouter-models">{models.map((id) => <option key={id} value={id} />)}</datalist>
+      </label>
+      <p className="field-help">Any OpenRouter model that supports structured outputs.</p>
+    </>}
+    <p className="field-help">Keys stay in this browser and are never exported.</p>
   </>
+}
+
+function aiPrivacy(what: string) {
+  return `Sends ${what} to the AI provider you choose, Anthropic or OpenRouter, using your own API key.`
 }
 
 /* ——— Plan my day ——— */
@@ -94,7 +175,7 @@ function PlanMyDay({ day }: { day: string }) {
       'Write the summary in one or two short sentences, addressed to me.',
     ].join('\n')
     try {
-      const result = await askClaude<Plan>(prompt, (z) => z.object({
+      const result = await askAI<Plan>(prompt, (z) => z.object({
         summary: z.string(),
         blocks: z.array(z.object({ taskId: z.string().nullable(), title: z.string(), start: z.string(), end: z.string() })),
       }))
@@ -153,13 +234,13 @@ function PlanMyDay({ day }: { day: string }) {
 
 export const aiPlan: PlannerPlugin = {
   id: 'ai-plan',
-  name: 'Plan my day with Claude',
+  name: 'Plan my day with AI',
   emoji: '✨',
   category: 'AI',
-  description: 'Claude proposes a time-blocked plan for the day around your meetings. Review it, then add it to your calendar in one click.',
-  privacy: PRIVACY,
+  description: 'AI proposes a time-blocked plan for the day around your meetings. Review it, then add it to your calendar in one click.',
+  privacy: aiPrivacy('the to-dos and calendar times involved'),
   DayPanel: PlanMyDay,
-  Settings: ApiKeySettings,
+  Settings: AiSettings,
 }
 
 /* ——— Task breakdown ——— */
@@ -172,7 +253,7 @@ function Breakdown({ task }: { task: Task }) {
     setBusy(true)
     setError('')
     try {
-      const result = await askClaude<{ steps: string[] }>([
+      const result = await askAI<{ steps: string[] }>([
         `Break this to-do into 3 to 7 concrete next actions, each short enough to finish in one sitting: "${task.title}".`,
         task.notes ? `My notes on it:\n${task.notes}` : '',
         task.subtasks?.length ? `Steps I already have (do not repeat them): ${task.subtasks.map((subtask) => subtask.title).join('; ')}` : '',
@@ -187,7 +268,7 @@ function Breakdown({ task }: { task: Task }) {
   }
   return (
     <div className="ai-bar">
-      <button type="button" className="button button-outline" disabled={busy} onClick={run}><Wand2 size={14} /> {busy ? 'Breaking it down…' : 'Break down with Claude'}</button>
+      <button type="button" className="button button-outline" disabled={busy} onClick={run}><Wand2 size={14} /> {busy ? 'Breaking it down…' : 'Break down'}</button>
       {error && <span className="ai-error" role="alert">{error}</span>}
     </div>
   )
@@ -195,12 +276,12 @@ function Breakdown({ task }: { task: Task }) {
 
 export const aiBreakdown: PlannerPlugin = {
   id: 'ai-breakdown',
-  name: 'Task breakdown with Claude',
+  name: 'AI task breakdown',
   emoji: '🪄',
   category: 'AI',
-  description: 'Turn a vague to-do into concrete subtasks. Claude reads the title and notes and adds steps you can check off.',
-  privacy: 'Sends the to-do’s title, notes, and steps to Anthropic’s Claude API using your own API key.',
+  description: 'Turn a vague to-do into concrete subtasks. AI reads the title and notes and adds steps you can check off.',
+  privacy: aiPrivacy('the to-do’s title, notes, and steps'),
   requires: ['subtasks'],
   TaskFields: Breakdown,
-  Settings: ApiKeySettings,
+  Settings: AiSettings,
 }

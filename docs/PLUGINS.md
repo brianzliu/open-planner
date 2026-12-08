@@ -112,7 +112,7 @@ Write interface text in sentence case, address the user as "you", and call tasks
 
 - Fetch from the browser only. Handle failure with a visible, specific message, and never block the planner on a request.
 - Load large libraries with `await import(...)` inside the function that needs them so they stay out of the main bundle. See `src/plugins/ai.tsx`.
-- For Claude, reuse `askClaude` from `src/plugins/ai.tsx` and the shared `ai` / `api-key` setting rather than asking for a second key.
+- For AI, call `askAI(prompt, schema)` from `src/plugins/ai.tsx` and use `AiSettings` as the plugin's settings. It handles the provider choice (Anthropic or OpenRouter), keys, and structured output, so plugins never ask for their own key.
 - Fill in `privacy` on the plugin.
 
 ## Checklist
