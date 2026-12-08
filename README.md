@@ -1,6 +1,13 @@
 # Open Planner
 
+![Animated diagram of the Open Planner repository branching into the app, plugins, and docs](docs/repository.svg)
+
+[Setup guide](docs/SETUP.md) · [Changelog](CHANGELOG.md) · [Plugin guide](docs/PLUGINS.md) · [Commit activity](https://github.com/brianzliu/open-planner/commits/main/)
+
 A local-first planner for daily to-dos, notes, and time blocking. Fork the MIT-licensed project to make it your own.
+
+<details>
+<summary><strong>Explore the app and run it locally</strong></summary>
 
 ## Run locally
 
@@ -21,6 +28,8 @@ Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the st
 - **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, rich text or Markdown notes, LaTeX math, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning, task breakdown, and a chat that answers questions about your daily notes, through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
 
 To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. API keys and tokens stay in the browser and are left out of exports.
+
+</details>
 
 ## Connect Google Calendar
 
