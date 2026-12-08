@@ -1,15 +1,13 @@
-import { CalendarClock, CalendarRange, Sun, X } from 'lucide-react'
-import { dateFromDay, dayKey, daysBetween, dueLabel, plannedDays, shiftDay, type Task } from '../model'
-import { setPlannedDays, updateTask } from '../planner'
+import { CalendarRange, Sun, X } from 'lucide-react'
+import { dateFromDay, dayKey, daysBetween, shiftDay, type Task } from '../model'
+import { plannedDays, setPlannedDays } from '../planner'
 import { Property } from '../ui'
+import type { PlannerPlugin } from './types'
 
 const chipDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
-/**
- * When to work on a to-do and when it is due. A to-do can be planned for several days,
- * so work that is due later shows up on each day leading up to it.
- */
-export function PlannedDaysFields({ task }: { task: Task }) {
+/** Replaces the core "Planned for" field with a set of days, and offers to spread work until the due date. */
+function PlannedDaysField({ task }: { task: Task }) {
   const today = dayKey(new Date())
   const days = plannedDays(task)
   const single = days.length <= 1
@@ -39,10 +37,6 @@ export function PlannedDaysFields({ task }: { task: Task }) {
         {days.length > 0 && !single && <span className="muted planned-count">{days.length} days</span>}
       </div>
     </Property>
-    <Property icon={<CalendarClock size={15} />} label="Due">
-      <input type="date" className="property-input" value={task.due ?? ''} onChange={(event) => updateTask(task.id, { due: event.target.value || undefined })} />
-      {task.due && <span className="muted">{dueLabel(task.due, today)}</span>}
-    </Property>
     {spreadOptions.length > 0 && (
       <Property icon={<CalendarRange size={15} />} label="Spread out">
         <div className="button-row">
@@ -54,8 +48,21 @@ export function PlannedDaysFields({ task }: { task: Task }) {
 }
 
 /** "Day 2 of 4" for a to-do spread over several days, as seen from one of them. */
-export function workDayLabel(task: Task, day: string) {
+function workDayLabel(task: Task, day: string) {
   const days = plannedDays(task)
   const index = days.indexOf(day)
   return days.length > 1 && index >= 0 ? `Day ${index + 1} of ${days.length}` : null
+}
+
+export const multiDay: PlannerPlugin = {
+  id: 'multi-day',
+  name: 'Multi-day to-dos',
+  emoji: '📆',
+  category: 'Planning',
+  description: 'Plan a to-do for several days before it is due, so bigger work shows up on each day you will spend on it.',
+  PlannedFor: PlannedDaysField,
+  TaskBadges: ({ task, day }) => {
+    const label = day ? workDayLabel(task, day) : null
+    return label ? <span className="badge" title="Planned over several days"><CalendarRange size={11} /> {label}</span> : null
+  },
 }

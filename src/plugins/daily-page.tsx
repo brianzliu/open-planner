@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, ListTodo } from 'lucide-react'
-import { dateFromDay, isPlannedOn, shiftDay } from '../model'
-import { setNotes, sortTasks, useEntries, usePlanner, useTasks } from '../planner'
+import { dateFromDay, shiftDay } from '../model'
+import { isPlannedOn, setNotes, sortTasks, useEntries, usePlanner, useTasks } from '../planner'
 import { NoteEditor } from '../notes/NoteEditor'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'

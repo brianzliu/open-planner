@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  calendarRange, dateFromDay, dayKey, eventFromDraft, isPlannedOn, LOCAL_CALENDAR, nextOccurrence, plannedDays, plannedFields,
+  calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, plannedFields,
   type Entries, type EventDraft, type LegacyDayEntry, type PlannerEvent, type Task, type TaskList,
 } from './model'
 import { readStored, useStored, writeStored } from './storage'
@@ -58,6 +58,15 @@ export function addTask(input: Partial<Task> & { title: string }): Task {
 
 export function updateTask(id: string, patch: Partial<Task> | ((task: Task) => Partial<Task>)) {
   writeStored<Task[]>(KEYS.tasks, (tasks) => tasks.map((task) => task.id === id ? { ...task, ...(typeof patch === 'function' ? patch(task) : patch) } : task), EMPTY_TASKS)
+}
+
+/** Every day a task is planned for. Extra work days count only while the multi-day plugin is on. */
+export function plannedDays(task: Pick<Task, 'date' | 'workDays'>) {
+  return daysOf(task, isPluginOn('multi-day'))
+}
+
+export function isPlannedOn(task: Pick<Task, 'date' | 'workDays'>, day: string) {
+  return task.date === day || (!!task.workDays?.includes(day) && isPluginOn('multi-day'))
 }
 
 /** Plan a task for exactly these days. An empty list sends it back to the inbox. */

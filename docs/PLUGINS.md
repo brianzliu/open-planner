@@ -30,6 +30,7 @@ Every feature beyond the calendar and history is a plugin, including both to-do 
 | `parseTitle(text, today)` | Turns typed to-do text into fields. The first enabled plugin with a parser wins. |
 | `noteCommands` | Entries for the `/` menu when the Markdown plugin is on. |
 | `decorations(events)` | Hatched time ranges drawn on the calendar, such as buffers. |
+| `PlannedFor` | Replaces the core "Planned for" field in the to-do panel. The first enabled plugin with one wins. |
 | Slot components | See below. |
 
 ## Slots
@@ -43,7 +44,7 @@ A slot is a place in the interface that renders the matching component from ever
 | `DayPanel` | `day` | Between the day properties and the to-do list |
 | `DayFooter` | `day` | Below the day's notes |
 | `ListToolbar` | `day?`, `listId?` | Buttons beside a to-do list heading |
-| `TaskBadges` | `task` | Small badges after a to-do's title |
+| `TaskBadges` | `task`, `day?` | Small badges after a to-do's title |
 | `TaskActions` | `task` | Hover actions on a to-do row |
 | `TaskFields` | `task` | Fields in the to-do detail panel |
 | `CalendarPanel` | none | Calendar side column |
@@ -88,7 +89,7 @@ All data stays in the browser's `localStorage`. The planner must stay fully usab
 | Other plugins | `usePluginOn(id)`, `isPluginOn(id)` |
 | Navigation | `usePlanner()`: `today`, `day`, `openDay(day)`, `navigate(page, param)`, `selectTask(id)`, `schedule(task)` |
 
-A to-do can be planned for several days before it is due: `date` is the first day and `workDays` holds the rest. To ask whether a to-do belongs on a day, use `isPlannedOn(task, day)` and `plannedDays(task)` from `model.ts`, never `task.date === day`. Change the days with `setPlannedDays(id, days)`, and bring unfinished work forward with `carryOver(task, day)`. `due` is the deadline and is separate from the planned days.
+A to-do has a planned day (`date`) and a due date (`due`). With the Multi-day plugin on, `workDays` holds further planned days. To ask whether a to-do belongs on a day, use `isPlannedOn(task, day)` and `plannedDays(task)` from `planner.tsx`, never `task.date === day`. Change the days with `setPlannedDays(id, days)`, and bring unfinished work forward with `carryOver(task, day)`. `due` is the deadline and is separate from the planned days.
 
 To-dos and calendar events are separate. Link them with `event.taskId`; never assume a to-do has an event or the reverse. Days are `YYYY-MM-DD` strings from `dayKey(date)` in local time. Use `shiftDay`, `addDays`, and `dateFromDay` from [`src/model.ts`](../src/model.ts) rather than date math on strings.
 

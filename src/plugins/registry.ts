@@ -8,6 +8,7 @@ import { focusTimer } from './focus'
 import { issues } from './issues'
 import { backlinks, markdown } from './notes'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
+import { multiDay } from './multi-day'
 import { naturalLanguage, rollover, templates } from './planning'
 import { dailyReview, weeklyReview } from './reviews'
 import { autoSchedule, buffers, timeBlocking } from './scheduling'
@@ -21,6 +22,7 @@ export const PLUGINS: PlannerPlugin[] = [
   dailyPage,
   taskLists,
   estimates,
+  multiDay,
   autoSchedule,
   timeBlocking,
   buffers,

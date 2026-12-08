@@ -4,7 +4,7 @@ import { deleteTask, toggleTask, updateTask, useEnabledPlugins, useLists, usePla
 import { NoteEditor } from '../notes/NoteEditor'
 import { Slot } from '../plugins/Slot'
 import { Property } from '../ui'
-import { PlannedDaysFields } from './PlannedDays'
+import { PlanFields } from './PlanFields'
 import { Checkbox } from './TaskRow'
 
 const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -43,7 +43,7 @@ export function TaskDetail() {
             onBlur={(event) => { if (!event.target.value.trim()) updateTask(task.id, { title: 'Untitled' }) }} />
         </div>
         <dl className="page-properties">
-          <PlannedDaysFields task={task} />
+          <PlanFields task={task} />
           {listsOn && (
             <Property icon={<FolderOpen size={15} />} label="List">
               <select className="property-input" value={task.listId ?? ''} onChange={(event) => updateTask(task.id, { listId: event.target.value || undefined })}>

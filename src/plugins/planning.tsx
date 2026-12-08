@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { CornerDownRight, LayoutTemplate, Trash2 } from 'lucide-react'
-import { dateFromDay, dayKey, formatMinutes, isPlannedOn, type Priority, type Recurrence, RECURRENCE_LABELS, shiftDay, type Subtask } from '../model'
-import { addTask, carryOver, getTasks, isBehind, isPluginOn, updateTask, usePluginData, useTasks } from '../planner'
+import { dateFromDay, dayKey, formatMinutes, type Priority, type Recurrence, RECURRENCE_LABELS, shiftDay, type Subtask } from '../model'
+import { addTask, carryOver, getTasks, isBehind, isPlannedOn, isPluginOn, updateTask, usePluginData, useTasks } from '../planner'
 import { Menu, MenuItem } from '../ui'
 import type { ParsedTitle, PlannerPlugin } from './types'
 

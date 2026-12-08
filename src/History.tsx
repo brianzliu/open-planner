@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Circle, NotebookText, PanelTopOpen } from 'lucide-react'
-import { addDays, dateFromDay, dayKey, plannedDays, type Task } from './model'
-import { useEntries, useTasks } from './planner'
+import { addDays, dateFromDay, dayKey, type Task } from './model'
+import { plannedDays, useEntries, useTasks } from './planner'
 import { Slot } from './plugins/Slot'
 import './history.css'
 

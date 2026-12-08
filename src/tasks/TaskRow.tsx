@@ -1,8 +1,7 @@
 import { CalendarClock, CalendarPlus, CalendarRange, Check, FileText, GripVertical, Trash2 } from 'lucide-react'
-import { dateFromDay, dayKey, dueLabel, plannedDays, TASK_DRAG_TYPE, type Task, type TaskDrag } from '../model'
-import { deleteTask, toggleTask, usePlanner } from '../planner'
+import { dateFromDay, dayKey, dueLabel, TASK_DRAG_TYPE, type Task, type TaskDrag } from '../model'
+import { deleteTask, plannedDays, toggleTask, usePlanner } from '../planner'
 import { Slot } from '../plugins/Slot'
-import { workDayLabel } from './PlannedDays'
 
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
@@ -25,8 +24,6 @@ export function TaskRow({ task, showDate, day }: { task: Task; showDate?: boolea
   const planner = usePlanner()
   const selected = planner.selectedTaskId === task.id
   const today = dayKey(new Date())
-  const span = day ? workDayLabel(task, day) : null
-  const spanDays = plannedDays(task).length
   const dueTone = task.completed || !task.due ? '' : task.due < today ? 'badge-red' : task.due === today ? 'badge-orange' : ''
   return (
     <li className={task.completed ? 'task-row is-done' : 'task-row'} data-selected={selected} draggable
@@ -36,11 +33,10 @@ export function TaskRow({ task, showDate, day }: { task: Task; showDate?: boolea
       <button type="button" className="task-main" onClick={() => planner.selectTask(selected ? null : task.id)} aria-label={`Open ${task.title}`}>
         <span className="task-title">{task.title}</span>
         <span className="task-badges">
-          {showDate && task.date && <span className="badge">{shortDay.format(dateFromDay(task.date))}{spanDays > 1 ? ` +${spanDays - 1}` : ''}</span>}
-          {span && <span className="badge" title="Planned over several days"><CalendarRange size={11} /> {span}</span>}
+          {showDate && task.date && <span className="badge">{shortDay.format(dateFromDay(task.date))}</span>}
           {task.due && <span className={`badge ${dueTone}`}><CalendarClock size={11} /> {dueLabel(task.due, today)}</span>}
           {task.notes?.trim() && <span className="badge" title="Has notes"><FileText size={12} /></span>}
-          <Slot name="TaskBadges" task={task} />
+          <Slot name="TaskBadges" task={task} day={day} />
         </span>
       </button>
       <span className="task-actions">

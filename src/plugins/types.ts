@@ -47,7 +47,8 @@ export type SlotProps = {
   DayPanel: { day: string }
   DayFooter: { day: string }
   ListToolbar: { day?: string; listId?: string }
-  TaskBadges: { task: Task }
+  /** `day` is the day being viewed, when the list belongs to one. */
+  TaskBadges: { task: Task; day?: string }
   TaskActions: { task: Task }
   TaskFields: { task: Task }
   CalendarPanel: object
@@ -77,4 +78,6 @@ export type PlannerPlugin = {
   parseTitle?: (text: string, today: string) => ParsedTitle | null
   noteCommands?: NoteCommand[]
   decorations?: (events: PlannerEvent[]) => Decoration[]
+  /** Replaces the core "Planned for" field in the to-do panel. The first enabled plugin that sets it wins. */
+  PlannedFor?: FC<{ task: Task }>
 } & { [K in SlotName]?: FC<SlotProps[K]> }

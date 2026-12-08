@@ -120,13 +120,10 @@ export function nextOccurrence(day: string, recurrence: Recurrence): string {
   }
 }
 
-/** Every day a task is planned for, earliest first. */
-export function plannedDays(task: Pick<Task, 'date' | 'workDays'>): string[] {
-  return [...new Set([task.date, ...(task.workDays ?? [])].filter((day): day is string => !!day))].sort()
-}
-
-export function isPlannedOn(task: Pick<Task, 'date' | 'workDays'>, day: string): boolean {
-  return task.date === day || !!task.workDays?.includes(day)
+/** Every day a task is planned for, earliest first. `workDays` count only when multi-day planning is on. */
+export function daysOf(task: Pick<Task, 'date' | 'workDays'>, multiDay: boolean): string[] {
+  const days = [task.date, ...(multiDay ? task.workDays ?? [] : [])].filter((day): day is string => !!day)
+  return [...new Set(days)].sort()
 }
 
 /** The task fields for a set of planned days: the earliest is `date`, the rest are `workDays`. */
