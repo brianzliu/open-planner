@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, ListTodo } from 'lucide-react'
 import { dateFromDay, shiftDay } from '../model'
 import { isPlannedOn, setNotes, sortTasks, useEntries, usePlanner, useTasks } from '../planner'
 import { NoteEditor } from '../notes/NoteEditor'
+import { DueReminders } from '../tasks/DueReminders'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
 import { PageHeader } from '../ui'
@@ -50,6 +51,7 @@ function DailyPage() {
         <section className="work-panel" aria-label="To-dos">
           <TaskComposer defaults={{ date: day }} suggestDate={day} placeholder="Add a to-do" />
           <ul className="task-list">{tasks.map((task) => <TaskRow key={task.id} task={task} day={day} />)}</ul>
+          <DueReminders day={day} />
         </section>
         <section className="work-panel notes-panel" aria-labelledby="notes-heading">
           <h2 id="notes-heading" className="section-label">Notes</h2>

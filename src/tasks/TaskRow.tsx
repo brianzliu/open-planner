@@ -20,7 +20,7 @@ export function Checkbox({ checked, label, onToggle }: { checked: boolean; label
 }
 
 /** A to-do in a list. `day` is the day being viewed, for to-dos spread over several days. */
-export function TaskRow({ task, showDate, day }: { task: Task; showDate?: boolean; day?: string }) {
+export function TaskRow({ task, showDate, day, action }: { task: Task; showDate?: boolean; day?: string; action?: React.ReactNode }) {
   const planner = usePlanner()
   const selected = planner.selectedTaskId === task.id
   const today = dayKey(new Date())
@@ -38,6 +38,7 @@ export function TaskRow({ task, showDate, day }: { task: Task; showDate?: boolea
           <Slot name="TaskBadges" task={task} day={day} />
         </span>
       </button>
+      {action}
       <span className="task-actions"><Slot name="TaskActions" task={task} /></span>
     </li>
   )

@@ -1,6 +1,6 @@
 import { CalendarClock, Sun } from 'lucide-react'
 import { dayKey, dueLabel, shiftDay, type Task } from '../model'
-import { updateTask, useEnabledPlugins } from '../planner'
+import { isPlannedOn, planOn, updateTask, useEnabledPlugins } from '../planner'
 import { Property } from '../ui'
 
 /** The day a to-do is planned for and the day it is due. A plugin can replace the planned-day field. */
@@ -19,6 +19,7 @@ export function PlanFields({ task }: { task: Task }) {
     <Property icon={<CalendarClock size={15} />} label="Due">
       <input type="date" className="property-input" value={task.due ?? ''} onChange={(event) => updateTask(task.id, { due: event.target.value || undefined })} />
       {task.due && <span className="muted">{dueLabel(task.due, today)}</span>}
+      {task.due && task.due > today && !task.completed && !isPlannedOn(task, today) && <button type="button" className="button" onClick={() => planOn(task, today)}>Work on it today</button>}
     </Property>
   </>
 }

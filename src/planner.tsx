@@ -84,6 +84,13 @@ export function carryOver(task: Task, day: string) {
   else updateTask(task.id, { date: day })
 }
 
+/** Add `day` to a to-do's plan: a single-day to-do moves there; a multi-day one gains the day. */
+export function planOn(task: Task, day: string) {
+  if (isPlannedOn(task, day)) return
+  if (task.date && isPluginOn('multi-day') && task.date < day) setPlannedDays(task.id, [...plannedDays(task), day])
+  else updateTask(task.id, { date: day })
+}
+
 /** Whether an unfinished task has nothing planned from `today` on. */
 export function isBehind(task: Task, today: string) {
   return !task.completed && !!task.date && plannedDays(task).every((day) => day < today)

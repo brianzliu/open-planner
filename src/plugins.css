@@ -412,3 +412,9 @@
 .setup-actions { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
 .setup-actions .button-primary { margin-left: auto; min-width: 72px; }
 .setup-skip { color: var(--muted); }
+
+/* ——— Due reminders ——— */
+.due-reminders { margin-top: 18px; }
+.due-reminders .task-group + .task-group { margin-top: 4px; }
+.due-bell { color: var(--warning-ink); }
+.due-plan { align-self: center; flex: none; min-height: 24px; font-size: 13px; }

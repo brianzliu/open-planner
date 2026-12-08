@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, CalendarRange, CheckCheck, ChevronDown, ChevronRight, Clock3, Inbox, Layers, ListChecks, MoreHorizontal, Plus, Sun } from 'lucide-react'
 import { dateFromDay, dayKey, LIST_COLORS, shiftDay, type Task } from '../model'
 import { addList, deleteList, getLists, isPlannedOn, plannedDays, sortTasks, updateList, useLists, usePlanner, useTasks } from '../planner'
+import { DueReminders } from '../tasks/DueReminders'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
 import { EmojiGrid, Menu, MenuItem, PageHeader } from '../ui'
@@ -146,6 +147,7 @@ function TasksPage({ param }: { param?: string }) {
         <section className="work-panel" aria-label={title}>
           {view !== 'completed' && <TaskComposer defaults={defaults} placeholder="Add a to-do" />}
           {groups.map((group, index) => <Group key={group.label ?? index} label={group.label} day={group.day} tasks={group.tasks} showDate={view !== 'my-day' && view !== 'next7'} />)}
+          {day && <DueReminders day={day} />}
           <Group label="Completed" tasks={done} showDate collapsible={view !== 'completed'} />
         </section>
         {day && <Slot name="DayFooter" day={day} />}
