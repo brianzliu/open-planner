@@ -1,7 +1,7 @@
 import { CalendarPlus, CircleAlert, GripVertical, RefreshCw } from 'lucide-react'
 import { Calendar } from '../Calendar'
 import { dateFromDay, LOCAL_CALENDAR, TASK_DRAG_TYPE } from '../model'
-import { isPlannedOn, sortTasks, usePlanner, usePluginOn, useTasks } from '../planner'
+import { isPlannedOn, sortTasks, toggleTask, usePlanner, usePluginOn, useTasks } from '../planner'
 import { Slot } from '../plugins/Slot'
 import { setTaskDrag } from '../tasks/TaskRow'
 import { PageHeader } from '../ui'
@@ -52,7 +52,8 @@ export function CalendarPage() {
           view={planner.calendarView} onViewChange={planner.setCalendarView} onSave={planner.saveEvent} onDelete={planner.deleteEvent}
           pendingTask={planner.pendingTask} onTaskHandled={planner.clearPendingTask} calendars={[localCalendar, ...google.calendars]}
           selectedCalendarId={googlePrimary?.id ?? LOCAL_CALENDAR} dragType={TASK_DRAG_TYPE}
-          decorations={decorations} allowBlocks={allowBlocks} completedTaskIds={completedTaskIds} />
+          decorations={decorations} allowBlocks={allowBlocks} completedTaskIds={completedTaskIds} onToggleTask={toggleTask}
+          eventActions={(event) => <Slot name="EventActions" event={event} />} />
         <div className="calendar-side">
           <TaskTray />
           <Slot name="CalendarPanel" />

@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, DragEvent, FormEvent, MouseEvent, ReactNode } from 'react'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Target, Trash2, X } from 'lucide-react'
-import { addDays, dateFromDay, dayKey, type Decoration, type EventDraft, type PlannerEvent, type TaskDrag } from './model'
-import { atMinute, dateTimeInput, startOfWeek, timedInterval, timeOfDay } from './calendar-dates'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties, DragEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, Plus, Target, Undo2 } from 'lucide-react'
+import { addDays, dateFromDay, dayKey, shiftDay, type Decoration, type EventDraft, type PlannerEvent, type TaskDrag } from './model'
+import { atMinute, startOfWeek, timedInterval, timeOfDay } from './calendar-dates'
+import { EventPopover } from './EventPopover'
 import './calendar.css'
 
 type View = 'week' | 'month'
-type CalendarSource = { id: string; name: string; writable: boolean; primary?: boolean }
+export type CalendarSource = { id: string; name: string; writable: boolean; primary?: boolean; color?: string }
 type CalendarProps = {
   events: PlannerEvent[]
   date: Date
@@ -23,15 +24,25 @@ type CalendarProps = {
   decorations?: Decoration[]
   allowBlocks?: boolean
   completedTaskIds?: Set<string>
+  onToggleTask?: (taskId: string) => void
+  /** Extra controls in the event editor, such as filling a focus block. */
+  eventActions?: (event: PlannerEvent) => ReactNode
 }
 
-type EditorState = { draft: EventDraft; existing?: PlannerEvent }
+export type EditorState = { key: string; serial: number; draft: EventDraft; existing?: PlannerEvent }
 type PlacedEvent = { event: PlannerEvent; start: number; end: number; lane: number; lanes: number }
+type Hit = { day: string; zone: 'timed' | 'allday' | 'month'; minute: number }
+type Gesture =
+  | { kind: 'create'; zone: Hit['zone']; day: string; from: number; to: number; moved: boolean; pointer: number }
+  | { kind: 'move' | 'resize'; keys: string[]; origin: Hit; x: number; y: number; deltaDays: number; deltaMinutes: number; end?: number; moved: boolean; pointer: number; clicked: PlannerEvent; shift: boolean }
+type Toast = { message: string; undo?: () => Promise<void> }
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
+const DRAFT_KEY = '__draft'
 const WEEKDAYS = Array.from({ length: 7 }, (_, day) => day)
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const MINUTES_PER_DAY = 1440
 const HOUR_HEIGHT = 56
+const SNAP = 15
 const SHORT_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const MONTH_YEAR = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
 const SHORT_MONTH = new Intl.DateTimeFormat(undefined, { month: 'short' })
@@ -41,25 +52,26 @@ const HOUR_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', timeZone
 const HOUR_LABELS = HOURS.map((hour) => HOUR_TIME.format(new Date(Date.UTC(2026, 0, 1, hour))))
 
 function weekLabel(start: Date, end: Date): string {
-  if (start.getMonth() === end.getMonth()) {
-    return `${SHORT_MONTH.format(start)} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`
-  }
+  if (start.getMonth() === end.getMonth()) return `${SHORT_MONTH.format(start)} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`
   const startYear = start.getFullYear() === end.getFullYear() ? '' : `, ${start.getFullYear()}`
   return `${SHORT_MONTH.format(start)} ${start.getDate()}${startYear} – ${SHORT_MONTH.format(end)} ${end.getDate()}, ${end.getFullYear()}`
 }
 
-function allDayOn(event: PlannerEvent, day: Date) {
-  const key = dayKey(day)
+function allDayOn(event: PlannerEvent, key: string) {
   return event.allDay && event.start <= key && event.end > key
 }
 
-function eventDraft(day: Date, calendarId: string, title = '', minute = 9 * 60, allDay = false, taskId?: string, duration = 30): EventDraft {
-  if (allDay) {
-    return { title, allDay, calendarId, start: dayKey(day), end: dayKey(addDays(day, 1)), taskId }
-  }
-  const start = atMinute(day, minute)
-  const end = new Date(start.getTime() + duration * 60000)
-  return { title, allDay, calendarId, start: start.toISOString(), end: end.toISOString(), taskId }
+export function eventKey(event: Pick<PlannerEvent, 'id' | 'calendarId'>) {
+  return `${event.calendarId ?? 'local'}:${event.id}`
+}
+
+function timedDraft(day: string, calendarId: string, from: number, to: number, extra: Partial<EventDraft> = {}): EventDraft {
+  const base = dateFromDay(day)
+  return { title: '', allDay: false, calendarId, start: atMinute(base, from).toISOString(), end: atMinute(base, to).toISOString(), ...extra }
+}
+
+function allDayDraft(day: string, calendarId: string, extra: Partial<EventDraft> = {}): EventDraft {
+  return { title: '', allDay: true, calendarId, start: day, end: shiftDay(day, 1), ...extra }
 }
 
 function readDrag(data: string): TaskDrag | null {
@@ -83,7 +95,6 @@ function placeEvents(events: PlannerEvent[], day: Date): PlacedEvent[] {
   let group: PlacedEvent[] = []
   let laneEnds: number[] = []
   let groupEnd = -1
-
   for (const placement of placements) {
     if (placement.start >= groupEnd) {
       for (const item of group) item.lanes = laneEnds.length
@@ -101,63 +112,67 @@ function placeEvents(events: PlannerEvent[], day: Date): PlacedEvent[] {
   return placements
 }
 
-function pointerMinute(event: Pick<MouseEvent<HTMLElement>, 'currentTarget' | 'clientY'>) {
+function dropMinute(event: Pick<MouseEvent<HTMLElement>, 'currentTarget' | 'clientY'>) {
   const { top, height } = event.currentTarget.getBoundingClientRect()
-  const minute = Math.floor((event.clientY - top) / height * 48) * 30
-  return Math.max(0, Math.min(23 * 60 + 30, minute))
+  const minute = Math.floor((event.clientY - top) / height * 96) * SNAP
+  return Math.max(0, Math.min(MINUTES_PER_DAY - SNAP, minute))
 }
 
-function eventTime(event: PlannerEvent) {
-  if (event.allDay) return 'All day'
-  return `${SHORT_TIME.format(new Date(event.start))} – ${SHORT_TIME.format(new Date(event.end))}`
+function snap(minutes: number) {
+  return Math.round(minutes / SNAP) * SNAP
 }
 
-function eventKey(event: PlannerEvent) {
-  return `${event.calendarId ?? 'local'}:${event.id}`
+function daysApart(from: string, to: string) {
+  return Math.round((dateFromDay(to).getTime() - dateFromDay(from).getTime()) / 86400000)
 }
 
-function EventButton({ event, onClick, done, children }: {
-  event: PlannerEvent; onClick: (event: PlannerEvent) => void; done?: boolean; children: ReactNode
-}) {
-  return (
-    <button
-      className="planner-event"
-      type="button"
-      data-block={event.block}
-      data-task={!!event.taskId}
-      data-done={done}
-      style={event.color ? { '--event-color': event.color } as CSSProperties : undefined}
-      title={`${event.title} · ${eventTime(event)}${event.calendarName ? ` · ${event.calendarName}` : ''}`}
-      onClick={(click) => { click.stopPropagation(); onClick(event) }}
-    >
-      {children}
-    </button>
-  )
+/** Shift an event by whole days and minutes, keeping wall-clock times across daylight saving changes. */
+function shifted(event: PlannerEvent, days: number, minutes: number): Pick<PlannerEvent, 'start' | 'end'> {
+  if (event.allDay) return { start: shiftDay(event.start, days), end: shiftDay(event.end, days) }
+  const move = (value: string) => {
+    const date = new Date(value)
+    date.setDate(date.getDate() + days)
+    date.setMinutes(date.getMinutes() + minutes)
+    return date.toISOString()
+  }
+  return { start: move(event.start), end: move(event.end) }
 }
 
-function EventIcon({ event, done }: { event: PlannerEvent; done?: boolean }) {
-  if (event.block) return <Target size={11} aria-label="Focus block" />
-  if (event.taskId) return <span className="event-check" aria-label={done ? 'Done' : 'To-do'}>{done && <Check size={9} strokeWidth={3} />}</span>
-  return null
+export function draftOf(event: PlannerEvent): EventDraft {
+  const { id: _id, calendarName: _name, readOnly: _readOnly, recurringEventId: _recurring, ...draft } = event
+  return draft
+}
+
+function isTyping(target: EventTarget | null) {
+  const element = target as HTMLElement | null
+  return !!element?.closest?.('input, textarea, select, [contenteditable=true]')
 }
 
 export function Calendar({
   events, date, onDateChange, view, onViewChange, onSave, onDelete, pendingTask, onTaskHandled, calendars,
-  selectedCalendarId, dragType, decorations = [], allowBlocks, completedTaskIds,
+  selectedCalendarId, dragType, decorations = [], allowBlocks, completedTaskIds, onToggleTask, eventActions,
 }: CalendarProps) {
   const [editor, setEditor] = useState<EditorState | null>(null)
-  const [dropError, setDropError] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [gesture, setGesture] = useState<Gesture | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
   const [dropSlot, setDropSlot] = useState<string>()
   const [now, setNow] = useState(() => new Date())
   const handledTask = useRef<number | undefined>(undefined)
   const timelineRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLElement>(null)
+  const suppressClick = useRef(0)
+  const serial = useRef(0)
   const weekStart = startOfWeek(date)
-  const days = WEEKDAYS.map((offset) => addDays(weekStart, offset))
+  const days = WEEKDAYS.map((offset) => dayKey(addDays(weekStart, offset)))
   const today = dayKey(now)
   const monthStart = startOfWeek(new Date(date.getFullYear(), date.getMonth(), 1))
   const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0)
-  const monthDates: Date[] = []
-  for (let day = monthStart; day <= addDays(startOfWeek(monthEnd), 6); day = addDays(day, 1)) monthDates.push(day)
+  const monthDays: string[] = []
+  for (let day = monthStart; day <= addDays(startOfWeek(monthEnd), 6); day = addDays(day, 1)) monthDays.push(dayKey(day))
+  const byKey = new Map(events.map((event) => [eventKey(event), event]))
+  const writable = (event: PlannerEvent) => !event.readOnly
+  const done = (event: PlannerEvent) => !!event.taskId && !!completedTaskIds?.has(event.taskId)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000)
@@ -169,180 +184,343 @@ export function Calendar({
   }, [view])
 
   useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  useEffect(() => {
     if (!pendingTask || pendingTask.key === handledTask.current) return
     handledTask.current = pendingTask.key
-    setEditor({ draft: eventDraft(dateFromDay(dayKey(date)), selectedCalendarId, pendingTask.title, undefined, false, pendingTask.taskId ?? pendingTask.id, pendingTask.duration) })
+    const day = dayKey(date)
+    const from = day === dayKey(new Date()) ? Math.min(MINUTES_PER_DAY - 60, Math.ceil(timeOfDay(new Date()) / 30) * 30) : 9 * 60
+    setEditor({ serial: ++serial.current, key: DRAFT_KEY, draft: timedDraft(day, selectedCalendarId, from, from + (pendingTask.duration ?? 30), { title: pendingTask.title, taskId: pendingTask.taskId ?? pendingTask.id }) })
     onTaskHandled?.()
   }, [date, pendingTask, selectedCalendarId, onTaskHandled])
 
+  const remove = useCallback(async (targets: PlannerEvent[]) => {
+    const removable = targets.filter(writable)
+    if (!removable.length) return
+    setEditor(null)
+    setSelected(new Set())
+    try {
+      await Promise.all(removable.map((event) => onDelete(event)))
+      setToast({
+        message: removable.length === 1 ? `Deleted “${removable[0].title || 'Untitled'}”` : `Deleted ${removable.length} events`,
+        undo: async () => { await Promise.all(removable.map((event) => onSave(draftOf(event)))) },
+      })
+    } catch (failure) {
+      setToast({ message: failure instanceof Error ? failure.message : 'Could not delete.' })
+    }
+  }, [onDelete, onSave])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (isTyping(event.target) || event.defaultPrevented) return
+      if ((event.key === 'Backspace' || event.key === 'Delete') && selected.size) {
+        event.preventDefault()
+        void remove([...selected].map((key) => byKey.get(key)).filter((item): item is PlannerEvent => !!item))
+      } else if (event.key === 'Escape' && selected.size && !editor) {
+        setSelected(new Set())
+      } else if (event.key.toLowerCase() === 'z' && (event.metaKey || event.ctrlKey) && toast?.undo) {
+        event.preventDefault()
+        void toast.undo().then(() => setToast(null))
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+
   function navigate(amount: number) {
-    onDateChange(view === 'week'
-      ? addDays(date, amount * 7)
-      : new Date(date.getFullYear(), date.getMonth() + amount, 1))
+    onDateChange(view === 'week' ? addDays(date, amount * 7) : new Date(date.getFullYear(), date.getMonth() + amount, 1))
   }
 
-  function addEvent(day: Date, minute?: number, allDay?: boolean) {
-    setEditor({ draft: eventDraft(day, selectedCalendarId, '', minute, allDay) })
+  function newEvent(block = false) {
+    const visible = view === 'week' ? days : monthDays
+    const day = visible.includes(today) ? today : view === 'week' ? days[0] : dayKey(new Date(date.getFullYear(), date.getMonth(), 1))
+    const from = day === today ? Math.min(MINUTES_PER_DAY - 60, Math.ceil(timeOfDay(new Date()) / 60) * 60) : 9 * 60
+    const length = block ? 120 : 60
+    setSelected(new Set())
+    setEditor({ serial: ++serial.current, key: DRAFT_KEY, draft: timedDraft(day, block ? 'local' : selectedCalendarId, from, Math.min(MINUTES_PER_DAY, from + length), block ? { title: 'Focus block', block: true } : {}) })
   }
 
-  function editEvent(event: PlannerEvent) {
-    setEditor({ draft: event, existing: event })
+  function openEvent(event: PlannerEvent) {
+    const key = eventKey(event)
+    setSelected(new Set([key]))
+    setEditor({ serial: ++serial.current, key, draft: draftOf(event), existing: event })
   }
 
-  function onDragOver(event: DragEvent<HTMLElement>, day: Date, timed = false) {
+  function toggleSelected(event: PlannerEvent) {
+    const key = eventKey(event)
+    const next = new Set(selected)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    setSelected(next)
+    setEditor(null)
+  }
+
+  /* ——— Pointer gestures: drag to create, move, resize ——— */
+
+  /** The day and minute under the pointer. Off the visible timeline, the nearest column and an extrapolated time. */
+  function hitTest(x: number, y: number, prefer?: Hit['zone']): Hit | null {
+    const zones = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-zone]') ?? [])]
+    const toHit = (zone: HTMLElement): Hit => {
+      const box = zone.getBoundingClientRect()
+      return { day: zone.dataset.day!, zone: zone.dataset.zone as Hit['zone'], minute: (y - box.top) / box.height * MINUTES_PER_DAY }
+    }
+    for (const element of document.elementsFromPoint(x, y)) {
+      const zone = (element as HTMLElement).closest?.<HTMLElement>('[data-zone]')
+      if (zone && rootRef.current?.contains(zone)) return toHit(zone)
+    }
+    if (!prefer) return null
+    const candidates = zones.filter((zone) => zone.dataset.zone === prefer)
+    const column = candidates.find((zone) => { const box = zone.getBoundingClientRect(); return x >= box.left && x < box.right })
+      ?? candidates.reduce<HTMLElement | undefined>((best, zone) => {
+        const distance = (element: HTMLElement) => { const box = element.getBoundingClientRect(); return Math.min(Math.abs(x - box.left), Math.abs(x - box.right)) }
+        return !best || distance(zone) < distance(best) ? zone : best
+      }, undefined)
+    return column ? toHit(column) : null
+  }
+
+  /** Scroll the timeline while dragging near its top or bottom edge. */
+  function autoScroll(y: number) {
+    const scroller = timelineRef.current
+    if (!scroller) return
+    const box = scroller.getBoundingClientRect()
+    if (y > box.bottom - 32) scroller.scrollTop += 14
+    else if (y < box.top + 32 && y > box.top - 80) scroller.scrollTop -= 14
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (event.button !== 0 || event.pointerType === 'touch') return
+    const target = event.target as HTMLElement
+    if (target.closest('button:not([data-event-key]), .event-toggle, input, a')) return
+    const hit = hitTest(event.clientX, event.clientY)
+    if (!hit) return
+    const eventElement = target.closest<HTMLElement>('[data-event-key]')
+    const pointer = event.pointerId
+    if (eventElement) {
+      const clicked = byKey.get(eventElement.dataset.eventKey!)
+      if (!clicked) return
+      const resize = !!target.closest('.event-resize')
+      const key = eventKey(clicked)
+      const group = selected.has(key) && selected.size > 1 && !resize ? [...selected] : [key]
+      const keys = group.filter((current) => { const item = byKey.get(current); return item && writable(item) })
+      rootRef.current?.setPointerCapture(pointer)
+      setGesture({ kind: resize ? 'resize' : 'move', keys, origin: hit, x: event.clientX, y: event.clientY, deltaDays: 0, deltaMinutes: 0, moved: false, pointer, clicked, shift: event.shiftKey })
+      return
+    }
+    if (event.shiftKey) return
+    event.preventDefault()
+    rootRef.current?.setPointerCapture(pointer)
+    const from = hit.zone === 'timed' ? Math.floor(hit.minute / SNAP) * SNAP : 0
+    setEditor(null)
+    setSelected(new Set())
+    setGesture({ kind: 'create', zone: hit.zone, day: hit.day, from, to: from, moved: false, pointer })
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (!gesture || event.pointerId !== gesture.pointer) return
+    const zone = gesture.kind === 'create' ? gesture.zone : gesture.origin.zone
+    if (zone === 'timed') autoScroll(event.clientY)
+    const hit = hitTest(event.clientX, event.clientY, zone)
+    if (gesture.kind === 'create') {
+      if (!hit || hit.zone !== 'timed' || gesture.zone !== 'timed') return
+      const to = Math.max(0, Math.min(MINUTES_PER_DAY, snap(hit.minute)))
+      if (to !== gesture.to) setGesture({ ...gesture, to, moved: gesture.moved || Math.abs(to - gesture.from) >= SNAP })
+      return
+    }
+    const moved = gesture.moved || Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 4
+    if (!moved || !hit || !gesture.keys.length) return
+    if (gesture.kind === 'resize') {
+      const start = new Date(gesture.clicked.start)
+      const end = atMinute(dateFromDay(hit.day), snap(hit.minute))
+      const minutes = Math.max(SNAP, Math.round((end.getTime() - start.getTime()) / 60000))
+      setGesture({ ...gesture, moved, end: minutes })
+      return
+    }
+    const sameKind = (hit.zone === 'timed') === (gesture.origin.zone === 'timed')
+    const deltaDays = daysApart(gesture.origin.day, hit.day)
+    const deltaMinutes = hit.zone === 'timed' && sameKind ? snap(hit.minute - gesture.origin.minute) : 0
+    if (deltaDays !== gesture.deltaDays || deltaMinutes !== gesture.deltaMinutes || moved !== gesture.moved) setGesture({ ...gesture, moved, deltaDays, deltaMinutes })
+  }
+
+  async function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    if (!gesture || event.pointerId !== gesture.pointer) return
+    rootRef.current?.releasePointerCapture(gesture.pointer)
+    const current = gesture
+    setGesture(null)
+    if (current.kind === 'create') {
+      if (current.zone !== 'timed') {
+        setEditor({ serial: ++serial.current, key: DRAFT_KEY, draft: allDayDraft(current.day, selectedCalendarId) })
+        return
+      }
+      const [from, to] = current.moved ? [Math.min(current.from, current.to), Math.max(current.from, current.to)] : [Math.floor(current.from / 30) * 30, Math.floor(current.from / 30) * 30 + 30]
+      setEditor({ serial: ++serial.current, key: DRAFT_KEY, draft: timedDraft(current.day, selectedCalendarId, from, Math.max(from + SNAP, to)) })
+      return
+    }
+    suppressClick.current = performance.now() + 400
+    if (!current.moved || (current.kind === 'move' && !current.deltaDays && !current.deltaMinutes) || (current.kind === 'resize' && current.end === undefined)) {
+      if (current.shift) toggleSelected(current.clicked)
+      else openEvent(current.clicked)
+      return
+    }
+    const targets = current.keys.map((key) => byKey.get(key)).filter((item): item is PlannerEvent => !!item)
+    const changes = targets.map((item) => {
+      const next = current.kind === 'resize'
+        ? { start: item.start, end: new Date(new Date(item.start).getTime() + current.end! * 60000).toISOString() }
+        : shifted(item, current.deltaDays, current.deltaMinutes)
+      return { item, next }
+    })
+    try {
+      await Promise.all(changes.map(({ item, next }) => onSave({ ...draftOf(item), ...next }, item)))
+      setToast({
+        message: current.kind === 'resize' ? 'Event resized' : targets.length === 1 ? 'Event moved' : `Moved ${targets.length} events`,
+        undo: async () => { await Promise.all(changes.map(({ item, next }) => onSave(draftOf(item), { ...item, ...next }))) },
+      })
+    } catch (failure) {
+      setToast({ message: failure instanceof Error ? failure.message : 'Could not move the event.' })
+    }
+  }
+
+  /** Where an event shows while it is being dragged or resized. */
+  function displayed(event: PlannerEvent): PlannerEvent {
+    if (!gesture || gesture.kind === 'create' || !gesture.moved || !gesture.keys.includes(eventKey(event))) return event
+    if (gesture.kind === 'resize') return gesture.end === undefined ? event : { ...event, end: new Date(new Date(event.start).getTime() + gesture.end * 60000).toISOString() }
+    return { ...event, ...shifted(event, gesture.deltaDays, gesture.deltaMinutes) }
+  }
+
+  const ghost: PlannerEvent | null = gesture?.kind === 'create' && gesture.zone === 'timed' && gesture.moved
+    ? { ...timedDraft(gesture.day, selectedCalendarId, Math.min(gesture.from, gesture.to), Math.max(gesture.from, gesture.to)), id: DRAFT_KEY, title: '' }
+    : editor && !editor.existing ? { ...editor.draft, id: DRAFT_KEY } : null
+  const shown = [...events.map(displayed), ...(ghost ? [ghost] : [])]
+
+  /* ——— Dropping to-dos from the tray ——— */
+
+  function onDragOver(event: DragEvent<HTMLElement>, day: string, timed = false) {
     if (!event.dataTransfer.types.includes(dragType)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'copy'
-    setDropSlot(`${dayKey(day)}:${timed ? pointerMinute(event) : 'all-day'}`)
+    setDropSlot(`${day}:${timed ? dropMinute(event) : 'all-day'}`)
   }
 
-  async function dropTask(event: DragEvent<HTMLElement>, day: Date, timed = false) {
+  async function dropTask(event: DragEvent<HTMLElement>, day: string, timed = false) {
     const task = readDrag(event.dataTransfer.getData(dragType))
     setDropSlot(undefined)
     if (!task) return
     event.preventDefault()
-    setDropError('')
+    const extra = { title: task.title, taskId: task.id }
+    const draft = timed
+      ? timedDraft(day, selectedCalendarId, dropMinute(event), Math.min(MINUTES_PER_DAY, dropMinute(event) + (task.duration ?? 30)), extra)
+      : allDayDraft(day, selectedCalendarId, extra)
     try {
-      await onSave(eventDraft(day, selectedCalendarId, task.title, timed ? pointerMinute(event) : undefined, !timed, task.id, task.duration))
+      await onSave(draft)
     } catch (error) {
-      setDropError(error instanceof Error ? error.message : 'Could not schedule the to-do.')
+      setToast({ message: error instanceof Error ? error.message : 'Could not schedule the to-do.' })
     }
   }
 
-  function showWeekOf(day: Date) {
-    onDateChange(day)
+  function showWeekOf(day: string) {
+    onDateChange(dateFromDay(day))
     onViewChange('week')
   }
 
+  const chip = (event: PlannerEvent, layout: 'timed' | 'row', compact = false) => {
+    const key = event.id === DRAFT_KEY ? DRAFT_KEY : eventKey(event)
+    return (
+      <EventChip key={key} eventKey={key} event={event} layout={layout} compact={compact} done={done(event)}
+        selected={selected.has(key) || editor?.key === key} ghost={event.id === DRAFT_KEY}
+        dragging={!!gesture && gesture.kind !== 'create' && gesture.moved && gesture.keys.includes(key)}
+        onToggleTask={onToggleTask}
+        onOpen={(click) => {
+          if (performance.now() < suppressClick.current) return
+          if (event.id === DRAFT_KEY) return
+          if (click.shiftKey) toggleSelected(event)
+          else openEvent(event)
+        }} />
+    )
+  }
+
   return (
-    <section className="planner-calendar" aria-label="Calendar">
+    <section className="planner-calendar" aria-label="Calendar" ref={rootRef} data-gesture={gesture?.kind}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(event) => void onPointerUp(event)}
+      onPointerCancel={() => setGesture(null)}>
       <div className="planner-cal-toolbar">
         <div className="planner-cal-range">
+          <h2 aria-live="polite">{view === 'week' ? weekLabel(dateFromDay(days[0]), dateFromDay(days[6])) : MONTH_YEAR.format(date)}</h2>
           <div className="planner-cal-arrows">
             <button type="button" aria-label={`Previous ${view}`} onClick={() => navigate(-1)}><ChevronLeft size={17} /></button>
+            <button className="planner-cal-today" type="button" onClick={() => onDateChange(new Date())}>Today</button>
             <button type="button" aria-label={`Next ${view}`} onClick={() => navigate(1)}><ChevronRight size={17} /></button>
           </div>
-          <h2 aria-live="polite">{view === 'week' ? weekLabel(days[0], days[6]) : MONTH_YEAR.format(date)}</h2>
         </div>
         <div className="planner-cal-actions">
-          <button className="planner-cal-today" type="button" onClick={() => onDateChange(new Date())}>Today</button>
           <div className="planner-cal-views" role="group" aria-label="Calendar view">
             <button type="button" aria-pressed={view === 'week'} onClick={() => onViewChange('week')}>Week</button>
             <button type="button" aria-pressed={view === 'month'} onClick={() => onViewChange('month')}>Month</button>
           </div>
-          <button className="planner-cal-primary" type="button" onClick={() => addEvent(dateFromDay(dayKey(date)))}>
-            <Plus size={16} /> Event
-          </button>
+          {allowBlocks && <button className="planner-cal-secondary" type="button" onClick={() => newEvent(true)}><Target size={15} /> Focus block</button>}
+          <button className="planner-cal-primary" type="button" onClick={() => newEvent()}><Plus size={16} /> Event</button>
         </div>
       </div>
-      {dropError && <p className="planner-cal-error planner-cal-drop-error" role="alert">{dropError}</p>}
       {view === 'week' ? (
         <div className="planner-cal-overflow">
           <div className="planner-cal-week">
             <div className="planner-cal-days planner-cal-week-grid">
               <span aria-hidden="true" />
               {days.map((day) => (
-                <div className="planner-cal-day-heading" key={dayKey(day)}>
-                  <span>{SHORT_DAY.format(day)}</span>
-                  <button
-                    type="button"
-                    aria-label={`Add event on ${FULL_DAY.format(day)}`}
-                    aria-current={dayKey(day) === today ? 'date' : undefined}
-                    onClick={() => addEvent(day)}
-                  >{day.getDate()}</button>
+                <div className="planner-cal-day-heading" key={day} data-today={day === today}>
+                  <span>{SHORT_DAY.format(dateFromDay(day))}</span>
+                  <strong aria-current={day === today ? 'date' : undefined}>{dateFromDay(day).getDate()}</strong>
                 </div>
               ))}
             </div>
             <div className="planner-cal-allday planner-cal-week-grid">
               <span className="planner-cal-allday-label">All day</span>
-              {days.map((day) => {
-                const key = dayKey(day)
-                return (
-                  <div
-                    className="planner-cal-allday-cell"
-                    data-drop={dropSlot === `${key}:all-day`}
-                    key={key}
-                    onDragOver={(event) => onDragOver(event, day)}
-                    onDragLeave={() => setDropSlot(undefined)}
-                    onDrop={(event) => void dropTask(event, day)}
-                  >
-                    {events.filter((event) => allDayOn(event, day)).map((event) => (
-                      <EventButton key={eventKey(event)} event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}><EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{event.title}</EventButton>
-                    ))}
-                  </div>
-                )
-              })}
+              {days.map((day) => (
+                <div className="planner-cal-allday-cell" key={day} data-zone="allday" data-day={day} data-drop={dropSlot === `${day}:all-day`}
+                  onDragOver={(event) => onDragOver(event, day)} onDragLeave={() => setDropSlot(undefined)} onDrop={(event) => void dropTask(event, day)}>
+                  {shown.filter((event) => allDayOn(event, day)).map((event) => chip(event, 'row'))}
+                </div>
+              ))}
             </div>
             <div className="planner-cal-scroll" ref={timelineRef}>
               <div className="planner-cal-timeline planner-cal-week-grid" style={{ height: HOURS.length * HOUR_HEIGHT }}>
-                <div className="planner-cal-hours" aria-hidden="true">
-                  {HOURS.map((hour) => <span key={hour}>{HOUR_LABELS[hour]}</span>)}
-                </div>
+                <div className="planner-cal-hours" aria-hidden="true">{HOURS.map((hour) => <span key={hour}>{HOUR_LABELS[hour]}</span>)}</div>
                 {days.map((day) => {
-                  const key = dayKey(day)
-                  const current = key === today
-                  const targetMinute = dropSlot?.startsWith(`${key}:`) ? Number(dropSlot.split(':')[1]) : NaN
-                  const blocks = placeEvents(events.filter((event) => event.block), day)
+                  const date = dateFromDay(day)
+                  const targetMinute = dropSlot?.startsWith(`${day}:`) ? Number(dropSlot.split(':')[1]) : NaN
+                  const blocks = placeEvents(shown.filter((event) => event.block), date)
                   return (
-                    <div
-                      className="planner-cal-time-column"
-                      data-today={current}
-                      key={key}
+                    <div className="planner-cal-time-column" key={day} data-zone="timed" data-day={day} data-today={day === today}
+                      aria-label={FULL_DAY.format(date)}
                       onDragOver={(event) => onDragOver(event, day, true)}
                       onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDropSlot(undefined) }}
-                      onDrop={(event) => void dropTask(event, day, true)}
-                    >
-                      <div className="planner-cal-time-targets">
-                        {HOURS.map((hour) => (
-                          <button
-                            key={hour}
-                            type="button"
-                            tabIndex={-1}
-                            aria-label={`Add event on ${FULL_DAY.format(day)} at ${HOUR_LABELS[hour]}`}
-                            onClick={(click) => {
-                              const rect = click.currentTarget.getBoundingClientRect()
-                              const halfHour = click.detail && click.clientY > rect.top + rect.height / 2 ? 30 : 0
-                              addEvent(day, hour * 60 + halfHour)
-                            }}
-                          />
-                        ))}
-                      </div>
+                      onDrop={(event) => void dropTask(event, day, true)}>
                       {blocks.map(({ event, start, end }) => (
                         <div key={eventKey(event)} className="planner-cal-positioned-event planner-cal-block"
-                          style={{ top: `${start / MINUTES_PER_DAY * 100}%`, height: `${(end - start) / MINUTES_PER_DAY * 100}%`, left: 3, right: 2 }}>
-                          <EventButton event={event} onClick={editEvent}>
-                            <strong><EventIcon event={event} />{event.title}</strong>
-                            <span>{SHORT_TIME.format(new Date(event.start))} – {SHORT_TIME.format(new Date(event.end))}</span>
-                          </EventButton>
+                          style={{ top: `${start / MINUTES_PER_DAY * 100}%`, height: `${(end - start) / MINUTES_PER_DAY * 100}%`, left: 2, right: 2 }}>
+                          {chip(event, 'timed', end - start <= 30)}
                         </div>
                       ))}
-                      {placeEvents(events.filter((event) => !event.block), day).map(({ event, start, end, lane, lanes }) => {
-                        const inset = blocks.some((block) => block.start < end && block.end > start) ? 10 : 3
+                      {placeEvents(shown.filter((event) => !event.block), date).map(({ event, start, end, lane, lanes }) => {
+                        const inset = blocks.some((block) => block.start < end && block.end > start) ? 10 : 2
                         return (
-                        <div
-                          key={eventKey(event)}
-                          className="planner-cal-positioned-event"
-                          data-compact={end - start <= 35}
-                          style={{
-                            top: `${start / MINUTES_PER_DAY * 100}%`,
-                            height: `${(end - start) / MINUTES_PER_DAY * 100}%`,
-                            left: `calc(${lane / lanes * (100 - inset / 2)}% + ${inset}px)`,
-                            width: `calc(${100 / lanes}% - ${inset + 2}px)`,
-                            zIndex: 1,
-                          }}
-                        >
-                          <EventButton event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}>
-                            <strong><EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{event.title}</strong>
-                            <span>{SHORT_TIME.format(new Date(event.start))}</span>
-                          </EventButton>
-                        </div>
-                      )})}
+                          <div key={event.id === DRAFT_KEY ? DRAFT_KEY : eventKey(event)} className="planner-cal-positioned-event"
+                            style={{
+                              top: `${start / MINUTES_PER_DAY * 100}%`, height: `${(end - start) / MINUTES_PER_DAY * 100}%`,
+                              left: `calc(${lane / lanes * 100}% + ${inset}px)`, width: `calc(${100 / lanes}% - ${inset + 2}px)`, zIndex: event.id === DRAFT_KEY ? 3 : 1,
+                            }}>
+                            {chip(event, 'timed', end - start <= 30)}
+                          </div>
+                        )
+                      })}
                       {decorations.map((decoration) => {
-                        const interval = timedInterval(decoration.start, decoration.end, day)
+                        const interval = timedInterval(decoration.start, decoration.end, date)
                         return interval && <div key={`${decoration.start}-${decoration.label}`} className="planner-cal-decoration" title={decoration.label}
                           style={{ top: `${interval.start / MINUTES_PER_DAY * 100}%`, height: `${(interval.end - interval.start) / MINUTES_PER_DAY * 100}%` }}><span>{decoration.label}</span></div>
                       })}
-                      {current && <div className="planner-cal-now" aria-hidden="true" style={{ top: `${timeOfDay(now) / MINUTES_PER_DAY * 100}%` }} />}
+                      {day === today && <div className="planner-cal-now" aria-hidden="true" style={{ top: `${timeOfDay(now) / MINUTES_PER_DAY * 100}%` }} />}
                       {Number.isFinite(targetMinute) && <div className="planner-cal-drop-slot" aria-hidden="true" style={{ top: targetMinute / 60 * HOUR_HEIGHT, height: HOUR_HEIGHT / 2 }} />}
                     </div>
                   )
@@ -355,210 +533,71 @@ export function Calendar({
         <div className="planner-cal-overflow">
           <div className="planner-cal-month">
             {WEEKDAYS.map((offset) => <div className="planner-cal-month-weekday" key={offset}>{SHORT_DAY.format(addDays(monthStart, offset))}</div>)}
-            {monthDates.map((day) => {
-              const key = dayKey(day)
-              const dayEvents = events.filter((event) => allDayOn(event, day) || !event.allDay && timedInterval(event.start, event.end, day))
+            {monthDays.map((day) => {
+              const date = dateFromDay(day)
+              const dayEvents = shown.filter((event) => allDayOn(event, day) || (!event.allDay && timedInterval(event.start, event.end, date)))
                 .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start))
               return (
-                <div
-                  className="planner-cal-month-cell"
-                  key={key}
-                  data-outside={day.getMonth() !== date.getMonth()}
-                  data-drop={dropSlot === `${key}:all-day`}
-                  onDragOver={(event) => onDragOver(event, day)}
-                  onDragLeave={() => setDropSlot(undefined)}
-                  onDrop={(event) => void dropTask(event, day)}
-                >
+                <div className="planner-cal-month-cell" key={day} data-zone="month" data-day={day}
+                  data-outside={date.getMonth() !== monthEnd.getMonth()} data-drop={dropSlot === `${day}:all-day`}
+                  onDragOver={(event) => onDragOver(event, day)} onDragLeave={() => setDropSlot(undefined)} onDrop={(event) => void dropTask(event, day)}>
                   <div className="planner-cal-month-heading">
-                    <button type="button" aria-current={key === today ? 'date' : undefined} aria-label={`Show week of ${FULL_DAY.format(day)}`} onClick={() => showWeekOf(day)}>{day.getDate()}</button>
-                    <button className="planner-cal-month-add" type="button" aria-label={`Add event on ${FULL_DAY.format(day)}`} onClick={() => addEvent(day, undefined, true)}><Plus size={14} /></button>
+                    <button type="button" aria-current={day === today ? 'date' : undefined} aria-label={`Show week of ${FULL_DAY.format(date)}`} onClick={() => showWeekOf(day)}>{date.getDate()}</button>
                   </div>
-                  {dayEvents.slice(0, 3).map((event) => (
-                    <EventButton key={eventKey(event)} event={event} onClick={editEvent} done={!!event.taskId && completedTaskIds?.has(event.taskId)}>
-                      <EventIcon event={event} done={!!event.taskId && completedTaskIds?.has(event.taskId)} />{!event.allDay && <span>{SHORT_TIME.format(new Date(event.start))} </span>}{event.title}
-                    </EventButton>
-                  ))}
-                  {dayEvents.length > 3 && <button className="planner-cal-more" type="button" onClick={() => showWeekOf(day)}>+{dayEvents.length - 3} more</button>}
+                  {dayEvents.slice(0, 4).map((event) => chip(event, 'row'))}
+                  {dayEvents.length > 4 && <button className="planner-cal-more" type="button" onClick={() => showWeekOf(day)}>{dayEvents.length - 4} more</button>}
                 </div>
               )
             })}
           </div>
         </div>
       )}
-      {editor && <EventEditor key={editor.existing ? eventKey(editor.existing) : editor.draft.start} state={editor} calendars={calendars} onSave={onSave} onDelete={onDelete} onClose={() => setEditor(null)} allowBlocks={allowBlocks} />}
+      {editor && (
+        <EventPopover key={editor.serial} state={editor} calendars={calendars} allowBlocks={allowBlocks}
+          done={!!editor.draft.taskId && !!completedTaskIds?.has(editor.draft.taskId)} onToggleTask={onToggleTask}
+          actions={editor.existing && eventActions?.(editor.existing)}
+          onChange={(draft) => setEditor((current) => current && !current.existing ? { ...current, draft } : current)}
+          onSave={onSave} onDelete={(event) => remove([event])} onClose={() => { setEditor(null); setSelected(new Set()) }} />
+      )}
+      {toast && (
+        <div className="planner-toast" role="status">
+          <span>{toast.message}</span>
+          {toast.undo && <button type="button" onClick={() => { void toast.undo!().then(() => setToast(null)) }}><Undo2 size={14} /> Undo</button>}
+        </div>
+      )}
     </section>
   )
 }
 
-function EventEditor({ state, calendars, onSave, onDelete, onClose, allowBlocks }: {
-  state: EditorState
-  allowBlocks?: boolean
-  calendars: CalendarSource[]
-  onSave: CalendarProps['onSave']
-  onDelete: CalendarProps['onDelete']
-  onClose: () => void
+function EventChip({ event, eventKey: key, layout, compact, done, selected, ghost, dragging, onOpen, onToggleTask }: {
+  event: PlannerEvent; eventKey: string; layout: 'timed' | 'row'; compact: boolean; done: boolean; selected: boolean
+  ghost: boolean; dragging: boolean; onOpen: (event: MouseEvent | ReactKeyboardEvent) => void; onToggleTask?: (taskId: string) => void
 }) {
-  const { draft, existing } = state
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [title, setTitle] = useState(draft.title)
-  const [allDay, setAllDay] = useState(draft.allDay)
-  const [start, setStart] = useState(draft.allDay ? draft.start : dateTimeInput(draft.start))
-  const [end, setEnd] = useState(draft.allDay ? dayKey(addDays(dateFromDay(draft.end), -1)) : dateTimeInput(draft.end))
-  const [description, setDescription] = useState(draft.description ?? '')
-  const [location, setLocation] = useState(draft.location ?? '')
-  const [calendarId, setCalendarId] = useState(draft.calendarId ?? '')
-  const [block, setBlock] = useState(!!draft.block)
-  const [busy, setBusy] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [error, setError] = useState('')
-  const readOnly = existing?.readOnly ?? false
-  const available = calendars.filter((calendar) => calendar.writable || calendar.id === calendarId)
-  const fieldsType = allDay ? 'date' : 'datetime-local'
-
-  useEffect(() => {
-    dialog.current?.showModal()
-  }, [])
-
-  function closeEditor() {
-    dialog.current?.close()
-  }
-
-  function toggleAllDay(checked: boolean) {
-    if (checked) {
-      setStart(start.slice(0, 10))
-      setEnd(end.endsWith('T00:00') && end.slice(0, 10) !== start.slice(0, 10)
-        ? dayKey(addDays(dateFromDay(end.slice(0, 10)), -1))
-        : end.slice(0, 10))
-    } else {
-      setStart(start ? `${start}T09:00` : '')
-      setEnd(end ? `${end}T09:30` : '')
-    }
-    setAllDay(checked)
-  }
-
-  function changeStart(value: string) {
-    if (value && start && end) {
-      if (allDay) {
-        const duration = dateFromDay(end).getTime() - dateFromDay(start).getTime()
-        setEnd(dayKey(addDays(dateFromDay(value), Math.max(0, Math.round(duration / 86400000)))))
-      } else {
-        const duration = new Date(end).getTime() - new Date(start).getTime()
-        const nextEnd = new Date(new Date(value).getTime() + Math.max(30 * 60000, duration))
-        setEnd(dateTimeInput(nextEnd.toISOString()))
-      }
-    }
-    setStart(value)
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (readOnly || busy) return
-    if (!title.trim() || !start || !end) {
-      setError('Enter a title and both dates.')
-      return
-    }
-    const persistedStart = !draft.allDay && start === dateTimeInput(draft.start) ? draft.start : start
-    const persistedEnd = !draft.allDay && end === dateTimeInput(draft.end) ? draft.end : end
-    const invalidRange = allDay ? end < start : new Date(persistedEnd) <= new Date(persistedStart)
-    if (invalidRange) {
-      setError('The end must follow the start.')
-      return
-    }
-    const next: EventDraft = {
-      title: title.trim(),
-      allDay,
-      start: allDay ? start : new Date(persistedStart).toISOString(),
-      end: allDay ? dayKey(addDays(dateFromDay(end), 1)) : new Date(persistedEnd).toISOString(),
-      description,
-      location,
-      calendarId,
-      timeZone: allDay ? undefined : draft.timeZone,
-      endTimeZone: allDay ? undefined : draft.endTimeZone,
-      recurrence: draft.recurrence,
-      taskId: draft.taskId,
-      block: block || undefined,
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await onSave(next, existing)
-      closeEditor()
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not save this event.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function remove() {
-    if (!existing || readOnly || busy) return
-    if (!confirmDelete) {
-      setConfirmDelete(true)
-      return
-    }
-    setBusy(true)
-    setError('')
-    try {
-      await onDelete(existing)
-      closeEditor()
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not delete this event.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
+  const time = event.allDay ? '' : SHORT_TIME.format(new Date(event.start))
+  const range = event.allDay ? 'All day' : `${time} – ${SHORT_TIME.format(new Date(event.end))}`
+  const title = event.title || (ghost ? 'New event' : 'Untitled')
   return (
-    <dialog
-      className="planner-cal-dialog"
-      ref={dialog}
-      onClose={onClose}
-      aria-labelledby="planner-event-editor-title"
-      onCancel={(event) => { if (busy) event.preventDefault() }}
-      onClick={(event) => { if (event.target === event.currentTarget && !busy) closeEditor() }}
-    >
-      <form onSubmit={(event) => void submit(event)}>
-        <header className="planner-cal-editor-heading">
-          <div className="planner-cal-editor-icon"><CalendarDays size={20} /></div>
-          <h2 id="planner-event-editor-title">{readOnly ? 'Event details' : existing ? 'Edit event' : 'New event'}</h2>
-          <button type="button" aria-label="Close event editor" disabled={busy} onClick={closeEditor}><X size={19} /></button>
-        </header>
-        <div className="planner-cal-editor-fields">
-          <label className="planner-cal-field">Title<input autoFocus={!readOnly} required value={title} onChange={(event) => setTitle(event.target.value)} readOnly={readOnly} /></label>
-          <div className="planner-cal-checks">
-            <label className="planner-cal-check"><input type="checkbox" checked={allDay} disabled={readOnly} onChange={(event) => toggleAllDay(event.target.checked)} /><Clock3 size={15} /> All day</label>
-            {allowBlocks && !allDay && calendarId === 'local' && <label className="planner-cal-check"><input type="checkbox" checked={block} disabled={readOnly} onChange={(event) => setBlock(event.target.checked)} /><Target size={15} /> Focus block</label>}
-          </div>
-          <div className="planner-cal-editor-dates">
-            <label className="planner-cal-field">Starts<input type={fieldsType} required value={start} onChange={(event) => changeStart(event.target.value)} readOnly={readOnly} /></label>
-            <label className="planner-cal-field">Ends<input type={fieldsType} min={start} required value={end} onChange={(event) => setEnd(event.target.value)} readOnly={readOnly} /></label>
-          </div>
-          {available.length > 0 && (
-            <label className="planner-cal-field">
-              Calendar
-              <select disabled={!!existing} value={calendarId} onChange={(event) => setCalendarId(event.target.value)}>
-                {!available.some((calendar) => calendar.id === calendarId) && <option value={calendarId}>{existing?.calendarName ?? 'Local calendar'}</option>}
-                {available.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
-              </select>
-            </label>
-          )}
-          <label className="planner-cal-field">Location<input value={location} onChange={(event) => setLocation(event.target.value)} readOnly={readOnly} /></label>
-          <label className="planner-cal-field">Description<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} readOnly={readOnly} /></label>
-          {existing?.recurringEventId && !readOnly && <p className="planner-cal-editor-note">Changes apply to this occurrence.</p>}
-          {readOnly && <p className="planner-cal-editor-note">This calendar is read-only.</p>}
-          {error && <p className="planner-cal-error" role="alert">{error}</p>}
-          {confirmDelete && <p className="planner-cal-error" role="status">Delete this event? This can’t be undone.</p>}
-        </div>
-        <footer className="planner-cal-editor-footer">
-          {existing && !readOnly && (
-            <button className="planner-cal-delete" type="button" disabled={busy} onClick={() => void remove()}>
-              <Trash2 size={15} /> {confirmDelete ? 'Confirm deletion' : 'Delete'}
-            </button>
-          )}
-          <button className="planner-cal-today" type="button" disabled={busy} onClick={() => { if (confirmDelete) setConfirmDelete(false); else closeEditor() }}>{readOnly ? 'Close' : 'Cancel'}</button>
-          {!readOnly && !confirmDelete && <button type="submit" className="planner-cal-primary" disabled={busy}>{busy ? 'Saving…' : 'Save event'}</button>}
-        </footer>
-      </form>
-    </dialog>
+    <div className="planner-event" role="button" tabIndex={ghost ? -1 : 0} data-event-key={ghost ? undefined : key} data-layout={layout}
+      data-compact={compact} data-block={event.block} data-task={!!event.taskId} data-done={done} data-selected={selected}
+      data-ghost={ghost} data-dragging={dragging} data-readonly={event.readOnly}
+      style={event.color ? { '--event-color': event.color } as CSSProperties : undefined}
+      aria-label={`${title}, ${range}${event.calendarName ? `, ${event.calendarName}` : ''}`}
+      onClick={onOpen}
+      onKeyDown={(keyEvent) => { if (keyEvent.key === 'Enter' || keyEvent.key === ' ') { keyEvent.preventDefault(); onOpen(keyEvent) } }}>
+      <span className="event-line">
+        {event.taskId && (
+          <button type="button" className="event-toggle" aria-label={done ? `Mark ${title} as not done` : `Mark ${title} as done`} aria-pressed={done}
+            onPointerDown={(pointer) => pointer.stopPropagation()}
+            onClick={(click) => { click.stopPropagation(); onToggleTask?.(event.taskId!) }}>
+            {done && <Check size={9} strokeWidth={3.5} />}
+          </button>
+        )}
+        {event.block && <Target size={11} className="event-icon" aria-hidden="true" />}
+        <span className="event-title">{title}</span>
+        {(compact || layout === 'row') && time && <span className="event-time-inline">{time}</span>}
+      </span>
+      {layout === 'timed' && !compact && <span className="event-time">{range}</span>}
+      {layout === 'timed' && !event.readOnly && !ghost && <span className="event-resize" aria-hidden="true" />}
+    </div>
   )
 }

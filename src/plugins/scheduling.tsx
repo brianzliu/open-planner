@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarClock, Car, Sparkles, Target, Wand2 } from 'lucide-react'
+import { CalendarClock, Car, Sparkles, Wand2 } from 'lucide-react'
 import { addDays, dateFromDay, dayKey, LOCAL_CALENDAR, type Decoration, type PlannerEvent, type Task } from '../model'
 import { getTasks, isPluginOn, readPluginData, updateLocalEvents, usePlanner, usePluginData, useLocalEvents, useTasks } from '../planner'
 import { TimePicker } from '../pickers'
@@ -7,7 +7,6 @@ import { Property } from '../ui'
 import type { PlannerPlugin } from './types'
 
 const slotTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const MINUTE = 60000
 type Interval = [number, number]
 type WorkHours = { start: string; end: string; days: number; skipWeekends: boolean; reshuffle: boolean }
@@ -243,45 +242,28 @@ export const autoSchedule: PlannerPlugin = {
 
 /* ——— Time blocking ——— */
 
-function BlocksPanel() {
+/** Place open to-dos inside a focus block. Returns a summary. */
+function fillBlock(block: PlannerEvent, events: PlannerEvent[]) {
+  const start = new Date(block.start).getTime()
+  const end = new Date(block.end).getTime()
+  const taken = new Set(events.filter((event) => event.taskId && new Date(event.end).getTime() > Date.now()).map((event) => event.taskId))
+  const inside = events.filter((event) => !event.block && !event.allDay && new Date(event.start).getTime() < end && new Date(event.end).getTime() > start)
+  const hours = readPluginData('auto-schedule', 'hours', DEFAULT_HOURS)
+  const { placed, unplaced } = scheduleTasks(getTasks().filter((task) => !taken.has(task.id)), inside, {
+    from: new Date(Math.max(start, Date.now())), days: 1, hours, windows: [[start, end]],
+  })
+  updateLocalEvents((local) => [...local, ...placed.map((event) => ({ ...event, auto: undefined }))])
+  return `${placed.length ? `${placed.length} placed` : 'Nothing fit'}${unplaced.length ? ` · ${unplaced.length} left over` : ''}`
+}
+
+function FillBlock({ event }: { event: PlannerEvent }) {
   const planner = usePlanner()
-  const today = dayKey(new Date())
-  const blocks = planner.events.filter((event) => event.block && dayKey(new Date(event.start)) >= today && dayKey(new Date(event.start)) <= dayKey(addDays(new Date(), 1)))
-    .sort((a, b) => a.start.localeCompare(b.start))
-  const [message, setMessage] = useState('')
-  function fill(block: PlannerEvent) {
-    const start = new Date(block.start).getTime()
-    const end = new Date(block.end).getTime()
-    const tasks = getTasks()
-    const taken = new Set(planner.events.filter((event) => event.taskId && new Date(event.end).getTime() > Date.now()).map((event) => event.taskId))
-    const inside = planner.events.filter((event) => !event.block && !event.allDay && new Date(event.start).getTime() < end && new Date(event.end).getTime() > start)
-    const hours = readPluginData('auto-schedule', 'hours', DEFAULT_HOURS)
-    const { placed, unplaced } = scheduleTasks(tasks.filter((task) => !taken.has(task.id)), inside, {
-      from: new Date(Math.max(start, Date.now())), days: 1, hours, windows: [[start, end]],
-    })
-    updateLocalEvents((events) => [...events, ...placed.map((event) => ({ ...event, auto: undefined }))])
-    setMessage(`${placed.length} to-dos placed in “${block.title}”${unplaced.length ? `, ${unplaced.length} left over` : ''}.`)
-  }
-  function addBlock() {
-    const start = new Date()
-    start.setMinutes(0, 0, 0)
-    start.setHours(start.getHours() + 1)
-    const end = new Date(start.getTime() + 120 * MINUTE)
-    updateLocalEvents((events) => [...events, { id: crypto.randomUUID(), title: 'Deep work', start: start.toISOString(), end: end.toISOString(), allDay: false, calendarId: LOCAL_CALENDAR, block: true }])
-  }
-  return (
-    <section className="side-panel">
-      <h2><Target size={15} /> Focus blocks</h2>
-      {blocks.length ? <ul className="block-list">{blocks.map((block) => (
-        <li key={block.id}>
-          <span><strong>{block.title}</strong><span className="muted">{dayKey(new Date(block.start)) === today ? '' : 'Tomorrow · '}{clock.format(new Date(block.start))}–{clock.format(new Date(block.end))}</span></span>
-          <button type="button" className="button" onClick={() => fill(block)}>Fill</button>
-        </li>
-      ))}</ul> : <p>Reserve time for focused work, then fill it with to-dos. Mark any local event as a focus block in its editor.</p>}
-      {message && <p>{message}</p>}
-      <button type="button" className="button" onClick={addBlock}><Target size={14} /> New 2-hour block</button>
-    </section>
-  )
+  const [result, setResult] = useState('')
+  if (!event.block || new Date(event.end).getTime() < Date.now()) return null
+  return <div className="button-row">
+    <button type="button" className="button" onClick={() => setResult(fillBlock(event, planner.events))}><Wand2 size={14} /> Fill with to-dos</button>
+    {result && <span className="muted">{result}</span>}
+  </div>
 }
 
 export const timeBlocking: PlannerPlugin = {
@@ -289,6 +271,6 @@ export const timeBlocking: PlannerPlugin = {
   name: 'Time blocking',
   emoji: '🧱',
   category: 'Planning',
-  description: 'Reserve blocks like “Deep work 9–12” on the calendar and fill them with to-dos. The auto-scheduler fills blocks first.',
-  CalendarPanel: BlocksPanel,
+  description: 'Reserve focus blocks on the calendar and fill them with to-dos. The auto-scheduler fills blocks first.',
+  EventActions: FillBlock,
 }

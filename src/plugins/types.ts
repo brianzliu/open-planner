@@ -54,6 +54,8 @@ export type SlotProps = {
   TaskActions: { task: Task }
   TaskFields: { task: Task }
   CalendarPanel: object
+  /** Controls in the calendar's event editor. */
+  EventActions: { event: PlannerEvent }
   HistoryDay: { day: string }
   HistorySummary: { start: string; end: string }
   Settings: object

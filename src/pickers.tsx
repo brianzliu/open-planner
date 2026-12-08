@@ -35,7 +35,7 @@ export function Popover({ anchor, onClose, children, className = '', width }: {
       const target = event.target as Node
       if (!panel.current?.contains(target) && !anchor.current?.contains(target)) onClose()
     }
-    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() } }
     document.addEventListener('pointerdown', onPointer, true)
     document.addEventListener('keydown', onKey, true)
     return () => { document.removeEventListener('pointerdown', onPointer, true); document.removeEventListener('keydown', onKey, true) }

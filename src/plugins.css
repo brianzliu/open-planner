@@ -160,15 +160,6 @@
   background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--muted) 14%, transparent) 4px 5px);
 }
 .planner-cal-decoration span { display: block; padding: 0 4px; color: var(--faint); font-size: 10px; white-space: nowrap; }
-.planner-calendar .planner-event { --event-color: var(--accent); border-left-color: var(--event-color); background: color-mix(in srgb, var(--event-color) 14%, var(--canvas)); color: color-mix(in srgb, var(--event-color) 75%, var(--ink)); }
-.planner-calendar .planner-event:hover { background: color-mix(in srgb, var(--event-color) 22%, var(--canvas)); }
-.planner-calendar .planner-event[data-block=true] {
-  --event-color: #9065b0; border-left-style: dashed;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--event-color) 10%, var(--canvas)) 0 6px, color-mix(in srgb, var(--event-color) 16%, var(--canvas)) 6px 12px);
-}
-.planner-calendar .planner-event[data-done=true] { opacity: .6; text-decoration: line-through; }
-.planner-event strong { display: flex !important; align-items: center; gap: 4px; }
-.planner-event svg { flex: none; vertical-align: -1px; margin-right: 3px; }
 .event-check { display: inline-grid; place-items: center; width: 10px; height: 10px; margin-right: 4px; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1.2px currentColor; vertical-align: -1px; }
 .event-check svg { margin: 0; }
 
@@ -224,9 +215,6 @@
 .inline-dot { display: inline-block; vertical-align: 0; }
 .error-text { color: var(--danger); }
 .planner-cal-block { z-index: 0; }
-.planner-cal-block .planner-event { align-items: flex-end !important; text-align: right; opacity: .9; }
-.planner-cal-block .planner-event strong, .planner-cal-block .planner-event span { justify-content: flex-end; }
-.planner-cal-positioned-event:not(.planner-cal-block) { margin-left: 0; }
 
 /* ——— Charts (series colors validated for both themes) ——— */
 :root { --series-1: #257de0; --series-2: #f47230; }
