@@ -1,10 +1,10 @@
 import { useRef } from 'react'
-import { CalendarClock, CalendarDays, Check, FileText, MoreHorizontal } from 'lucide-react'
+import { CalendarClock, CalendarDays, Check, FileText, Flag, MoreHorizontal } from 'lucide-react'
 import { useContextMenu } from '../ContextMenu'
 import { DatePicker } from '../pickers'
-import { taskMenu } from './TaskMenu'
+import { PRIORITIES, priorityMenu, taskMenu } from './TaskMenu'
 import { dateFromDay, dayKey, dueLabel, TASK_DRAG_TYPE, type Task, type TaskDrag } from '../model'
-import { planOn, toggleTask, updateTask, usePlanner } from '../planner'
+import { planOn, toggleTask, updateTask, usePlanner, usePluginOn } from '../planner'
 import { Slot } from '../plugins/Slot'
 
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -31,8 +31,12 @@ export function TaskRow({ task, showDate, day, action }: { task: Task; showDate?
   const dueTone = task.completed || !task.due ? '' : task.due < today ? 'badge-red' : task.due === today ? 'badge-orange' : ''
   const context = useContextMenu(() => taskMenu(task, planner), `Actions for ${task.title}`)
   const more = useRef<HTMLButtonElement>(null)
+  const flag = useRef<HTMLButtonElement>(null)
+  const priorityOn = usePluginOn('priority')
+  const priorityPicker = useContextMenu(() => priorityMenu(task), 'Priority')
+  const level = PRIORITIES.find((option) => option.value === task.priority)
   return (
-    <li className={task.completed ? 'task-row is-done' : 'task-row'} data-selected={selected} data-menu={context.open} draggable
+    <li className={task.completed ? 'task-row is-done' : 'task-row'} data-selected={selected} data-menu={context.open || priorityPicker.open} draggable
       onContextMenu={context.onContextMenu}
       onDragStart={(event) => setTaskDrag(event, { id: task.id, title: task.title, duration: task.duration })}>
       <Checkbox checked={task.completed} label={task.title} onToggle={() => toggleTask(task.id)} />
@@ -55,11 +59,18 @@ export function TaskRow({ task, showDate, day, action }: { task: Task; showDate?
           <DatePicker label="Due date" value={task.due} className="icon-button task-quick" onChange={(value) => updateTask(task.id, { due: value })}>
             <CalendarClock size={15} />
           </DatePicker>
+          {priorityOn && (
+            <button type="button" ref={flag} className="icon-button task-quick" data-set={!!level} aria-label={level ? `Priority: ${level.label}` : 'Priority'} title="Priority"
+              onClick={() => flag.current && priorityPicker.openAt(flag.current)}>
+              <Flag size={15} color={level?.color} fill={level ? level.color : 'none'} />
+            </button>
+          )}
         </>}
         <button type="button" ref={more} className="icon-button task-quick" aria-label={`More actions for ${task.title}`} title="More"
           onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={15} /></button>
       </span>
       {context.menu}
+      {priorityPicker.menu}
     </li>
   )
 }

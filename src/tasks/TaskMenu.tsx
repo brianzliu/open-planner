@@ -7,7 +7,7 @@ import { MonthGrid } from '../pickers'
 import type { MenuEntry } from '../ContextMenu'
 
 const SHORT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-const PRIORITIES = [{ value: 1, label: 'High', color: 'var(--danger)' }, { value: 2, label: 'Medium', color: '#e8890c' }, { value: 3, label: 'Low', color: 'var(--accent)' }] as const
+export const PRIORITIES = [{ value: 1, label: 'High', color: 'var(--danger)' }, { value: 2, label: 'Medium', color: '#e8890c' }, { value: 3, label: 'Low', color: 'var(--accent)' }] as const
 const ESTIMATES = [15, 30, 45, 60, 90, 120, 180]
 
 function nextMonday(today: string) {
@@ -29,6 +29,18 @@ function DayPanel({ value, onPick, close, clearLabel }: { value?: string; onPick
       {value && <button type="button" className="date-clear" onClick={() => pick(undefined)}>{clearLabel}</button>}
     </div>
   )
+}
+
+/** High, Medium, Low, and None, for the menu and the flag button. */
+export function priorityMenu(task: Task): MenuEntry[][] {
+  return [[
+    ...PRIORITIES.map((option) => ({
+      label: option.label, active: task.priority === option.value,
+      icon: <Flag size={15} color={option.color} fill={task.priority === option.value ? option.color : 'none'} />,
+      run: () => updateTask(task.id, { priority: option.value }),
+    })),
+    { label: 'None', active: !task.priority, icon: <Flag size={15} />, run: () => updateTask(task.id, { priority: 0 }) },
+  ]]
 }
 
 /** Everything you can do to a to-do, for its right-click menu and its ••• button. */
@@ -53,14 +65,7 @@ export function taskMenu(task: Task, planner: Planner): MenuEntry[][] {
       ...(task.date !== today ? [{ label: 'Do today', icon: <CalendarDays size={15} />, run: () => planOn(task, today) }] : []),
       ...(isPluginOn('priority') ? [{
         label: 'Priority', icon: <Flag size={15} />, hint: PRIORITIES.find((option) => option.value === task.priority)?.label,
-        submenu: [[
-          ...PRIORITIES.map((option) => ({
-            label: option.label, active: task.priority === option.value,
-            icon: <Flag size={15} color={option.color} fill={task.priority === option.value ? option.color : 'none'} />,
-            run: () => updateTask(task.id, { priority: option.value }),
-          })),
-          { label: 'None', active: !task.priority, icon: <Flag size={15} />, run: () => updateTask(task.id, { priority: 0 }) },
-        ]],
+        submenu: priorityMenu(task),
       }] : []),
       ...(isPluginOn('estimates') ? [{
         label: 'Estimate', icon: <Timer size={15} />, hint: task.duration ? formatMinutes(task.duration) : undefined,
