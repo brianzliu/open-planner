@@ -121,6 +121,20 @@ export function MarkdownView({ text, backlinks, math, onOpenDay, onToggleLine }:
         continue
       }
       blocks.push(<p key={key}>{inline(line, options)}</p>)
+    } else if (line.trim().startsWith('|') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] ?? '')) {
+      // A pipe table: header, divider, then rows.
+      const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim())
+      const head = cells(line)
+      const rows: string[][] = []
+      i += 2
+      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]))
+      blocks.push(
+        <div key={key} className="md-table"><table>
+          <thead><tr>{head.map((cell, index) => <th key={index}>{inline(cell, options)}</th>)}</tr></thead>
+          <tbody>{rows.map((row, index) => <tr key={index}>{head.map((_, column) => <td key={column}>{inline(row[column] ?? '', options)}</td>)}</tr>)}</tbody>
+        </table></div>,
+      )
+      continue
     } else if (line.startsWith('> ')) {
       blocks.push(<blockquote key={key}>{inline(line.slice(2), options)}</blockquote>)
     } else if (/^-{3,}$/.test(line.trim())) {

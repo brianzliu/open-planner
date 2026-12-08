@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Copy, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Square, Trash2 } from 'lucide-react'
-import { useContextMenu } from '../ContextMenu'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, CalendarDays, Check, Copy, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, RotateCcw, Search, Square, Trash2 } from 'lucide-react'
+import { useContextMenu, type MenuEntry } from '../ContextMenu'
 import { dateFromDay, dayKey, type Entries } from '../model'
 import { getTasks, KEYS, usePlanner, usePluginData, writePluginData } from '../planner'
 import { readStored } from '../storage'
 import { MarkdownView } from '../notes/Markdown'
-import { PageHeader } from '../ui'
 import { AiSettings, streamAI, type ChatTurn } from './ai'
 import { buildPassages, searchNotes, type Passage } from './notes-search'
 import type { PlannerPlugin } from './types'
@@ -109,6 +108,18 @@ function deleteChat(id: string) {
   writePluginData<Chat[]>(ID, 'chats', (chats) => chats.filter((chat) => chat.id !== id), EMPTY)
 }
 
+function chatActions(chat: Chat, options: { rename: () => void; remove: () => void; open?: () => void }): MenuEntry[][] {
+  return [
+    [
+      ...(options.open ? [{ label: 'Open', icon: <MessageSquare size={15} />, run: options.open }] : []),
+      { label: 'Rename', icon: <Pencil size={15} />, run: options.rename },
+      { label: chat.pinned ? 'Unpin' : 'Pin', icon: chat.pinned ? <PinOff size={15} /> : <Pin size={15} />, run: () => updateChat(chat.id, (current) => ({ ...current, pinned: !current.pinned || undefined })) },
+      { label: 'Copy as Markdown', icon: <Copy size={15} />, run: () => void navigator.clipboard?.writeText(chatMarkdown(chat)) },
+    ],
+    [{ label: 'Delete', icon: <Trash2 size={15} />, danger: true, run: options.remove }],
+  ]
+}
+
 function ChatPage({ param }: { param?: string }) {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
@@ -117,80 +128,140 @@ function ChatPage({ param }: { param?: string }) {
   const [provider] = usePluginData('ai', 'provider', 'anthropic')
   const chat = chats.find((current) => current.id === param)
   const [draft, setDraft] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [atBottom, setAtBottom] = useState(true)
   const input = useRef<HTMLTextAreaElement>(null)
+  const more = useRef<HTMLButtonElement>(null)
   const last = chat?.messages.at(-1)
   const busy = last?.status === 'streaming'
   const ready = provider === 'openrouter' ? !!hasRouterKey : !!hasKey
+  const empty = !chat?.messages.length
+  const remove = () => { if (chat) deleteChat(chat.id); planner.navigate('chat') }
+  const menu = useContextMenu(() => chat ? chatActions(chat, { rename: () => setRenaming(true), remove }) : [], 'Chat actions')
 
-  useEffect(() => { input.current?.focus() }, [param])
+  useEffect(() => { input.current?.focus(); setRenaming(false) }, [param])
   useEffect(() => {
     // A reply cut off by a reload can't resume.
     if (chat && busy && !runs.has(chat.id)) updateLast(chat.id, { status: 'stopped' })
   }, [chat?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chat?.messages.length, last?.content.length, param])
+  useEffect(() => {
+    const onScroll = () => setAtBottom(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
+  }, [])
+  // Follow a streaming reply only while you're already at the bottom.
+  useEffect(() => { if (atBottom) toBottom() }, [last?.content.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { toBottom() }, [chat?.messages.length, param])
 
   function submit(text = draft) {
-    if (busy || !text.trim()) return
+    if (busy || !text.trim() || !ready) return
     send(chat?.id, text, planner.navigate)
     setDraft('')
   }
 
-  return (
-    <div className="chat-page">
-      <PageHeader title={chat?.title ?? 'Ask your notes'} actions={chat && (
-        <button type="button" className="icon-button" aria-label="Delete chat" title="Delete chat" onClick={() => { deleteChat(chat.id); planner.navigate('chat') }}><Trash2 size={15} /></button>
-      )} />
-      {param && !chat && <p className="notice">This chat was deleted.</p>}
-      <div className="chat-thread" aria-live="polite">
-        {!chat?.messages.length && (
-          <div className="chat-empty">
-            <MessageSquare size={28} strokeWidth={1.5} />
-            <p>Ask anything about your daily notes. Answers link back to the days they come from.</p>
-            <div className="chat-suggestions">
-              {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} className="chat-suggestion" disabled={!ready} onClick={() => submit(suggestion)}>{suggestion}</button>)}
-            </div>
-          </div>
-        )}
-        {chat?.messages.map((message, index) => message.role === 'user' ? (
-          <div className="chat-message chat-user" key={index}><p>{message.content}</p></div>
-        ) : (
-          <div className="chat-message chat-assistant" key={index}>
-            {message.content
-              ? <MarkdownView text={message.content} backlinks onOpenDay={planner.openDay} />
-              : message.status === 'streaming' && <span className="chat-typing" aria-label="Thinking"><i /><i /><i /></span>}
-            {message.status === 'stopped' && <p className="chat-status">Stopped.</p>}
-            {message.status === 'error' && (
-              <p className="chat-status chat-error" role="alert">{message.error}{' '}
-                {index === chat.messages.length - 1 && <button type="button" className="link-button" onClick={() => { updateChat(chat.id, (current) => ({ ...current, messages: current.messages.slice(0, -1) })); void reply(chat.id) }}>Try again</button>}
-              </p>
-            )}
-            {message.status !== 'streaming' && (() => {
-              const cited = citedDays(message)
-              return cited.length > 0 && (
-                <div className="chat-sources">
-                  <span>From</span>
-                  {cited.slice(0, 8).map((day) => <button type="button" key={day} onClick={() => planner.openDay(day)}>{SHORT.format(dateFromDay(day))}</button>)}
-                  {cited.length > 8 && <span>+{cited.length - 8}</span>}
-                </div>
-              )
-            })()}
-          </div>
-        ))}
-        <div ref={end} />
+  function retry() {
+    if (!chat || busy) return
+    updateChat(chat.id, (current) => ({ ...current, messages: current.messages.slice(0, -1) }))
+    void reply(chat.id)
+  }
+
+  const composer = (
+    <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); submit() }}>
+      <div className="chat-box">
+        <textarea ref={input} rows={1} value={draft} placeholder={chat ? 'Reply…' : 'Ask about your notes'} aria-label="Message" disabled={!ready}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit() } }} />
+        {busy
+          ? <button type="button" className="chat-send" aria-label="Stop" title="Stop" onClick={() => chat && runs.get(chat.id)?.abort()}><Square size={11} fill="currentColor" /></button>
+          : <button type="submit" className="chat-send" aria-label="Send" disabled={!draft.trim() || !ready}><ArrowUp size={17} strokeWidth={2.25} /></button>}
       </div>
-      <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); submit() }}>
-        {!ready && <p className="chat-key">Add an API key under <button type="button" className="link-button" onClick={() => planner.navigate('settings')}>Settings → Ask your notes</button> to start.</p>}
-        <div className="chat-box">
-          <textarea ref={input} rows={1} value={draft} placeholder={chat ? 'Reply…' : 'Ask about your notes…'} aria-label="Message" disabled={!ready}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit() } }} />
-          {busy
-            ? <button type="button" className="chat-send" aria-label="Stop" title="Stop" onClick={() => chat && runs.get(chat.id)?.abort()}><Square size={12} fill="currentColor" /></button>
-            : <button type="submit" className="chat-send" aria-label="Send" disabled={!draft.trim() || !ready}><ArrowUp size={16} /></button>}
+      {!ready
+        ? <p className="chat-privacy">Add an API key in <button type="button" className="link-button" onClick={() => planner.navigate('settings')}>Settings</button> to start.</p>
+        : <p className="chat-privacy">Answers draw on your daily notes. Each question sends the matching excerpts to your AI provider.</p>}
+    </form>
+  )
+
+  return (
+    <div className="chat-page" data-empty={empty}>
+      <header className="chat-bar">
+        {renaming && chat ? (
+          <input className="chat-title-input" autoFocus defaultValue={chat.title} aria-label="Chat name" onFocus={(event) => event.target.select()}
+            onBlur={(event) => { const title = event.target.value.trim(); if (title) updateChat(chat.id, (current) => ({ ...current, title })); setRenaming(false) }}
+            onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.value = chat.title; event.currentTarget.blur() } else if (event.key === 'Enter') event.currentTarget.blur() }} />
+        ) : <h1 className="chat-title" onDoubleClick={() => chat && setRenaming(true)}>{chat?.title ?? ''}</h1>}
+        <div className="chat-bar-actions">
+          {chat && <button type="button" className="icon-button" aria-label="New chat" title="New chat" onClick={() => planner.navigate('chat')}><MessageSquarePlus size={16} /></button>}
+          {chat && <button type="button" ref={more} className="icon-button" aria-label="Chat actions" onClick={() => more.current && menu.openAt(more.current)}><MoreHorizontal size={16} /></button>}
         </div>
-        <p className="chat-privacy">Each question sends the matching note excerpts to your AI provider.</p>
-      </form>
+        {menu.menu}
+      </header>
+      {param && !chat && <p className="notice">This chat was deleted.</p>}
+
+      {empty ? (
+        <div className="chat-start">
+          <h2>What do you want to know?</h2>
+          {composer}
+          <div className="chat-suggestions">
+            {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} className="chat-suggestion" disabled={!ready} onClick={() => submit(suggestion)}>{suggestion}</button>)}
+          </div>
+        </div>
+      ) : <>
+        <div className="chat-thread" aria-live="polite">
+          {chat!.messages.map((message, index) => message.role === 'user' ? (
+            <div className="chat-turn chat-user" key={index}>
+              <div className="chat-bubble">{message.content}</div>
+              <MessageTools text={message.content} />
+            </div>
+          ) : (
+            <div className="chat-turn chat-assistant" key={index}>
+              <div className="chat-answer">
+                {message.content
+                  ? <MarkdownView text={message.content} backlinks onOpenDay={planner.openDay} />
+                  : message.status === 'streaming' && <span className="chat-typing" aria-label="Thinking"><i /><i /><i /></span>}
+              </div>
+              {message.status === 'stopped' && <p className="chat-status">Stopped.</p>}
+              {message.status === 'error' && <p className="chat-status chat-error" role="alert">{message.error}</p>}
+              {message.status !== 'streaming' && (
+                <MessageTools text={message.content} onRetry={index === chat!.messages.length - 1 ? retry : undefined}>
+                  {citedDays(message).slice(0, 8).map((day) => (
+                    <button type="button" key={day} className="chat-source" onClick={() => planner.openDay(day)}><CalendarDays size={12} /> {SHORT.format(dateFromDay(day))}</button>
+                  ))}
+                </MessageTools>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="chat-dock">
+          {!atBottom && (
+            <button type="button" className="chat-jump" aria-label="Jump to latest" onClick={() => toBottom(true)}><ArrowDown size={16} /></button>
+          )}
+          {composer}
+        </div>
+      </>}
+    </div>
+  )
+}
+
+/** Copy and retry buttons under a message, plus any sources. */
+function toBottom(smooth = false) {
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+}
+
+function MessageTools({ text, onRetry, children }: { text: string; onRetry?: () => void; children?: ReactNode }) {
+  const [copied, setCopied] = useState(false)
+  if (!text && !onRetry) return null
+  return (
+    <div className="chat-tools">
+      {text && (
+        <button type="button" className="icon-button" aria-label={copied ? 'Copied' : 'Copy'} title={copied ? 'Copied' : 'Copy'}
+          onClick={() => { void navigator.clipboard?.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500) }}>
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+        </button>
+      )}
+      {onRetry && <button type="button" className="icon-button" aria-label="Try again" title="Try again" onClick={onRetry}><RotateCcw size={14} /></button>}
+      {children}
     </div>
   )
 }
@@ -198,15 +269,29 @@ function ChatPage({ param }: { param?: string }) {
 function ChatNav() {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
+  const [searching, setSearching] = useState(false)
+  const [query, setQuery] = useState('')
   const active = planner.route.page === 'chat' ? planner.route.param ?? 'new' : ''
-  const recent = [...chats].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt).slice(0, 12)
+  const needle = query.trim().toLowerCase()
+  const matches = [...chats].sort((a, b) => b.updatedAt - a.updatedAt)
+    .filter((chat) => !needle || chat.title.toLowerCase().includes(needle) || chat.messages.some((message) => message.content.toLowerCase().includes(needle)))
+  const pinned = matches.filter((chat) => chat.pinned)
+  const recent = matches.filter((chat) => !chat.pinned)
   return (
     <nav className="nav-list nav-chats" aria-label="Chats">
-      <div className="nav-heading"><span>Chats</span></div>
       <button type="button" className={active === 'new' ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('chat')}>
         <MessageSquarePlus size={17} strokeWidth={1.75} /><span>New chat</span>
       </button>
+      <button type="button" className="nav-item" aria-pressed={searching} onClick={() => { setSearching(!searching); setQuery('') }}>
+        <Search size={17} strokeWidth={1.75} /><span>Search chats</span>
+      </button>
+      {searching && <input className="nav-chat-search" autoFocus placeholder="Search" value={query} aria-label="Search chats"
+        onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearching(false); setQuery('') } }} />}
+      {pinned.length > 0 && <div className="nav-heading">Pinned</div>}
+      {pinned.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
+      {recent.length > 0 && <div className="nav-heading">{needle ? 'Results' : 'Recents'}</div>}
       {recent.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
+      {needle && !matches.length && <p className="nav-empty">No chats match.</p>}
     </nav>
   )
 }
@@ -216,15 +301,7 @@ function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
   const [renaming, setRenaming] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
   const remove = () => { deleteChat(chat.id); if (active) planner.navigate('chat') }
-  const context = useContextMenu(() => [
-    [
-      { label: 'Open', icon: <MessageSquare size={15} />, run: () => planner.navigate('chat', chat.id) },
-      { label: 'Rename', icon: <Pencil size={15} />, run: () => setRenaming(true) },
-      { label: chat.pinned ? 'Unpin' : 'Pin to top', icon: chat.pinned ? <PinOff size={15} /> : <Pin size={15} />, run: () => updateChat(chat.id, (current) => ({ ...current, pinned: !current.pinned || undefined })) },
-      { label: 'Copy as Markdown', icon: <Copy size={15} />, run: () => void navigator.clipboard?.writeText(chatMarkdown(chat)) },
-    ],
-    [{ label: 'Delete', icon: <Trash2 size={15} />, danger: true, run: remove }],
-  ], `Actions for ${chat.title}`)
+  const context = useContextMenu(() => chatActions(chat, { rename: () => setRenaming(true), remove, open: () => planner.navigate('chat', chat.id) }), `Actions for ${chat.title}`)
   if (renaming) {
     return (
       <form className="nav-chat nav-chat-rename" onSubmit={(event) => { event.preventDefault(); setRenaming(false) }}>
@@ -237,7 +314,7 @@ function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
   return (
     <div className="nav-chat" data-menu={context.open} onContextMenu={context.onContextMenu}>
       <button type="button" className={active ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('chat', chat.id)} onDoubleClick={() => setRenaming(true)} title={chat.title}>
-        {chat.pinned ? <Pin size={17} strokeWidth={1.75} /> : <MessageSquare size={17} strokeWidth={1.75} />}<span>{chat.title}</span>
+        <span>{chat.title}</span>
       </button>
       <button type="button" ref={more} className="nav-chat-more" aria-label={`More actions for ${chat.title}`} onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={14} /></button>
       {context.menu}
@@ -261,7 +338,7 @@ export const aiChat: PlannerPlugin = {
     <div className="pv-chat pv-chat-user">What did I do last week?</div>
     <div className="pv-chat pv-anim-appear">You finished the essay draft on <u>Dec 3</u> and met Sam on <u>Dec 5</u>.</div>
   </>,
-  pages: [{ id: 'chat', label: 'Ask your notes', Icon: MessageSquare, emoji: '💬', hidden: true, Component: ChatPage,
+  pages: [{ id: 'chat', label: 'Ask your notes', Icon: MessageSquare, emoji: '💬', hidden: true, wide: true, Component: ChatPage,
     crumb: (param) => readStored<Chat[]>(`open-planner:plugin:${ID}:chats`, EMPTY).find((chat) => chat.id === param)?.title ?? 'New chat' }],
   SidebarSection: ChatNav,
   Settings: AiSettings,
