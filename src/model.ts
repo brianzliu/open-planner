@@ -53,7 +53,23 @@ export type PlannerEvent = {
   block?: boolean
   auto?: boolean
   color?: string
+  /** Who organized it, for events from Google Calendar. */
+  organizer?: string
+  attendees?: Attendee[]
+  /** A video-call link. */
+  conference?: string
+  /** Ask Google Calendar to create a Meet link when saving. */
+  addConference?: boolean
+  links?: string[]
+  /** Shows as free, so it doesn't block time. */
+  free?: boolean
+  visibility?: 'public' | 'private'
+  /** Minutes before the start. Unset uses the calendar's default. */
+  reminders?: number[]
+  /** Days skipped in a repeating local event. */
+  exdates?: string[]
 }
+export type Attendee = { email: string; name?: string; status?: 'needsAction' | 'declined' | 'tentative' | 'accepted'; organizer?: boolean }
 export type EventDraft = Omit<PlannerEvent, 'id' | 'calendarName' | 'readOnly' | 'recurringEventId'>
 export type Decoration = { start: string; end: string; label: string }
 

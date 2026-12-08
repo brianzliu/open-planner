@@ -16,6 +16,8 @@ type CalendarProps = {
   onViewChange: (view: View) => void
   onSave: (draft: EventDraft, existing?: PlannerEvent) => Promise<void>
   onDelete: (event: PlannerEvent) => Promise<void>
+  /** Bring back a deleted event for Undo. Defaults to saving it again. */
+  onRestore?: (event: PlannerEvent) => Promise<void>
   pendingTask: (TaskDrag & { taskId?: string; key: number }) | null
   onTaskHandled?: () => void
   calendars: CalendarSource[]
@@ -149,7 +151,7 @@ function isTyping(target: EventTarget | null) {
 }
 
 export function Calendar({
-  events, date, onDateChange, view, onViewChange, onSave, onDelete, pendingTask, onTaskHandled, calendars,
+  events, date, onDateChange, view, onViewChange, onSave, onDelete, onRestore, pendingTask, onTaskHandled, calendars,
   selectedCalendarId, dragType, decorations = [], allowBlocks, completedTaskIds, onToggleTask, eventActions,
 }: CalendarProps) {
   const [editor, setEditor] = useState<EditorState | null>(null)
@@ -207,12 +209,12 @@ export function Calendar({
       await Promise.all(removable.map((event) => onDelete(event)))
       setToast({
         message: removable.length === 1 ? `Deleted “${removable[0].title || 'Untitled'}”` : `Deleted ${removable.length} events`,
-        undo: async () => { await Promise.all(removable.map((event) => onSave(draftOf(event)))) },
+        undo: async () => { await Promise.all(removable.map((event) => onRestore ? onRestore(event) : onSave(draftOf(event)))) },
       })
     } catch (failure) {
       setToast({ message: failure instanceof Error ? failure.message : 'Could not delete.' })
     }
-  }, [onDelete, onSave])
+  }, [onDelete, onSave, onRestore])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

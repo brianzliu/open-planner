@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, plannedFields,
+  calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, plannedFields, shiftDay,
   type Entries, type EventDraft, type LegacyDayEntry, type PlannerEvent, type Task, type TaskList,
 } from './model'
 import { readStored, useStored, writeStored } from './storage'
 import { useGoogleCalendar } from './useGoogleCalendar'
+import { expandRepeats, occurrenceDay } from './repeat'
+import { useEventReminders } from './reminders'
 import type { PlannerPlugin } from './plugins/types'
 
 export const KEYS = {
@@ -186,6 +188,26 @@ export function updateLocalEvents(update: (events: PlannerEvent[]) => PlannerEve
   writeStored(KEYS.events, update, EMPTY_EVENTS)
 }
 
+function shiftSeries(master: PlannerEvent, occurrence: PlannerEvent, draft: EventDraft) {
+  if (draft.allDay !== master.allDay) {
+    // Switching between all-day and timed keeps the series on its first day.
+    const first = occurrenceDay(master)
+    if (draft.allDay) return { start: first, end: shiftDay(first, Math.max(1, Math.round((dateFromDay(draft.end).getTime() - dateFromDay(draft.start).getTime()) / 86_400_000))) }
+    const start = new Date(draft.start)
+    const date = dateFromDay(first)
+    date.setHours(start.getHours(), start.getMinutes())
+    return { start: date.toISOString(), end: new Date(date.getTime() + new Date(draft.end).getTime() - start.getTime()).toISOString() }
+  }
+  if (draft.allDay) {
+    const days = Math.round((dateFromDay(draft.start).getTime() - dateFromDay(occurrence.start).getTime()) / 86_400_000)
+    const length = Math.round((dateFromDay(draft.end).getTime() - dateFromDay(draft.start).getTime()) / 86_400_000)
+    const start = shiftDay(master.start, days)
+    return { start, end: shiftDay(start, length) }
+  }
+  const start = new Date(new Date(master.start).getTime() + new Date(draft.start).getTime() - new Date(occurrence.start).getTime())
+  return { start: start.toISOString(), end: new Date(start.getTime() + new Date(draft.end).getTime() - new Date(draft.start).getTime()).toISOString() }
+}
+
 /* ——— Plugins ——— */
 
 let registry: PlannerPlugin[] = []
@@ -267,7 +289,11 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   const google = useGoogleCalendar(clientId, range.start.getTime(), range.end.getTime())
   const taskRequest = useRef(0)
   const icsOn = enabled.some((plugin) => plugin.id === 'ics')
-  const events = useMemo(() => [...localEvents, ...google.events, ...(icsOn ? icsEvents : [])], [localEvents, google.events, icsEvents, icsOn])
+  const windowFrom = [dayKey(range.start), shiftDay(day, -7), shiftDay(today, -7)].sort()[0]
+  const windowTo = [dayKey(range.end), shiftDay(day, 42), shiftDay(today, 42)].sort().at(-1)!
+  const expanded = useMemo(() => expandRepeats(localEvents, windowFrom, windowTo), [localEvents, windowFrom, windowTo])
+  const events = useMemo(() => [...expanded, ...google.events, ...(icsOn ? icsEvents : [])], [expanded, google.events, icsEvents, icsOn])
+  useEventReminders(expanded)
   const pages = enabled.flatMap((plugin) => plugin.pages ?? [])
   const home: Route = pages.some((page) => page.id === 'today') ? { page: 'today' }
     : pages.some((page) => page.id === 'tasks') ? { page: 'tasks', param: 'my-day' } : { page: 'calendar' }
@@ -315,6 +341,15 @@ function usePlannerState(plugins: PlannerPlugin[]) {
       await google.save({ ...draft, calendarId }, existing)
       return
     }
+    const master = existing?.recurringEventId && localEvents.find((event) => event.id === existing.recurringEventId)
+    if (existing && master) {
+      // An occurrence of a repeating event: move the whole series by the same amount.
+      const repeats = !!draft.recurrence?.length
+      const times = repeats ? shiftSeries(master, existing, draft) : { start: draft.start, end: draft.end }
+      const saved = { ...eventFromDraft(draft, master.id), ...times, exdates: repeats ? master.exdates : undefined }
+      updateLocalEvents((previous) => previous.map((event) => event.id === master.id ? saved : event))
+      return
+    }
     const saved = { ...eventFromDraft(draft, existing?.id), auto: existing?.auto && draft.start === existing.start ? existing.auto : undefined }
     updateLocalEvents((previous) => existing
       ? previous.map((event) => event.id === existing.id ? saved : event)
@@ -326,12 +361,30 @@ function usePlannerState(plugins: PlannerPlugin[]) {
       await google.remove(event)
       return
     }
+    if (event.recurringEventId) {
+      // Skip just this day of a repeating event.
+      const skipped = occurrenceDay(event)
+      updateLocalEvents((previous) => previous.map((current) => current.id === event.recurringEventId ? { ...current, exdates: [...(current.exdates ?? []), skipped] } : current))
+      return
+    }
     updateLocalEvents((previous) => previous.filter((current) => current.id !== event.id))
+  }
+
+  /** Bring back a deleted event, for Undo. */
+  async function restoreEvent(event: PlannerEvent) {
+    const local = !event.calendarId || event.calendarId === LOCAL_CALENDAR
+    if (local && event.recurringEventId && localEvents.some((current) => current.id === event.recurringEventId)) {
+      const skipped = occurrenceDay(event)
+      updateLocalEvents((previous) => previous.map((current) => current.id === event.recurringEventId ? { ...current, exdates: current.exdates?.filter((day) => day !== skipped) } : current))
+      return
+    }
+    const { id: _id, calendarName: _name, readOnly: _readOnly, recurringEventId: _recurring, ...draft } = event
+    await saveEvent(draft)
   }
 
   return {
     today, day, setDay, route: current, navigate, openDay, schedule, pendingTask, clearPendingTask: () => setPendingTask(null),
-    calendarDate, setCalendarDate, calendarView, setCalendarView, google, clientId, setClientId, events, saveEvent, deleteEvent,
+    calendarDate, setCalendarDate, calendarView, setCalendarView, google, clientId, setClientId, events, saveEvent, deleteEvent, restoreEvent,
     selectedTaskId, selectTask, pages, enabled,
   }
 }

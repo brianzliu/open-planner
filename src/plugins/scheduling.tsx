@@ -98,7 +98,7 @@ export function scheduleTasks(tasks: Task[], events: PlannerEvent[], options: {
   const lastDay = dayKey(addDays(options.from, options.days - 1))
   const startAt = Math.ceil(options.from.getTime() / (15 * MINUTE)) * 15 * MINUTE
   const timed = events.filter((event) => !event.allDay)
-  const busy: Interval[] = timed.filter((event) => !event.block)
+  const busy: Interval[] = timed.filter((event) => !event.block && !event.free)
     .map((event): Interval => [new Date(event.start).getTime(), new Date(event.end).getTime()])
   if (isPluginOn('buffers')) for (const decoration of bufferDecorations(timed)) busy.push([new Date(decoration.start).getTime(), new Date(decoration.end).getTime()])
   const blocks = isPluginOn('time-blocking') ? timed.filter((event) => event.block) : []

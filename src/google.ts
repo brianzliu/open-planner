@@ -1,5 +1,5 @@
 import { addDays, dateFromDay, dayKey } from './model'
-import type { EventDraft, PlannerEvent } from './model'
+import type { Attendee, EventDraft, PlannerEvent } from './model'
 
 const IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client'
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3'
@@ -157,7 +157,25 @@ interface GoogleEventResource {
   location?: string
   recurrence?: string[]
   recurringEventId?: string
+  colorId?: string
+  transparency?: 'opaque' | 'transparent'
+  visibility?: 'default' | 'public' | 'private' | 'confidential'
+  organizer?: { email?: string; displayName?: string; self?: boolean }
+  attendees?: { email?: string; displayName?: string; responseStatus?: Attendee['status']; organizer?: boolean; resource?: boolean }[]
+  hangoutLink?: string
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
+  reminders?: { useDefault?: boolean; overrides?: { method?: string; minutes?: number }[] }
+  extendedProperties?: { private?: Record<string, string> }
 }
+
+/** Google Calendar's event colors, by colorId. */
+export const GOOGLE_EVENT_COLORS: Record<string, { name: string; hex: string }> = {
+  '1': { name: 'Lavender', hex: '#7986cb' }, '2': { name: 'Sage', hex: '#33b679' }, '3': { name: 'Grape', hex: '#8e24aa' },
+  '4': { name: 'Flamingo', hex: '#e67c73' }, '5': { name: 'Banana', hex: '#f6bf26' }, '6': { name: 'Tangerine', hex: '#f4511e' },
+  '7': { name: 'Peacock', hex: '#039be5' }, '8': { name: 'Graphite', hex: '#616161' }, '9': { name: 'Blueberry', hex: '#3f51b5' },
+  '10': { name: 'Basil', hex: '#0b8043' }, '11': { name: 'Tomato', hex: '#d50000' },
+}
+const LINKS_KEY = 'openPlannerLinks'
 
 interface Page<T> {
   items?: T[]
@@ -259,6 +277,16 @@ function normalizeEvent(event: GoogleEventResource, calendar: GoogleCalendar): P
     recurringEventId: event.recurringEventId,
     timeZone: event.start?.timeZone,
     endTimeZone: event.end?.timeZone,
+    color: event.colorId ? GOOGLE_EVENT_COLORS[event.colorId]?.hex : undefined,
+    free: event.transparency === 'transparent' || undefined,
+    visibility: event.visibility === 'public' || event.visibility === 'private' ? event.visibility : event.visibility === 'confidential' ? 'private' : undefined,
+    organizer: event.organizer?.displayName || event.organizer?.email,
+    attendees: event.attendees?.filter((attendee) => attendee.email && !attendee.resource).map((attendee) => ({
+      email: attendee.email!, name: attendee.displayName, status: attendee.responseStatus, organizer: attendee.organizer,
+    })),
+    conference: event.hangoutLink ?? event.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video')?.uri,
+    reminders: event.reminders?.useDefault === false ? (event.reminders.overrides ?? []).map((reminder) => reminder.minutes ?? 0) : undefined,
+    links: event.extendedProperties?.private?.[LINKS_KEY]?.split('\n').filter(Boolean) || undefined,
   }
 }
 
@@ -310,15 +338,30 @@ export async function saveGoogleEvent(token: string, draft: EventDraft, existing
   }
 
   const converting = existing !== undefined && existing.allDay !== draft.allDay
+  const colorId = Object.entries(GOOGLE_EVENT_COLORS).find(([, color]) => color.hex === draft.color)?.[0]
+  const attendeesChanged = JSON.stringify(draft.attendees ?? []) !== JSON.stringify(existing?.attendees ?? [])
+  const conferenceRemoved = !!existing?.conference && !draft.conference
   const body = JSON.stringify({
     summary: draft.title,
     start: eventTime(draft.start, draft.allDay, draft.timeZone ?? existing?.timeZone, converting),
     end: eventTime(draft.end, draft.allDay, draft.endTimeZone ?? existing?.endTimeZone, converting),
-    description: draft.description,
-    location: draft.location,
-    recurrence: existing?.recurringEventId ? undefined : draft.recurrence,
+    description: draft.description ?? (existing?.description ? '' : undefined),
+    location: draft.location ?? (existing?.location ? '' : undefined),
+    recurrence: existing?.recurringEventId ? undefined : draft.recurrence ?? (existing?.recurrence ? [] : undefined),
+    colorId: colorId ?? (existing?.color ? null : undefined),
+    transparency: draft.free ? 'transparent' : 'opaque',
+    visibility: draft.visibility ?? 'default',
+    attendees: attendeesChanged ? (draft.attendees ?? []).map((attendee) => ({ email: attendee.email, displayName: attendee.name, responseStatus: attendee.status, organizer: attendee.organizer })) : undefined,
+    reminders: draft.reminders ? { useDefault: false, overrides: draft.reminders.map((minutes) => ({ method: 'popup', minutes })) } : { useDefault: true },
+    extendedProperties: { private: { [LINKS_KEY]: (draft.links ?? []).join('\n') } },
+    conferenceData: draft.addConference && !draft.conference
+      ? { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } }
+      : conferenceRemoved ? null : undefined,
   })
-  const path = existing ? eventPath(calendarId, existing.id) : calendarEventsPath(calendarId)
+  const query = new URLSearchParams()
+  if (draft.addConference || conferenceRemoved) query.set('conferenceDataVersion', '1')
+  if (attendeesChanged) query.set('sendUpdates', 'all')
+  const path = `${existing ? eventPath(calendarId, existing.id) : calendarEventsPath(calendarId)}${query.size ? `?${query}` : ''}`
   const resource = await googleRequest<GoogleEventResource>(token, path, { method: existing ? 'PATCH' : 'POST', body })
   const event = normalizeEvent(resource, { id: calendarId, name: existing?.calendarName ?? 'Google Calendar', writable: true })
   if (!event) throw new GoogleCalendarError('Refresh Google Calendar to see the saved event.')
