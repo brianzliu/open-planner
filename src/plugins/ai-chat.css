@@ -88,6 +88,13 @@
 .md-table td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 
 /* Sidebar */
+@media (width > 760px) {
+  .nav-chats { position: relative; }
+  .nav-chats::before {
+    content: ""; position: absolute; inset: -8px 10px auto;
+    border-top: 1px solid var(--line);
+  }
+}
 .nav-chat .nav-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-chat-heading { margin-top: 10px; }
 .nav-chat-actions { display: flex; align-items: center; gap: 2px; min-width: 0; }
