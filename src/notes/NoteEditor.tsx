@@ -51,6 +51,7 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
   const tasks = useTasks()
   const entries = useEntries()
   const [editing, setEditing] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [caret, setCaret] = useState(0)
   const [slash, setSlash] = useState<Slash | null>(null)
   const [active, setActive] = useState(0)
@@ -59,7 +60,7 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
   const pendingCaret = useRef<number | null>(null)
   const commands = markdown ? [...CORE_COMMANDS, ...plugins.flatMap((plugin) => plugin.noteCommands ?? [])] : []
   const matches = slash ? commands.filter((command) => `${command.id} ${command.label} ${command.keywords ?? ''}`.toLowerCase().includes(slash.query.toLowerCase())) : []
-  const showRendered = markdown && !editing && value.trim()
+  const showRendered = markdown && preview
   const lineIndex = value.slice(0, caret).split('\n').length - 1
   const currentLine = value.split('\n')[lineIndex] ?? ''
 
@@ -102,7 +103,9 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (slash && matches.length) {
+    const { selectionStart, selectionEnd } = event.currentTarget
+    const hasSelection = selectionStart !== selectionEnd
+    if (!hasSelection && slash && matches.length) {
       if (event.key === 'ArrowDown') { event.preventDefault(); setActive((active + 1) % matches.length); return }
       if (event.key === 'ArrowUp') { event.preventDefault(); setActive((active - 1 + matches.length) % matches.length); return }
       if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); apply(matches[active]); return }
@@ -112,8 +115,7 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
       else if (markdown) area.current?.blur()
       return
     }
-    if (markdown && event.key === 'Enter' && !event.shiftKey) {
-      const { selectionStart } = event.currentTarget
+    if (markdown && !hasSelection && event.key === 'Enter' && !event.shiftKey) {
       const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1
       const line = value.slice(lineStart, selectionStart)
       const list = line.match(/^(\s*)([-*] \[[ xX]\] |[-*] |(\d+)\. |> )(.*)$/)
@@ -137,55 +139,59 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
     onChange(lines.join('\n'))
   }
 
-  function startEditing() {
-    setEditing(true)
-    pendingCaret.current = value.length
-    requestAnimationFrame(() => area.current?.focus())
-  }
-
-  if (showRendered) {
-    return (
-      <div className="note-rendered" role="button" tabIndex={0} aria-label="Edit notes" onClick={(event) => {
-        if (!(event.target as HTMLElement).closest('a, button')) startEditing()
-      }} onKeyDown={(event) => { if (event.key === 'Enter' && event.target === event.currentTarget) startEditing() }}>
-        <MarkdownView text={value} backlinks={backlinks} math={math} onOpenDay={planner.openDay} onToggleLine={toggleLine} />
-      </div>
-    )
+  function togglePreview() {
+    setPreview(!showRendered)
+    setSlash(null)
   }
 
   return (
     <div className="note-editor" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) { setEditing(false); setSlash(null) }
     }}>
-      <textarea ref={area} aria-labelledby={labelledBy} placeholder={markdown ? `${placeholder} Type “/” for commands.` : placeholder} value={value}
-        onFocus={() => setEditing(true)}
-        onKeyDown={onKeyDown}
-        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-        onChange={(event) => {
-          const { value: next, selectionStart } = event.currentTarget
-          setEditing(true)
-          setCaret(selectionStart)
-          onChange(next)
-          detectSlash(next, selectionStart)
-        }} />
-      <div ref={mirror} className="note-mirror" aria-hidden="true" />
-      {slash && matches.length > 0 && (
-        <div className="slash-menu" role="listbox" aria-label="Commands" style={{ top: slash.top, left: slash.left }} onMouseDown={(event) => event.preventDefault()}>
-          <p className="slash-heading">Basic blocks</p>
-          {matches.map((command, index) => (
-            <button type="button" role="option" aria-selected={index === active} key={command.id} className="slash-item" data-active={index === active}
-              onMouseEnter={() => setActive(index)} onClick={() => apply(command)}>
-              <span className="slash-label">{command.label}</span><span className="slash-hint">{command.hint}</span>
-            </button>
-          ))}
+      {markdown && <button type="button" className="note-mode link-button" onClick={togglePreview}>
+        {showRendered ? 'Edit Markdown' : 'Preview Markdown'}
+      </button>}
+      {showRendered ? (
+        <div className="note-rendered">
+          <MarkdownView text={value} backlinks={backlinks} math={math} onOpenDay={planner.openDay} onToggleLine={toggleLine} />
         </div>
-      )}
-      {suggest && editing && !slash && (
-        <Suggestions tasks={tasks} entries={entries} query={currentLine} date={day ?? dayKey(new Date())} onSelect={(text) => {
-          const lines = value.split('\n')
-          lines[lineIndex] = text
-          onChange(lines.join('\n'))
-        }} />
+      ) : (
+        <div className="note-source">
+          <textarea ref={area} aria-labelledby={labelledBy} placeholder={markdown ? `${placeholder} Type “/” for commands.` : placeholder} value={value}
+            onFocus={() => setEditing(true)}
+            onKeyDown={onKeyDown}
+            onSelect={(event) => {
+              const { selectionStart, selectionEnd } = event.currentTarget
+              setCaret(selectionStart)
+              if (selectionStart !== selectionEnd) setSlash(null)
+            }}
+            onChange={(event) => {
+              const { value: next, selectionStart } = event.currentTarget
+              setEditing(true)
+              setCaret(selectionStart)
+              onChange(next)
+              detectSlash(next, selectionStart)
+            }} />
+          <div ref={mirror} className="note-mirror" aria-hidden="true" />
+          {slash && matches.length > 0 && (
+            <div className="slash-menu" role="listbox" aria-label="Commands" style={{ top: slash.top, left: slash.left }} onMouseDown={(event) => event.preventDefault()}>
+              <p className="slash-heading">Basic blocks</p>
+              {matches.map((command, index) => (
+                <button type="button" role="option" aria-selected={index === active} key={command.id} className="slash-item" data-active={index === active}
+                  onMouseEnter={() => setActive(index)} onClick={() => apply(command)}>
+                  <span className="slash-label">{command.label}</span><span className="slash-hint">{command.hint}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {suggest && editing && !slash && (
+            <Suggestions tasks={tasks} entries={entries} query={currentLine} date={day ?? dayKey(new Date())} onSelect={(text) => {
+              const lines = value.split('\n')
+              lines[lineIndex] = text
+              onChange(lines.join('\n'))
+            }} />
+          )}
+        </div>
       )}
     </div>
   )

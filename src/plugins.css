@@ -86,8 +86,8 @@
 }
 .note-editor textarea, .note-rendered { display: block; width: 100%; min-height: 120px; padding: 3px 2px; border: 0; outline: 0; resize: none; background: transparent; line-height: 1.6; field-sizing: content; }
 .notes-panel .note-editor textarea, .notes-panel .note-rendered { min-height: 220px; }
-.note-rendered { cursor: text; border-radius: 4px; }
-.note-rendered:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.note-mode { display: block; margin: 0 0 6px 2px; font-size: 12px; }
+.note-source { position: relative; }
 .markdown > * { margin: 0; }
 .markdown p, .markdown li { overflow-wrap: anywhere; }
 .markdown .md-heading { margin: 1em 0 2px; color: var(--ink-strong); font-weight: 600; line-height: 1.3; }
