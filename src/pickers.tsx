@@ -14,7 +14,7 @@ export function Popover({ anchor, onClose, children, className = '', width }: {
   anchor: RefObject<HTMLElement | null>; onClose: () => void; children: ReactNode; className?: string; width?: number
 }) {
   const panel = useRef<HTMLDivElement>(null)
-  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
+  const [style, setStyle] = useState<CSSProperties>({ opacity: 0 })
   useLayoutEffect(() => {
     function place() {
       const box = anchor.current?.getBoundingClientRect()

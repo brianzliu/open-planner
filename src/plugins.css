@@ -518,3 +518,21 @@
 }
 .note-toolbar-show:hover { background: var(--hover); color: var(--ink); }
 .link-popover form { display: grid; gap: 4px; }
+.link-popover-actions { display: flex; align-items: center; gap: 4px; }
+.link-popover-actions .field-help { flex: 1; }
+.link-popover-actions a { text-decoration: none; color: var(--ink); }
+.note-context-menu {
+  position: fixed; z-index: 120; width: 248px; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 4px;
+  background: var(--surface); border-radius: 8px; box-shadow: var(--popover-shadow); font-size: 14px; animation: pop .08s ease-out;
+}
+.note-context-group + .note-context-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.note-context-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 28px; padding: 3px 8px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer;
+}
+.note-context-item svg { flex: none; color: var(--muted); }
+.note-context-item span { flex: 1; }
+.note-context-item kbd { color: var(--faint); font: 12px var(--mono); }
+.note-context-item:hover, .note-context-item:focus-visible { background: var(--hover); outline: 0; }
+.note-context-item[data-active=true] svg { color: var(--accent); }
+.note-context-item[data-active=true] span::after { content: ' ✓'; color: var(--accent); }

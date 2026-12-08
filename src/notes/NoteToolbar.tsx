@@ -7,10 +7,10 @@ import {
 import { Popover } from '../pickers'
 import { usePluginData } from '../planner'
 
-const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+export const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
 /** Formatting buttons above rich text notes. Shown or hidden as it was last left, in whichever note that was. */
-export function NoteToolbar({ editor, math }: { editor: Editor | null; math: boolean }) {
+export function NoteToolbar({ editor, math, onLink }: { editor: Editor | null; math: boolean; onLink: (anchor: DOMRect) => void }) {
   const [shown, setShown] = usePluginData('rich-text', 'toolbar', true)
   const state = useEditorState({
     editor,
@@ -34,7 +34,7 @@ export function NoteToolbar({ editor, math }: { editor: Editor | null; math: boo
       <Tool label="Underline" keys={`${MOD}U`} active={state.underline} onClick={() => chain().toggleUnderline().run()}><Underline size={15} /></Tool>
       <Tool label="Strikethrough" keys={`${MOD}⇧S`} active={state.strike} onClick={() => chain().toggleStrike().run()}><Strikethrough size={15} /></Tool>
       <Tool label="Inline code" keys={`${MOD}E`} active={state.code} onClick={() => chain().toggleCode().run()}><Code size={15} /></Tool>
-      <LinkTool editor={editor} active={state.link} />
+      <Tool label="Link" keys={`${MOD}K`} active={state.link} onClick={(button) => onLink(button.getBoundingClientRect())}><Link2 size={15} /></Tool>
       <span className="note-toolbar-divider" />
       <Tool label="Heading 1" keys="# " active={state.h1} onClick={() => chain().toggleHeading({ level: 1 }).run()}><Heading1 size={15} /></Tool>
       <Tool label="Heading 2" keys="## " active={state.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 size={15} /></Tool>
@@ -52,36 +52,42 @@ export function NoteToolbar({ editor, math }: { editor: Editor | null; math: boo
   )
 }
 
-function Tool({ label, keys, active, onClick, children }: { label: string; keys?: string; active?: boolean; onClick: () => void; children: ReactNode }) {
+function Tool({ label, keys, active, onClick, children }: { label: string; keys?: string; active?: boolean; onClick: (button: HTMLButtonElement) => void; children: ReactNode }) {
   return (
-    <button type="button" className="note-tool" aria-label={label} aria-pressed={active} title={keys ? `${label} (${keys})` : label} onClick={onClick}>
+    <button type="button" className="note-tool" aria-label={label} aria-pressed={active} title={keys ? `${label} (${keys})` : label} onClick={(event) => onClick(event.currentTarget)}>
       {children}
     </button>
   )
 }
 
-function LinkTool({ editor, active }: { editor: Editor; active: boolean }) {
-  const [open, setOpen] = useState(false)
-  const [url, setUrl] = useState('')
-  const trigger = useRef<HTMLButtonElement>(null)
+/** Add, change, or remove the link on the selection. `anchor` is where to show it. */
+export function LinkPopover({ editor, anchor, onClose }: { editor: Editor; anchor: DOMRect; onClose: () => void }) {
+  const active = editor.isActive('link')
+  // The selection as it was when the box opened; typing in the box must not lose it.
+  const [range] = useState(() => ({ from: editor.state.selection.from, to: editor.state.selection.to }))
+  const [url, setUrl] = useState<string>(editor.getAttributes('link').href ?? '')
+  const target = useRef<HTMLElement | null>(null)
+  target.current = { getBoundingClientRect: () => anchor, contains: () => false } as unknown as HTMLElement
   function save() {
-    const href = url.trim()
-    const chain = editor.chain().focus().extendMarkRange('link')
-    if (!href) chain.unsetLink().run()
-    else if (editor.state.selection.empty && !active) chain.insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }).run()
-    else chain.setLink({ href: /^[a-z]+:/i.test(href) ? href : `https://${href}` }).run()
-    setOpen(false)
+    const typed = url.trim()
+    const href = /^[a-z]+:/i.test(typed) ? typed : `https://${typed}`
+    const chain = editor.chain().focus().setTextSelection(range).extendMarkRange('link')
+    if (!typed) chain.unsetLink().run()
+    else if (range.from === range.to && !active) chain.insertContent({ type: 'text', text: typed, marks: [{ type: 'link', attrs: { href } }] }).run()
+    else chain.setLink({ href }).run()
+    onClose()
   }
-  return <>
-    <button ref={trigger} type="button" className="note-tool" aria-label="Link" aria-pressed={active} title="Link"
-      onClick={() => { setUrl(editor.getAttributes('link').href ?? ''); setOpen(!open) }}><Link2 size={15} /></button>
-    {open && (
-      <Popover anchor={trigger} onClose={() => setOpen(false)} className="link-popover" width={280}>
-        <form onSubmit={(event) => { event.preventDefault(); save() }}>
-          <input autoFocus className="math-input" placeholder="Paste a link" aria-label="Link address" value={url} onChange={(event) => setUrl(event.target.value)} />
-          <p className="field-help">↵ to save · leave empty to remove</p>
-        </form>
-      </Popover>
-    )}
-  </>
+  return (
+    <Popover anchor={target} onClose={onClose} className="link-popover" width={300}>
+      <form onSubmit={(event) => { event.preventDefault(); save() }}>
+        <input autoFocus className="math-input" placeholder="Paste or type a link" aria-label="Link address" value={url} onChange={(event) => setUrl(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); save() } }} />
+        <div className="link-popover-actions">
+          <span className="field-help">↵ to save</span>
+          {active && <button type="button" className="button" onClick={() => { editor.chain().focus().setTextSelection(range).extendMarkRange('link').unsetLink().run(); onClose() }}>Remove link</button>}
+          {active && url && <a className="button" href={url} target="_blank" rel="noreferrer">Open</a>}
+        </div>
+      </form>
+    </Popover>
+  )
 }
