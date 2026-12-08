@@ -263,7 +263,7 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   const pages = enabled.flatMap((plugin) => plugin.pages ?? [])
   const home: Route = pages.some((page) => page.id === 'today') ? { page: 'today' }
     : pages.some((page) => page.id === 'tasks') ? { page: 'tasks', param: 'my-day' } : { page: 'calendar' }
-  const corePages = ['calendar', 'history', 'settings']
+  const corePages = ['calendar', 'settings']
   const current = corePages.includes(route.page) || pages.some((page) => page.id === route.page) ? route : home
 
   useEffect(() => {

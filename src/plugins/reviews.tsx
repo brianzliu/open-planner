@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { BarChart3, ChevronLeft, ChevronRight, Moon, Trophy } from 'lucide-react'
+import { BarChart3, Moon, Trophy } from 'lucide-react'
 import { startOfWeek } from '../calendar-dates'
-import { addDays, dateFromDay, dayKey, formatMinutes, shiftDay, type Task } from '../model'
+import { dateFromDay, dayKey, formatMinutes, shiftDay, type Task } from '../model'
 import { appendNotes, carryOver, getTasks, isPlannedOn, plannedDays, readPluginData, updateTask, useLists, usePluginData, usePluginOn, useTasks } from '../planner'
-import { PageHeader, Property } from '../ui'
+import { Property } from '../ui'
 import { HorizontalBars, PairedBars, RatingLines } from './charts'
 import type { FocusSession } from './focus'
 import type { PlannerPlugin } from './types'
@@ -91,28 +91,46 @@ export const dailyReview: PlannerPlugin = {
 
 /* ——— Weekly review ——— */
 
-function WeeklyReview() {
-  const [offset, setOffset] = useState(0)
+type WeeklySettings = { weekday: number }
+/** Monday is 0. The review appears from this day until the week ends. */
+const DEFAULT_WEEKLY: WeeklySettings = { weekday: 4 }
+const WEEKDAY_NAMES = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(2026, 0, 5 + index)))
+
+function useRangeStats(start: string, end: string) {
   const tasks = useTasks()
+  const [sessions] = usePluginData<FocusSession[]>('focus', 'sessions', [])
+  const planned = tasks.filter((task) => plannedDays(task).some((day) => day >= start && day <= end))
+  const done = planned.filter((task) => task.completed)
+  const rangeSessions = sessions.filter((session) => { const day = dayKey(new Date(session.start)); return day >= start && day <= end })
+  return { planned, done, sessions: rangeSessions, focus: rangeSessions.reduce((sum, session) => sum + session.minutes, 0), rate: planned.length ? Math.round(done.length / planned.length * 100) : 0 }
+}
+
+function StatRow({ start, end }: { start: string; end: string }) {
+  const stats = useRangeStats(start, end)
+  const focusOn = usePluginOn('focus')
+  return (
+    <div className="stat-row">
+      <div className="stat"><strong>{stats.planned.length}</strong><span>Planned</span></div>
+      <div className="stat"><strong>{stats.done.length}</strong><span>Done</span></div>
+      <div className="stat"><strong>{stats.rate}%</strong><span>Completion</span></div>
+      {focusOn && <div className="stat"><strong>{formatMinutes(stats.focus)}</strong><span>Focused</span></div>}
+    </div>
+  )
+}
+
+function WeekDetails({ days }: { days: string[] }) {
   const lists = useLists()
   const habitsOn = usePluginOn('habits')
   const moodOn = usePluginOn('mood')
-  const [sessions] = usePluginData<FocusSession[]>('focus', 'sessions', [])
-  const start = addDays(startOfWeek(new Date()), offset * 7)
-  const days = Array.from({ length: 7 }, (_, index) => dayKey(addDays(start, index)))
-  const weekKey = days[0]
+  const { planned, done, sessions } = useRangeStats(days[0], days[6])
   const [reflections, setReflections] = usePluginData<Record<string, string>>('weekly-review', 'reflections', {})
-  const planned = tasks.filter((task) => plannedDays(task).some((day) => day >= days[0] && day <= days[6]))
-  const done = planned.filter((task) => task.completed)
-  const weekSessions = sessions.filter((session) => { const day = dayKey(new Date(session.start)); return day >= days[0] && day <= days[6] })
-  const focusMinutes = weekSessions.reduce((sum, session) => sum + session.minutes, 0)
   const byTask = new Map(getTasks().map((task) => [task.id, task]))
   const timeByList = new Map<string, number>()
   const add = (task: Task | undefined, minutes: number) => {
     const key = task?.listId ?? ''
     timeByList.set(key, (timeByList.get(key) ?? 0) + minutes)
   }
-  if (weekSessions.length) for (const session of weekSessions) add(byTask.get(session.taskId), session.minutes)
+  if (sessions.length) for (const session of sessions) add(byTask.get(session.taskId), session.minutes)
   else for (const task of done) if (task.duration) add(task, task.duration)
   const projectRows = [...timeByList.entries()].map(([id, value]) => {
     const list = lists.find((current) => current.id === id)
@@ -122,60 +140,74 @@ function WeeklyReview() {
   const habitItems = readPluginData<{ id: string; name: string; emoji: string }[]>('habits', 'items', [])
   const habitChecks = readPluginData<Record<string, string[]>>('habits', 'checks', {})
   const moodLog = readPluginData<Record<string, { mood?: number; energy?: number }>>('mood', 'log', {})
-  const rate = planned.length ? Math.round(done.length / planned.length * 100) : 0
+  return <>
+    <section className="review-section">
+      <h3>Planned and done</h3>
+      <PairedBars names={['Planned', 'Done']} data={days.map((day) => ({
+        label: weekdayShort.format(dateFromDay(day)),
+        a: planned.filter((task) => isPlannedOn(task, day)).length,
+        b: done.filter((task) => task.completedAt && dayKey(new Date(task.completedAt)) === day).length,
+      }))} />
+    </section>
+    {projectRows.length > 0 && (
+      <section className="review-section">
+        <h3>Where the time went</h3>
+        <HorizontalBars data={projectRows} format={formatMinutes} />
+      </section>
+    )}
+    {wins.length > 0 && (
+      <section className="review-section">
+        <h3><Trophy size={15} /> Wins</h3>
+        <ul className="win-list">{wins.map((task) => <li key={task.id}>{task.title}</li>)}</ul>
+      </section>
+    )}
+    {habitsOn && habitItems.length > 0 && (
+      <section className="review-section">
+        <h3>Habits</h3>
+        <HorizontalBars data={habitItems.map((habit) => ({ label: `${habit.emoji} ${habit.name}`, value: days.filter((day) => habitChecks[day]?.includes(habit.id)).length }))} format={(value) => `${value}/7`} max={7} />
+      </section>
+    )}
+    {moodOn && days.some((day) => moodLog[day]) && (
+      <section className="review-section">
+        <h3>Mood and energy</h3>
+        <RatingLines days={days.map((day) => weekdayShort.format(dateFromDay(day)))} series={[
+          { name: 'Mood', values: days.map((day) => moodLog[day]?.mood) },
+          { name: 'Energy', values: days.map((day) => moodLog[day]?.energy) },
+        ]} />
+      </section>
+    )}
+    <section className="review-section">
+      <h3>Reflection</h3>
+      <textarea className="text-input reflection" rows={4} placeholder="What worked this week? What will you change next week?"
+        value={reflections[days[0]] ?? ''} onChange={(event) => setReflections({ ...reflections, [days[0]]: event.target.value })} />
+    </section>
+  </>
+}
 
+/** On the chosen day and the rest of that week, a summary of the week at the top of the day. */
+function WeekInReview({ day }: { day: string }) {
+  const [settings] = usePluginData('weekly-review', 'settings', DEFAULT_WEEKLY)
+  const [reviewed, setReviewed] = usePluginData<Record<string, boolean>>('weekly-review', 'reviewed', {})
+  const [open, setOpen] = useState(false)
+  const today = dayKey(new Date())
+  const start = dayKey(startOfWeek(dateFromDay(day)))
+  const days = Array.from({ length: 7 }, (_, index) => shiftDay(start, index))
+  const offset = (dateFromDay(day).getDay() + 6) % 7
+  if (day > today || offset < settings.weekday || reviewed[start]) return null
   return (
-    <>
-      <PageHeader title="Weekly review" subtitle={rangeFormat.formatRange(dateFromDay(days[0]), dateFromDay(days[6]))} actions={<>
-        {offset !== 0 && <button className="button" onClick={() => setOffset(0)}>This week</button>}
-        <button className="icon-button" aria-label="Previous week" onClick={() => setOffset(offset - 1)}><ChevronLeft size={17} /></button>
-        <button className="icon-button" aria-label="Next week" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
-      </>} />
-      <div className="stat-row">
-        <div className="stat"><strong>{planned.length}</strong><span>Planned</span></div>
-        <div className="stat"><strong>{done.length}</strong><span>Done</span></div>
-        <div className="stat"><strong>{rate}%</strong><span>Completion</span></div>
-        <div className="stat"><strong>{formatMinutes(focusMinutes)}</strong><span>Focused</span></div>
+    <section className="review-card" aria-labelledby="week-review-heading">
+      <header>
+        <BarChart3 size={16} />
+        <h2 id="week-review-heading">Your week</h2>
+        <span className="muted">{rangeFormat.formatRange(dateFromDay(days[0]), dateFromDay(days[6]))}</span>
+      </header>
+      <StatRow start={days[0]} end={days[6]} />
+      {open && <WeekDetails days={days} />}
+      <div className="button-row">
+        <button type="button" className="button button-primary" onClick={() => setReviewed({ ...reviewed, [start]: true })}>Done</button>
+        <button type="button" className="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Less' : 'Review the week'}</button>
       </div>
-      <section className="review-section">
-        <h2>Planned and done by day</h2>
-        <PairedBars names={['Planned', 'Done']} data={days.map((day) => ({
-          label: weekdayShort.format(dateFromDay(day)),
-          a: planned.filter((task) => isPlannedOn(task, day)).length,
-          b: done.filter((task) => task.completedAt && dayKey(new Date(task.completedAt)) === day).length,
-        }))} />
-      </section>
-      <section className="review-section">
-        <h2>Where the time went</h2>
-        {projectRows.length ? <HorizontalBars data={projectRows} format={formatMinutes} />
-          : <p className="panel-empty">Use the focus timer or add estimates to completed to-dos to see time by project.</p>}
-        <p className="field-help">{weekSessions.length ? 'From focus timer sessions.' : 'From estimates on completed to-dos.'}</p>
-      </section>
-      <section className="review-section">
-        <h2><Trophy size={16} /> Wins</h2>
-        {wins.length ? <ul className="win-list">{wins.map((task) => <li key={task.id}>{task.title}</li>)}</ul> : <p className="panel-empty">Completed to-dos will show up here.</p>}
-      </section>
-      {habitsOn && habitItems.length > 0 && (
-        <section className="review-section">
-          <h2>Habits</h2>
-          <HorizontalBars data={habitItems.map((habit) => ({ label: `${habit.emoji} ${habit.name}`, value: days.filter((day) => habitChecks[day]?.includes(habit.id)).length }))} format={(value) => `${value}/7`} max={7} />
-        </section>
-      )}
-      {moodOn && days.some((day) => moodLog[day]) && (
-        <section className="review-section">
-          <h2>Mood and energy</h2>
-          <RatingLines days={days.map((day) => weekdayShort.format(dateFromDay(day)))} series={[
-            { name: 'Mood', values: days.map((day) => moodLog[day]?.mood) },
-            { name: 'Energy', values: days.map((day) => moodLog[day]?.energy) },
-          ]} />
-        </section>
-      )}
-      <section className="review-section">
-        <h2>Reflection</h2>
-        <textarea className="text-input reflection" rows={5} placeholder="What worked this week? What will you change next week?"
-          value={reflections[weekKey] ?? ''} onChange={(event) => setReflections({ ...reflections, [weekKey]: event.target.value })} />
-      </section>
-    </>
+    </section>
   )
 }
 
@@ -184,6 +216,17 @@ export const weeklyReview: PlannerPlugin = {
   name: 'Weekly review',
   emoji: '📊',
   category: 'Focus & review',
-  description: 'A weekly page with planned versus done, time per project, your wins, habits, mood, and space to reflect.',
-  pages: [{ id: 'weekly-review', label: 'Weekly review', Icon: BarChart3, emoji: '📊', Component: WeeklyReview }],
+  description: 'At the end of each week, your day opens with what you planned and finished, time per project, wins, and space to reflect.',
+  DayPanel: WeekInReview,
+  OverviewSummary: StatRow,
+  Settings: () => {
+    const [settings, setSettings] = usePluginData('weekly-review', 'settings', DEFAULT_WEEKLY)
+    return (
+      <label className="field">Review the week on
+        <select value={settings.weekday} onChange={(event) => setSettings({ ...settings, weekday: Number(event.target.value) })}>
+          {WEEKDAY_NAMES.map((name, index) => <option key={name} value={index}>{name}</option>)}
+        </select>
+      </label>
+    )
+  },
 }

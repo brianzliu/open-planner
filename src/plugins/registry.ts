@@ -9,6 +9,7 @@ import { issues } from './issues'
 import { backlinks, markdown } from './notes'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
 import { multiDay } from './multi-day'
+import { overview } from './overview'
 import { naturalLanguage, rollover, templates } from './planning'
 import { dailyReview, weeklyReview } from './reviews'
 import { autoSchedule, buffers, timeBlocking } from './scheduling'
@@ -21,6 +22,7 @@ import { habits, journal, mood } from './wellbeing'
 export const PLUGINS: PlannerPlugin[] = [
   dailyPage,
   taskLists,
+  overview,
   estimates,
   multiDay,
   autoSchedule,

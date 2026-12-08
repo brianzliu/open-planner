@@ -1,6 +1,6 @@
 import { CircleCheck, History, NotebookText } from 'lucide-react'
 import { dateFromDay, type Entries, type Task } from './model'
-import './history.css'
+import './suggestions.css'
 
 interface SuggestionsProps {
   tasks: Task[]

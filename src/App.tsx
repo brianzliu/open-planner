@@ -1,5 +1,4 @@
-import { CalendarDays, CircleAlert, Clock3, Settings2 } from 'lucide-react'
-import { History } from './History'
+import { CalendarDays, CircleAlert, Settings2 } from 'lucide-react'
 import { PlannerProvider, usePlanner } from './planner'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -8,12 +7,10 @@ import { PLUGINS } from './plugins/registry'
 import { Slot } from './plugins/Slot'
 import { useStorageError } from './storage'
 import { TaskDetail } from './tasks/TaskDetail'
-import { PageHeader } from './ui'
 import './plugins.css'
 
 const CORE_PAGES = [
   { id: 'calendar', label: 'Calendar', Icon: CalendarDays, wide: true },
-  { id: 'history', label: 'History', Icon: Clock3, wide: false },
 ]
 
 export function App() {
@@ -49,10 +46,6 @@ function Shell() {
           {storageError && <p role="status" className="notice"><CircleAlert size={17} />{storageError}</p>}
           {PluginPage && <PluginPage param={route.param} />}
           {route.page === 'calendar' && <CalendarPage />}
-          {route.page === 'history' && <>
-            <PageHeader title="History" titleId="history-title" />
-            <History onOpenDay={planner.openDay} />
-          </>}
           {route.page === 'settings' && <SettingsPage />}
         </main>
       </div>

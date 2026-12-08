@@ -74,22 +74,22 @@ export const habits: PlannerPlugin = {
   name: 'Habit tracker',
   emoji: '🔥',
   category: 'Focus & review',
-  description: 'Check off daily habits from each day’s properties, keep streaks going, and see them in History.',
+  description: 'Check off daily habits from each day’s properties, keep streaks going, and see them in the week and month views.',
   DayProperty: HabitRow,
   Settings: HabitSettings,
-  HistoryDay: ({ day }) => {
+  OverviewDay: ({ day }) => {
     const [items] = usePluginData<Habit[]>('habits', 'items', [])
     const [checks] = usePluginData<HabitChecks>('habits', 'checks', {})
     const done = items.filter((habit) => checks[day]?.includes(habit.id))
-    return done.length ? <p className="history-extra"><Flame size={14} /> {done.map((habit) => `${habit.emoji} ${habit.name}`).join(' · ')}</p> : null
+    return done.length ? <p className="overview-extra"><Flame size={14} /> {done.map((habit) => `${habit.emoji} ${habit.name}`).join(' · ')}</p> : null
   },
-  HistorySummary: ({ start, end }) => {
+  OverviewSummary: ({ start, end }) => {
     const [items] = usePluginData<Habit[]>('habits', 'items', [])
     const [checks] = usePluginData<HabitChecks>('habits', 'checks', {})
     if (!items.length) return null
     const days = daysBetween(start, end)
     return (
-      <section className="history-panel">
+      <section className="overview-panel">
         <h2><Flame size={15} /> Habits</h2>
         <div className="habit-grid" style={{ gridTemplateColumns: `minmax(120px, auto) repeat(${days.length}, minmax(10px, 18px)) auto` }}>
           {items.map((habit) => <div className="habit-grid-row" key={habit.id}>
@@ -120,7 +120,7 @@ export const mood: PlannerPlugin = {
   name: 'Mood and energy log',
   emoji: '🌤️',
   category: 'Focus & review',
-  description: 'Rate your mood and energy from 1 to 5 each day and see how they trend in History and your weekly review.',
+  description: 'Rate your mood and energy from 1 to 5 each day and see how they trend in the week and month views.',
   DayProperty: ({ day }) => {
     const [log, setLog] = usePluginData<MoodLog>('mood', 'log', {})
     const entry = log[day] ?? {}
@@ -130,18 +130,18 @@ export const mood: PlannerPlugin = {
       <Property icon={<Zap size={15} />} label="Energy"><span className="energy"><Scale label="Energy" icons={['⚡', '⚡', '⚡', '⚡', '⚡']} value={entry.energy} onChange={(value) => set({ energy: value })} /></span></Property>
     </>
   },
-  HistoryDay: ({ day }) => {
+  OverviewDay: ({ day }) => {
     const [log] = usePluginData<MoodLog>('mood', 'log', {})
     const entry = log[day]
     if (!entry?.mood && !entry?.energy) return null
-    return <p className="history-extra">{entry.mood ? <>{MOODS[entry.mood - 1]} Mood {entry.mood}/5</> : null}{entry.mood && entry.energy ? ' · ' : ''}{entry.energy ? <>⚡ Energy {entry.energy}/5</> : null}</p>
+    return <p className="overview-extra">{entry.mood ? <>{MOODS[entry.mood - 1]} Mood {entry.mood}/5</> : null}{entry.mood && entry.energy ? ' · ' : ''}{entry.energy ? <>⚡ Energy {entry.energy}/5</> : null}</p>
   },
-  HistorySummary: ({ start, end }) => {
+  OverviewSummary: ({ start, end }) => {
     const [log] = usePluginData<MoodLog>('mood', 'log', {})
     const days = daysBetween(start, end)
     if (!days.some((day) => log[day]?.mood || log[day]?.energy)) return null
     return (
-      <section className="history-panel">
+      <section className="overview-panel">
         <h2><Smile size={15} /> Mood and energy</h2>
         <RatingLines days={days.map((day) => axisDay.format(dateFromDay(day)))} series={[
           { name: 'Mood', values: days.map((day) => log[day]?.mood) },

@@ -278,7 +278,10 @@
 .stat strong { font-size: 24px; font-weight: 600; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
 .stat span { color: var(--muted); font-size: 12px; }
 .review-section { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); }
-.review-section h2 { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; color: var(--ink-strong); }
+.review-section h2, .review-section h3 { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-strong); }
+.review-card .stat-row { margin: 0; }
+.review-card .review-section { padding: 14px 0 4px; }
+.overview-page .stat-row { margin: 0 0 16px; }
 .win-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .reflection { line-height: 1.6; resize: vertical; }
 .habit-chip {
@@ -295,9 +298,9 @@
 .rating button:hover { opacity: 1; }
 .energy .rating button { font-size: 14px; width: 22px; }
 .energy .rating button[data-on=true] { filter: none; opacity: 1; background: transparent; }
-.history-panel { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.history-panel h2 { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
-.history-extra { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.overview-panel { display: grid; gap: 10px; padding: 0 0 16px; }
+.overview-panel h2 { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.overview-extra { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .habit-grid { display: grid; gap: 3px 3px; align-items: center; font-size: 13px; overflow-x: auto; }
 .habit-grid-row { display: contents; }
 .habit-grid-name { padding-right: 10px; white-space: nowrap; }
@@ -353,7 +356,7 @@
 .accent-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--ink); }
 .segmented-control { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius); background: var(--hover); width: fit-content; }
 .segmented-control button { border: 0; background: none; padding: 4px 12px; border-radius: 4px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
-.segmented-control button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #0f0f0f26; }
+.segmented-control button[aria-checked="true"], .segmented-control button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #0f0f0f26; }
 :root[data-font="serif"] { font-family: "Iowan Old Style", "Charter", "Georgia", ui-serif, serif; }
 :root[data-font="mono"] { font-family: var(--mono); }
 :root[data-font] .page-title, :root[data-font] h1, :root[data-font] h2 { font-family: inherit; }

@@ -56,8 +56,10 @@ export type SlotProps = {
   CalendarPanel: object
   /** Controls in the calendar's event editor. */
   EventActions: { event: PlannerEvent }
-  HistoryDay: { day: string }
-  HistorySummary: { start: string; end: string }
+  /** Under a day in the week and month views. */
+  OverviewDay: { day: string }
+  /** Above the week and month views, for the range shown. */
+  OverviewSummary: { start: string; end: string }
   Settings: object
   Background: object
   Overlay: object
