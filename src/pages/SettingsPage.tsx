@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
 import { PluginBoundary } from '../plugins/Slot'
 import type { PluginCategory } from '../plugins/types'
 import { SETUP_KEY } from '../Setup'
 import { writeStored } from '../storage'
-import { PageHeader, Toggle } from '../ui'
+import { PluginCard } from '../previews/PluginCard'
+import { PageHeader } from '../ui'
 
 export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
 
@@ -31,33 +32,29 @@ function PluginList() {
     {CATEGORIES.map((category) => {
       const group = plugins.filter((plugin) => plugin.category === category)
       if (!group.length) return null
+      const expanded = group.find((plugin) => plugin.id === open && on.has(plugin.id) && plugin.Settings)
+      const Settings = expanded?.Settings
       return (
         <section className="settings-group" key={category} aria-labelledby={`category-${category}`}>
           <h2 id={`category-${category}`}>{category}</h2>
-          <ul className="plugin-list">
+          <ul className="plugin-cards" role={category === 'Layout' ? 'radiogroup' : undefined} aria-labelledby={`category-${category}`}>
             {group.map((plugin) => {
               const active = on.has(plugin.id)
-              const Settings = active ? plugin.Settings : undefined
-              const expanded = open === plugin.id && !!Settings
-              const needs = plugin.requires?.map((id) => names.get(id)).join(', ')
               return (
-                <li key={plugin.id} className="plugin-row" data-on={active}>
-                  <div className="plugin-row-main">
-                    {Settings
-                      ? <button type="button" className="icon-button" aria-label={`${expanded ? 'Hide' : 'Show'} ${plugin.name} settings`} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : plugin.id)}>{expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
-                      : <span className="icon-spacer" />}
-                    <div className="plugin-text">
-                      <strong>{plugin.name}</strong>
-                      <p>{plugin.description}{needs ? ` Needs ${needs}.` : ''}</p>
-                      {plugin.privacy && <p className="plugin-privacy">{plugin.privacy}</p>}
-                    </div>
-                    <Toggle checked={active} label={`${active ? 'Turn off' : 'Turn on'} ${plugin.name}`} onChange={(value) => setPluginEnabled(plugin.id, value)} />
-                  </div>
-                  {expanded && Settings && <div className="plugin-settings"><PluginBoundary name={plugin.name}><Settings /></PluginBoundary></div>}
-                </li>
+                <PluginCard key={plugin.id} plugin={plugin} on={active} radio={category === 'Layout'}
+                  needs={plugin.requires?.map((id) => names.get(id)).join(', ')}
+                  onToggle={(value) => setPluginEnabled(plugin.id, value)}
+                  settingsOpen={expanded?.id === plugin.id}
+                  onSettings={active && plugin.Settings ? () => setOpen(open === plugin.id ? null : plugin.id) : undefined} />
               )
             })}
           </ul>
+          {expanded && Settings && (
+            <div className="plugin-settings-panel">
+              <h3>{expanded.name}</h3>
+              <PluginBoundary name={expanded.name}><Settings /></PluginBoundary>
+            </div>
+          )}
         </section>
       )
     })}

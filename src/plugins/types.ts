@@ -84,6 +84,8 @@ export type PlannerPlugin = {
   parseTitle?: (text: string, today: string) => ParsedTitle | null
   noteCommands?: NoteCommand[]
   decorations?: (events: PlannerEvent[]) => Decoration[]
+  /** A small animated mock-up for the plugin's card in setup and Settings. Drawn at about 300×130 and faded at the bottom. */
+  Preview?: FC
   /** Replaces the core "Planned for" field in the to-do panel. The first enabled plugin that sets it wins. */
   PlannedFor?: FC<{ task: Task }>
 } & { [K in SlotName]?: FC<SlotProps[K]> }

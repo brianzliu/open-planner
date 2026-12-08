@@ -83,7 +83,7 @@ export function Suggestions({ tasks, entries, query, date, onSelect }: Suggestio
           <li key={match.key}>
             <button type="button" className="planner-suggestion" onMouseDown={(event) => event.preventDefault()} onClick={() => onSelect(match.text)}>
               {match.kind === 'Task' ? <CircleCheck size={14} aria-hidden="true" /> : <NotebookText size={14} aria-hidden="true" />}
-              <span className="planner-suggestion-text"><span className="history-visually-hidden">{match.kind}: </span>{match.text}</span>
+              <span className="planner-suggestion-text"><span className="visually-hidden">{match.kind}: </span>{match.text}</span>
               <time className="planner-suggestion-date" dateTime={match.date}>{suggestionDate.format(dateFromDay(match.date))}</time>
             </button>
           </li>
