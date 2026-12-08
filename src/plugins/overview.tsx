@@ -6,6 +6,8 @@ import {
   addTask, getTasks, isPlannedOn, plannedDays, setPlannedDays, sortTasks, toggleTask, updateTask, useEntries, usePlanner, usePluginData, usePluginOn, useTasks,
 } from '../planner'
 import { Checkbox, setTaskDrag } from '../tasks/TaskRow'
+import { taskMenu } from '../tasks/TaskMenu'
+import { useContextMenu } from '../ContextMenu'
 import { PageHeader } from '../ui'
 import { Slot } from './Slot'
 import type { PlannerPlugin } from './types'
@@ -48,12 +50,15 @@ function useDropTarget(day: string) {
 
 function OverviewTask({ task, day, compact }: { task: Task; day: string; compact?: boolean }) {
   const planner = usePlanner()
+  const context = useContextMenu(() => taskMenu(task, planner), `Actions for ${task.title}`)
   return (
-    <li className="overview-task" data-done={task.completed} data-selected={planner.selectedTaskId === task.id} draggable
+    <li className="overview-task" data-done={task.completed} data-selected={planner.selectedTaskId === task.id || context.open} draggable
+      onContextMenu={context.onContextMenu}
       onDragStart={(event) => { setTaskDrag(event, { id: task.id, title: task.title, duration: task.duration }); event.dataTransfer.setData(DAY_DRAG_TYPE, day) }}>
       <Checkbox checked={task.completed} label={task.title} onToggle={() => toggleTask(task.id)} />
       <button type="button" className="overview-task-title" onClick={() => planner.selectTask(task.id)}>{task.title}</button>
       {!compact && task.notes?.trim() && <FileText size={12} className="overview-task-icon" aria-label="Has notes" />}
+      {context.menu}
     </li>
   )
 }

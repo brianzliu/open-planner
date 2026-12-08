@@ -52,13 +52,18 @@
 .nav-chats { margin-top: 14px; }
 .nav-heading { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; color: var(--faint); font-size: 12px; font-weight: 500; }
 .nav-chat { position: relative; }
-.nav-chat .nav-item { width: 100%; padding-right: 26px; }
-.nav-chat-delete {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px;
-  padding: 0; border: 0; border-radius: 4px; background: none; color: var(--faint); opacity: 0; cursor: pointer;
+.nav-chat .nav-item { width: 100%; padding-right: 28px; }
+.nav-chat-more {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 22px; height: 22px;
+  padding: 0; border: 0; border-radius: 5px; background: none; color: var(--faint); opacity: 0; cursor: pointer;
 }
-.nav-chat:hover .nav-chat-delete, .nav-chat-delete:focus-visible { opacity: 1; }
-.nav-chat-delete:hover { background: var(--line); color: var(--ink); }
+.nav-chat:hover .nav-chat-more, .nav-chat[data-menu=true] .nav-chat-more, .nav-chat-more:focus-visible { opacity: 1; }
+.nav-chat-more:hover { background: var(--line); color: var(--ink); }
+.nav-chat[data-menu=true] .nav-item { background: var(--hover); }
+.nav-chat-rename input {
+  width: 100%; min-height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; outline: 0;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14px;
+}
 
 /* Setup and Settings card */
 .pv-chat { align-self: flex-start; max-width: 88%; margin: 4px 0; padding: 5px 9px; border-radius: 10px; background: var(--hover); font-size: 11px; line-height: 1.4; }

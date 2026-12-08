@@ -1,6 +1,10 @@
-import { CalendarClock, Check, FileText } from 'lucide-react'
+import { useRef } from 'react'
+import { CalendarClock, CalendarDays, Check, FileText, MoreHorizontal } from 'lucide-react'
+import { useContextMenu } from '../ContextMenu'
+import { DatePicker } from '../pickers'
+import { taskMenu } from './TaskMenu'
 import { dateFromDay, dayKey, dueLabel, TASK_DRAG_TYPE, type Task, type TaskDrag } from '../model'
-import { toggleTask, usePlanner } from '../planner'
+import { planOn, toggleTask, updateTask, usePlanner } from '../planner'
 import { Slot } from '../plugins/Slot'
 
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -25,8 +29,11 @@ export function TaskRow({ task, showDate, day, action }: { task: Task; showDate?
   const selected = planner.selectedTaskId === task.id
   const today = dayKey(new Date())
   const dueTone = task.completed || !task.due ? '' : task.due < today ? 'badge-red' : task.due === today ? 'badge-orange' : ''
+  const context = useContextMenu(() => taskMenu(task, planner), `Actions for ${task.title}`)
+  const more = useRef<HTMLButtonElement>(null)
   return (
-    <li className={task.completed ? 'task-row is-done' : 'task-row'} data-selected={selected} draggable
+    <li className={task.completed ? 'task-row is-done' : 'task-row'} data-selected={selected} data-menu={context.open} draggable
+      onContextMenu={context.onContextMenu}
       onDragStart={(event) => setTaskDrag(event, { id: task.id, title: task.title, duration: task.duration })}>
       <Checkbox checked={task.completed} label={task.title} onToggle={() => toggleTask(task.id)} />
       <button type="button" className="task-main" onClick={() => planner.selectTask(selected ? null : task.id)} aria-label={`Open ${task.title}`}>
@@ -39,7 +46,20 @@ export function TaskRow({ task, showDate, day, action }: { task: Task; showDate?
         </span>
       </button>
       {action}
-      <span className="task-actions"><Slot name="TaskActions" task={task} /></span>
+      <span className="task-actions">
+        <Slot name="TaskActions" task={task} />
+        {!task.completed && <>
+          <DatePicker label="Plan for" value={task.date} className="icon-button task-quick" onChange={(value) => value ? planOn(task, value) : updateTask(task.id, { date: undefined, workDays: undefined })}>
+            <CalendarDays size={15} />
+          </DatePicker>
+          <DatePicker label="Due date" value={task.due} className="icon-button task-quick" onChange={(value) => updateTask(task.id, { due: value })}>
+            <CalendarClock size={15} />
+          </DatePicker>
+        </>}
+        <button type="button" ref={more} className="icon-button task-quick" aria-label={`More actions for ${task.title}`} title="More"
+          onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={15} /></button>
+      </span>
+      {context.menu}
     </li>
   )
 }

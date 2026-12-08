@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, MessageSquare, MessageSquarePlus, Square, Trash2, X } from 'lucide-react'
+import { ArrowUp, Copy, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Square, Trash2 } from 'lucide-react'
+import { useContextMenu } from '../ContextMenu'
 import { dateFromDay, dayKey, type Entries } from '../model'
 import { getTasks, KEYS, usePlanner, usePluginData, writePluginData } from '../planner'
 import { readStored } from '../storage'
@@ -12,7 +13,7 @@ import './ai-chat.css'
 
 const ID = 'ai-chat'
 type Message = { role: 'user' | 'assistant'; content: string; sources?: string[]; status?: 'streaming' | 'stopped' | 'error'; error?: string }
-type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[] }
+type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[]; pinned?: boolean }
 const EMPTY: Chat[] = []
 const SUGGESTIONS = ['What did I work on last week?', 'Summarize my notes from this month', 'What ideas have I written down lately?', 'What did I say I would follow up on?']
 const SHORT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -198,23 +199,54 @@ function ChatNav() {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
   const active = planner.route.page === 'chat' ? planner.route.param ?? 'new' : ''
-  const recent = [...chats].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12)
+  const recent = [...chats].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt).slice(0, 12)
   return (
     <nav className="nav-list nav-chats" aria-label="Chats">
       <div className="nav-heading"><span>Chats</span></div>
       <button type="button" className={active === 'new' ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('chat')}>
         <MessageSquarePlus size={17} strokeWidth={1.75} /><span>New chat</span>
       </button>
-      {recent.map((chat) => (
-        <div key={chat.id} className="nav-chat">
-          <button type="button" className={active === chat.id ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('chat', chat.id)} title={chat.title}>
-            <MessageSquare size={17} strokeWidth={1.75} /><span>{chat.title}</span>
-          </button>
-          <button type="button" className="nav-chat-delete" aria-label={`Delete ${chat.title}`} onClick={() => { deleteChat(chat.id); if (active === chat.id) planner.navigate('chat') }}><X size={13} /></button>
-        </div>
-      ))}
+      {recent.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
     </nav>
   )
+}
+
+function ChatItem({ chat, active }: { chat: Chat; active: boolean }) {
+  const planner = usePlanner()
+  const [renaming, setRenaming] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
+  const remove = () => { deleteChat(chat.id); if (active) planner.navigate('chat') }
+  const context = useContextMenu(() => [
+    [
+      { label: 'Open', icon: <MessageSquare size={15} />, run: () => planner.navigate('chat', chat.id) },
+      { label: 'Rename', icon: <Pencil size={15} />, run: () => setRenaming(true) },
+      { label: chat.pinned ? 'Unpin' : 'Pin to top', icon: chat.pinned ? <PinOff size={15} /> : <Pin size={15} />, run: () => updateChat(chat.id, (current) => ({ ...current, pinned: !current.pinned || undefined })) },
+      { label: 'Copy as Markdown', icon: <Copy size={15} />, run: () => void navigator.clipboard?.writeText(chatMarkdown(chat)) },
+    ],
+    [{ label: 'Delete', icon: <Trash2 size={15} />, danger: true, run: remove }],
+  ], `Actions for ${chat.title}`)
+  if (renaming) {
+    return (
+      <form className="nav-chat nav-chat-rename" onSubmit={(event) => { event.preventDefault(); setRenaming(false) }}>
+        <input autoFocus defaultValue={chat.title} aria-label="Chat name" onFocus={(event) => event.target.select()}
+          onBlur={(event) => { const title = event.target.value.trim(); if (title) updateChat(chat.id, (current) => ({ ...current, title })); setRenaming(false) }}
+          onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.value = chat.title; event.currentTarget.blur() } else if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
+      </form>
+    )
+  }
+  return (
+    <div className="nav-chat" data-menu={context.open} onContextMenu={context.onContextMenu}>
+      <button type="button" className={active ? 'nav-item active' : 'nav-item'} onClick={() => planner.navigate('chat', chat.id)} onDoubleClick={() => setRenaming(true)} title={chat.title}>
+        {chat.pinned ? <Pin size={17} strokeWidth={1.75} /> : <MessageSquare size={17} strokeWidth={1.75} />}<span>{chat.title}</span>
+      </button>
+      <button type="button" ref={more} className="nav-chat-more" aria-label={`More actions for ${chat.title}`} onClick={() => more.current && context.openAt(more.current)}><MoreHorizontal size={14} /></button>
+      {context.menu}
+    </div>
+  )
+}
+
+function chatMarkdown(chat: Chat) {
+  return [`# ${chat.title}`, ...chat.messages.map((message) => message.role === 'user' ? `**You:** ${message.content}` : message.content)].join('\n\n')
 }
 
 export const aiChat: PlannerPlugin = {
