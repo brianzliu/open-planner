@@ -67,6 +67,9 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 }
 
 export const putFile = (id: string, blob: Blob) => run('readwrite', (store) => { store.put(blob, id) })
+export const putFiles = (files: Map<string, Blob>) => files.size ? run('readwrite', (store) => {
+  for (const [id, blob] of files) store.put(blob, id)
+}) : Promise.resolve()
 export const getFile = (id: string) => run<Blob | undefined>('readonly', (store) => store.get(id))
 export const deleteFiles = (ids: string[]) => ids.length ? run('readwrite', (store) => { ids.forEach((id) => store.delete(id)) }) : Promise.resolve()
 

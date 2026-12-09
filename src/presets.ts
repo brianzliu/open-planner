@@ -21,7 +21,7 @@ export const PRESETS: Preset[] = [
     plugins: [...BASICS, 'rollover', 'estimates', 'subtasks', 'time-blocking', 'ai-plan', 'ai-breakdown', 'ai-chat'] },
 ]
 
-const configurable = () => pluginRegistry().filter((plugin) => plugin.category !== 'Appearance')
+const configurable = () => pluginRegistry().filter((plugin) => plugin.category !== 'Appearance' && !plugin.independentOfPresets)
 
 export function readFlags() { return readStored<Record<string, boolean>>(KEYS.plugins, {}) }
 export function writeFlags(flags: Record<string, boolean>) { writeStored(KEYS.plugins, flags, {}) }

@@ -10,6 +10,7 @@ type Update<T> = T | ((previous: T) => T)
 export const STORAGE_PREFIX = 'open-planner:'
 const slots = new Map<string, Slot>()
 const errorListeners = new Set<() => void>()
+const changeListeners = new Set<(key: string) => void>()
 let storageError = ''
 
 function setStorageError(message: string) {
@@ -52,6 +53,7 @@ export function writeStored<T>(key: string, update: Update<T>, fallback?: T) {
     setStorageError('Browser storage is unavailable or full. Changes may be lost when you close this page.')
   }
   current.listeners.forEach((listener) => listener())
+  changeListeners.forEach((listener) => listener(key))
 }
 
 export function useStored<T>(key: string, fallback: T) {
@@ -74,22 +76,43 @@ export function useStorageError() {
   }, () => storageError)
 }
 
+export function getStorageError() { return storageError }
+
+export function watchStored(listener: (key: string) => void) {
+  changeListeners.add(listener)
+  return () => { changeListeners.delete(listener) }
+}
+
 /** Every planner key currently in this browser, for backups. */
 export function plannerKeys(): string[] {
   return Object.keys(localStorage).filter((key) => key.startsWith(STORAGE_PREFIX))
 }
 
-/** Replace planner data from a backup and refresh every reader. */
-export function restoreStored(data: Record<string, unknown>) {
-  for (const key of plannerKeys()) if (!(key in data) && !isSecretKey(key)) localStorage.removeItem(key)
-  for (const [key, value] of Object.entries(data)) {
-    if (!key.startsWith(STORAGE_PREFIX) || isSecretKey(key)) continue
-    writeStored(key, value)
+/** Replace planner data from a backup and refresh readers after the write succeeds. */
+export function restoreStored(data: Record<string, unknown>, include = (_key: string) => true) {
+  const restorable = (key: string) => key.startsWith(STORAGE_PREFIX) && !isSecretKey(key) && include(key)
+  const keys = new Set([...plannerKeys(), ...slots.keys(), ...Object.keys(data)].filter(restorable))
+  const changes = [...keys].map((key) => {
+    const value = Object.hasOwn(data, key) ? data[key] : undefined
+    return { key, value, before: localStorage.getItem(key), after: JSON.stringify(value) ?? null }
+  })
+  const changed = changes.filter(({ before, after }) => before !== after)
+  try {
+    for (const { key } of changed) localStorage.removeItem(key)
+    for (const { key, after } of changed) if (after !== null) localStorage.setItem(key, after)
+  } catch (error) {
+    for (const { key } of changed) localStorage.removeItem(key)
+    for (const { key, before } of changed) if (before !== null) localStorage.setItem(key, before)
+    throw error
   }
-  for (const [key, current] of slots) {
-    if (key in data || isSecretKey(key)) continue
-    current.value = undefined
-    current.listeners.forEach((listener) => listener())
+  if (changed.length) setStorageError('')
+  for (const { key, value, before, after } of changes) {
+    const current = slots.get(key)
+    if (current && !Object.is(current.value, value)) {
+      current.value = value
+      current.listeners.forEach((listener) => listener())
+    }
+    if (before !== after) changeListeners.forEach((listener) => listener(key))
   }
 }
 
@@ -100,13 +123,21 @@ export function isSecretKey(key: string) {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (!event.key || !slots.has(event.key)) return
-    const current = slots.get(event.key)!
-    try {
-      current.value = event.newValue === null ? undefined : JSON.parse(event.newValue)
-    } catch {
-      return
+    if (event.storageArea !== localStorage) return
+    if (event.key && event.newValue !== localStorage.getItem(event.key)) return
+    const keys = event.key ? [event.key] : [...slots.keys()]
+    for (const key of keys) {
+      const current = slots.get(key)
+      if (current) {
+        const stored = localStorage.getItem(key)
+        try {
+          current.value = stored === null ? undefined : JSON.parse(stored)
+        } catch {
+          continue
+        }
+        current.listeners.forEach((listener) => listener())
+      }
+      changeListeners.forEach((listener) => listener(key))
     }
-    current.listeners.forEach((listener) => listener())
   })
 }

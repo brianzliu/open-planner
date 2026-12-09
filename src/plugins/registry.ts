@@ -16,6 +16,7 @@ import { naturalLanguage, rollover, templates } from './planning'
 import { dailyReview, weeklyReview } from './reviews'
 import { autoSchedule, buffers, timeBlocking } from './scheduling'
 import { taskLists } from './task-lists'
+import { supabaseSync } from './supabase-sync'
 import type { PlannerPlugin } from './types'
 import { weather } from './weather'
 import { habits, journal, mood } from './wellbeing'
@@ -53,6 +54,7 @@ export const PLUGINS: PlannerPlugin[] = [
   issues,
   weather,
   dataTools,
+  supabaseSync,
   aiPlan,
   aiBreakdown,
   aiChat,

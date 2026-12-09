@@ -611,3 +611,9 @@
 }
 @keyframes note-saved { from { opacity: .72; transform: translateY(-2px); } }
 @keyframes note-controls-in { from { opacity: 0; } }
+
+/* ——— Supabase sync ——— */
+.supabase-fields { display: grid; gap: 12px; }
+.supabase-fields p { margin: 0; }
+.supabase-fields details summary { cursor: pointer; color: var(--accent); }
+.supabase-fields details li { margin: 6px 0; overflow-wrap: anywhere; }

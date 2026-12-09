@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 /** A Notion-style dropdown anchored to its trigger. */
@@ -70,6 +70,7 @@ export function Dialog({ title, onClose, children, footer, width = 520 }: {
   title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; width?: number
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
@@ -77,11 +78,11 @@ export function Dialog({ title, onClose, children, footer, width = 520 }: {
     return () => dialog?.close()
   }, [])
   return (
-    <dialog ref={ref} className="app-dialog" style={{ width: `min(${width}px, calc(100vw - 32px))` }} aria-labelledby="app-dialog-title"
+    <dialog ref={ref} className="app-dialog" style={{ width: `min(${width}px, calc(100vw - 32px))` }} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onClick={(event) => { if (event.target === ref.current) onClose() }}>
       <header className="app-dialog-head">
-        <h2 id="app-dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={16} /></button>
       </header>
       <div className="app-dialog-body">{children}</div>

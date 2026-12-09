@@ -67,6 +67,7 @@ export type SlotProps = {
   /** Above the week and month views, for the range shown. */
   OverviewSummary: { start: string; end: string }
   Settings: object
+  ConnectionSettings: object
   Background: object
   Overlay: object
 }
@@ -79,6 +80,8 @@ export type PlannerPlugin = {
   emoji: string
   category: PluginCategory
   defaultEnabled?: boolean
+  /** Template changes leave this plugin's toggle alone. */
+  independentOfPresets?: boolean
   /** Plugins this one needs. Enabling it enables them. */
   requires?: string[]
   /** Plugins that cannot run alongside this one. Enabling it disables them. */
