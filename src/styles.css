@@ -234,11 +234,6 @@ code, kbd, pre, samp { font-family: var(--mono); }
 }
 .notice svg { flex: none; margin-top: 2px; color: var(--warning-ink); }
 
-/* ——— Settings ——— */
-.settings-group { margin-top: 28px; }
-.settings-group > h2 { font-size: 13px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
-.settings-form { display: grid; gap: 8px; padding-top: 8px; max-width: 480px; }
-
 @keyframes arrive { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 
@@ -296,23 +291,7 @@ code, kbd, pre, samp { font-family: var(--mono); }
   display: flex; align-items: center; gap: 6px; width: 100%; padding: 0 0 6px; margin-bottom: 12px; border: 0; border-bottom: 1px solid var(--line);
   background: none; color: var(--muted); font: inherit; cursor: pointer; text-align: left;
 }
-.settings-disclosure h2 { margin: 0; font-size: 13px; font-weight: 600; color: inherit; }
-.settings-disclosure .muted { margin-left: auto; font-size: 12px; }
 .settings-disclosure:hover { color: var(--ink); }
-.settings-subgroup { margin: 4px 0 22px; }
-.settings-subgroup > h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--faint); }
-.integration-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.integration-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
-.integration-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.integration-text strong { font-size: 14px; font-weight: 600; }
-.integration-text span { color: var(--muted); font-size: 13px; }
-.integration-row + .notice { margin-top: 10px; }
-.settings-link { width: 100%; margin-top: 16px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; transition: box-shadow .12s, border-color .12s; }
-.settings-link:hover { border-color: var(--faint); box-shadow: 0 2px 8px #0f0f0f14; }
-.settings-link-chevron { flex: none; color: var(--faint); }
-.settings-lead { margin: -8px 0 20px; color: var(--muted); font-size: 14px; }
-.back-link { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px -6px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
-.back-link:hover { background: var(--hover); color: var(--ink); }
 
 /* ——— Dialog ——— */
 .app-dialog {

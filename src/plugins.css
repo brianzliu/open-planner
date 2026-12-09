@@ -138,10 +138,6 @@
 }
 .plugin-card[data-on=true] .plugin-card-check { background: var(--accent); box-shadow: none; }
 .plugin-card-note { display: flex; gap: 4px; align-items: baseline; padding: 0 4px; color: var(--muted); font-size: 11px; line-height: 1.35; }
-.plugin-card-gear { position: absolute; top: 8px; right: 8px; background: var(--surface) !important; box-shadow: 0 0 0 1px var(--line), 0 1px 3px #0f0f0f1a; }
-.plugin-card-gear[aria-expanded=true] { color: var(--accent); }
-.plugin-settings-panel { display: grid; gap: 10px; margin-top: 12px; padding: 14px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); max-width: 640px; }
-.plugin-settings-panel h3 { font-size: 14px; font-weight: 600; color: var(--ink-strong); }
 .toggle { position: relative; width: 30px; height: 18px; flex: none; border: 0; border-radius: 9px; background: var(--line-strong); padding: 0; transition: background .15s ease; }
 .toggle span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s ease; }
 .toggle[aria-checked=true] { background: var(--accent); }

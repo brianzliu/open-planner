@@ -1,12 +1,11 @@
 import { useId } from 'react'
-import { Check, Lock, Settings2 } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import type { PlannerPlugin } from '../plugins/types'
 import { PluginPreview } from './previews'
 
 /** A plugin as a card: an animated preview of what it does, its name, and whether it is on. Click to switch it. */
-export function PluginCard({ plugin, on, onToggle, radio, needs, settingsOpen, onSettings }: {
-  plugin: PlannerPlugin; on: boolean; onToggle: (on: boolean) => void; radio?: boolean
-  needs?: string; settingsOpen?: boolean; onSettings?: () => void
+export function PluginCard({ plugin, on, onToggle, radio, needs }: {
+  plugin: PlannerPlugin; on: boolean; onToggle: (on: boolean) => void; radio?: boolean; needs?: string
 }) {
   const describedBy = useId()
   return (
@@ -22,11 +21,6 @@ export function PluginCard({ plugin, on, onToggle, radio, needs, settingsOpen, o
       <span id={describedBy} className="visually-hidden">{plugin.description}{needs ? ` Needs ${needs}.` : ''}</span>
       {(plugin.privacy || needs) && (
         <p className="plugin-card-note">{plugin.privacy ? <><Lock size={11} /> {plugin.privacy}</> : `Needs ${needs}`}</p>
-      )}
-      {onSettings && (
-        <button type="button" className="icon-button plugin-card-gear" aria-label={`${plugin.name} settings`} aria-expanded={settingsOpen} title="Settings" onClick={onSettings}>
-          <Settings2 size={14} />
-        </button>
       )}
     </li>
   )

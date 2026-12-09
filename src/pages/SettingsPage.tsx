@@ -1,89 +1,111 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, Blocks, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Settings2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Blocks, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Keyboard, Layers, Palette, Plug, Settings2 } from 'lucide-react'
 import { isDesktop } from '../desktop'
 import { preloadGoogle } from '../google'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
 import { PluginBoundary, Slot } from '../plugins/Slot'
-import type { PluginCategory } from '../plugins/types'
 import { Presets } from '../PresetPicker'
 import { SETUP_KEY } from '../Setup'
 import { writeStored } from '../storage'
-import { PluginCard } from '../previews/PluginCard'
 import { comboFor, comboParts, isUsableCombo, useBindings, useCombo, type ShortcutDef } from '../shortcuts'
-import { Dialog, PageHeader } from '../ui'
+import { Dialog, PageHeader, Toggle } from '../ui'
+import { PluginBrowser } from './PluginBrowser'
+import './settings.css'
 
-export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
+const SECTIONS = [
+  { id: 'appearance', label: 'Appearance', Icon: Palette },
+  { id: 'plugins', label: 'Plugins', Icon: Blocks },
+  { id: 'templates', label: 'Templates', Icon: Layers },
+  { id: 'connections', label: 'Connections', Icon: Plug },
+  { id: 'shortcuts', label: 'Shortcuts', Icon: Keyboard },
+] as const
+const INTEGRATION_PLUGINS = 'plugins/integrations'
 
-/** Templates first, then a way into the individual plugins, then connections. Plugins get their own page. */
 export function SettingsPage() {
-  const { enabled, route, navigate } = usePlanner()
-  const configurable = enabled.filter((plugin) => plugin.category !== 'Appearance').length
-  if (route.param === 'plugins') return <>
-    <button type="button" className="back-link" onClick={() => navigate('settings')}><ArrowLeft size={15} /> Settings</button>
-    <PageHeader title="Plugins" subtitle={`${configurable} on`} />
-    <p className="settings-lead">Turn on what you need. Each card shows what the plugin adds; the gear opens its options.</p>
-    <PluginList />
-  </>
+  const { route, navigate } = usePlanner()
+  const integrations = route.param === INTEGRATION_PLUGINS
+  const id = integrations ? 'plugins' : route.param
+  const section = SECTIONS.find((item) => item.id === id) ?? SECTIONS[0]
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => { heading.current?.focus() }, [route.param])
+
+  return (
+    <div className="settings-page">
+      <PageHeader title="Settings" />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SECTIONS.map(({ id, label, Icon }) => (
+            <button key={id} type="button" aria-current={section.id === id ? 'page' : undefined}
+              onClick={() => navigate('settings', id)}>
+              <Icon size={15} strokeWidth={1.75} aria-hidden="true" />{label}
+            </button>
+          ))}
+        </nav>
+        <section className="settings-panel" aria-labelledby="settings-panel-title">
+          <h2 id="settings-panel-title" tabIndex={-1} ref={heading}>{section.label}</h2>
+          {section.id === 'appearance' && <AppearanceSettings />}
+          {section.id === 'plugins' && <PluginBrowser key={integrations ? 'integrations' : 'plugins'} initialView={integrations ? 'Integrations' : 'enabled'} />}
+          {section.id === 'templates' && <TemplateSettings />}
+          {section.id === 'connections' && <ConnectionSettings />}
+          {section.id === 'shortcuts' && <ShortcutSettings />}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function AppearanceSettings() {
+  const { enabled } = usePlanner()
+  return <div className="settings-appearance">
+    {pluginRegistry().filter((plugin) => plugin.category === 'Appearance').map((plugin) => {
+      const active = enabled.includes(plugin)
+      const Settings = plugin.Settings
+      return (
+        <section className="settings-appearance-group" key={plugin.id} aria-labelledby={`appearance-${plugin.id}`}>
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <h3 id={`appearance-${plugin.id}`}>{plugin.name}</h3>
+              {!active && <p>{plugin.description}</p>}
+            </div>
+            <Toggle checked={active} label={plugin.name} onChange={(value) => setPluginEnabled(plugin.id, value)} />
+          </div>
+          {active && Settings && (
+            <div className="settings-appearance-options"><PluginBoundary name={plugin.name}><Settings /></PluginBoundary></div>
+          )}
+        </section>
+      )
+    })}
+  </div>
+}
+
+function TemplateSettings() {
   return <>
-    <PageHeader title="Settings" actions={<button type="button" className="button" onClick={() => writeStored(SETUP_KEY, false)}>Run setup</button>} />
-    <section className="settings-group" aria-labelledby="templates-heading">
-      <h2 id="templates-heading">Start from a template</h2>
-      <Presets />
-      <button type="button" className="integration-row settings-link" onClick={() => navigate('settings', 'plugins')}>
-        <span className="integration-icon"><Blocks size={18} /></span>
-        <span className="integration-text">
-          <strong>Customize plugins</strong>
-          <span>{configurable} on · Turn individual features on or off</span>
-        </span>
-        <ChevronRight size={16} className="settings-link-chevron" />
-      </button>
-    </section>
-    <ShortcutSettings />
-    <section className="settings-group" aria-labelledby="connections-heading">
-      <h2 id="connections-heading">Connections</h2>
-      <GoogleSettings />
-      <Slot name="ConnectionSettings" />
-    </section>
+    <p className="settings-panel-description">Applying a template switches your planner to that set of plugins.</p>
+    <Presets compact />
+    <div className="settings-row settings-setup-row">
+      <div className="settings-row-copy">
+        <h3>Guided setup</h3>
+        <p>Walk through the planner options step by step.</p>
+      </div>
+      <button type="button" className="button button-outline" onClick={() => writeStored(SETUP_KEY, false)}>Run setup</button>
+    </div>
   </>
 }
 
-function PluginList() {
-  const { enabled } = usePlanner()
-  const [open, setOpen] = useState<string | null>(null)
-  const plugins = pluginRegistry()
-  const on = new Set(enabled.map((plugin) => plugin.id))
-  const names = new Map(plugins.map((plugin) => [plugin.id, plugin.name]))
-  return <>
-    {CATEGORIES.map((category) => {
-      const group = plugins.filter((plugin) => plugin.category === category)
-      if (!group.length) return null
-      const expanded = group.find((plugin) => plugin.id === open && on.has(plugin.id) && plugin.Settings)
-      const Settings = expanded?.Settings
-      return (
-        <div className="settings-subgroup" key={category}>
-          <h3 id={`category-${category}`}>{category}</h3>
-          <ul className="plugin-cards" role={category === 'Layout' ? 'radiogroup' : undefined} aria-labelledby={`category-${category}`}>
-            {group.map((plugin) => {
-              const active = on.has(plugin.id)
-              return (
-                <PluginCard key={plugin.id} plugin={plugin} on={active} radio={category === 'Layout'}
-                  needs={plugin.requires?.map((id) => names.get(id)).join(', ')}
-                  onToggle={(value) => setPluginEnabled(plugin.id, value)}
-                  settingsOpen={expanded?.id === plugin.id}
-                  onSettings={active && plugin.Settings ? () => setOpen(open === plugin.id ? null : plugin.id) : undefined} />
-              )
-            })}
-          </ul>
-          {expanded && Settings && (
-            <div className="plugin-settings-panel">
-              <h3>{expanded.name}</h3>
-              <PluginBoundary name={expanded.name}><Settings /></PluginBoundary>
-            </div>
-          )}
-        </div>
-      )
-    })}
-  </>
+function ConnectionSettings() {
+  const { navigate } = usePlanner()
+  return <div className="settings-connections">
+    <GoogleSettings />
+    <Slot name="ConnectionSettings" />
+    <button type="button" className="settings-row settings-integration-link" onClick={() => navigate('settings', INTEGRATION_PLUGINS)}>
+      <span className="settings-row-copy">
+        <strong>Integration plugins</strong>
+        <span>More calendars, issue trackers, and import and export tools.</span>
+      </span>
+      <ChevronRight size={15} aria-hidden="true" />
+    </button>
+  </div>
 }
 
 /** One row: status and a Connect button. The client ID and how to get one live in a dialog. */
@@ -228,17 +250,17 @@ function ShortcutSettings() {
     return () => document.removeEventListener('keydown', onKey, true)
   })
 
-  if (!shortcuts.length) return null
+  if (!shortcuts.length) return <p className="settings-empty">Shortcuts appear here when you enable a plugin that provides them.</p>
   return (
-    <section className="settings-group" aria-labelledby="shortcuts-heading">
-      <h2 id="shortcuts-heading">Shortcuts</h2>
+    <>
+      <p className="settings-panel-description">Choose a shortcut to record a new key combination.</p>
       <ul className="shortcut-list">
         {shortcuts.map((shortcut) => <ShortcutRow key={shortcut.id} shortcut={shortcut} recording={recording === shortcut.id}
           onRecord={() => { setProblem(''); setRecording(recording === shortcut.id ? null : shortcut.id) }}
           onReset={() => setCustom((previous) => { const next = { ...previous }; delete next[shortcut.id]; return next })} />)}
       </ul>
       {problem && <p className="field-help" role="status">{problem}</p>}
-    </section>
+    </>
   )
 }
 
