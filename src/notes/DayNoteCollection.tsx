@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { FileText, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { notesForDay, type DayNote } from '../model'
 import { addDayNote, deleteDayNote, setNotes, updateDayNote, useEntries } from '../planner'
 import { askConfirm } from '../ui'
@@ -17,58 +17,55 @@ function noteSummary(note: DayNote) {
   return { title, preview, chat }
 }
 
-function NoteTile({ note, open, onOpen, editorId }: { note: DayNote; open: boolean; onOpen: () => void; editorId: string }) {
+function NoteSection({ day, note, open, fresh, onToggle }: { day: string; note: DayNote; open: boolean; fresh: boolean; onToggle: () => void }) {
   const { title, preview, chat } = noteSummary(note)
-  return (
-    <li className="day-note-tile" data-open={open}>
-      <button type="button" className="day-note-tile-button" onClick={onOpen} aria-expanded={open} aria-controls={open ? editorId : undefined}>
-        <span className="day-note-tile-title"><FileText size={15} aria-hidden="true" /><span>{title}</span></span>
-        {!chat && preview && <span className="day-note-preview">{preview}</span>}
-        {note.createdAt !== undefined && <time dateTime={new Date(note.createdAt).toISOString()}>{noteTime.format(note.createdAt)}</time>}
-      </button>
-      {chat && <a className="day-note-chat" href={chat.href}>{chat.label}</a>}
-    </li>
-  )
-}
-
-function NoteDetails({ day, note, id, onClose }: { day: string; note: DayNote; id: string; onClose: () => void }) {
-  const title = useRef<HTMLInputElement>(null)
+  const title_ = useRef<HTMLInputElement>(null)
   const bodyId = useId()
-  useEffect(() => { title.current?.focus() }, [])
+  const panelId = useId()
+  useEffect(() => { if (open && fresh) title_.current?.focus() }, [open, fresh])
   return (
-    <div id={id} className="day-note-details">
-      <div className="day-note-header">
-        <input ref={title} className="day-note-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title}
-          onChange={(event) => updateDayNote(day, note.id, { title: event.target.value })} />
-        <button type="button" className="icon-button" aria-label="Delete note" title="Delete note"
-          onClick={async () => {
-            if (await askConfirm({ title: 'Delete note?', body: noteSummary(note).title, action: 'Delete note', danger: true })) {
-              deleteDayNote(day, note.id)
-              onClose()
-            }
-          }}><Trash2 size={15} /></button>
-        <button type="button" className="button" onClick={onClose}>Done</button>
+    <li className="day-note" data-open={open}>
+      <div className="day-note-row">
+        <button type="button" className="day-note-toggle" onClick={onToggle} aria-expanded={open} aria-controls={open ? panelId : undefined}>
+          <ChevronRight size={15} className="day-note-chevron" aria-hidden="true" />
+          <span className="day-note-name">{title}</span>
+          {!open && !chat && preview && <span className="day-note-preview">{preview}</span>}
+          {note.createdAt !== undefined && <time dateTime={new Date(note.createdAt).toISOString()}>{noteTime.format(note.createdAt)}</time>}
+        </button>
+        {chat && <a className="day-note-chat" href={chat.href}>{chat.label}</a>}
       </div>
-      <span className="visually-hidden" id={bodyId}>Note body</span>
-      <NoteEditor labelledBy={bodyId} day={day} suggest value={note.text} placeholder="Write a note…"
-        onChange={(text) => updateDayNote(day, note.id, { text })} />
-    </div>
+      {open && (
+        <div id={panelId} className="day-note-body">
+          <div className="day-note-header">
+            <input ref={title_} className="day-note-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title}
+              onChange={(event) => updateDayNote(day, note.id, { title: event.target.value })} />
+            <button type="button" className="icon-button" aria-label="Delete note" title="Delete note"
+              onClick={async () => {
+                if (await askConfirm({ title: 'Delete note?', body: title, action: 'Delete note', danger: true })) deleteDayNote(day, note.id)
+              }}><Trash2 size={15} /></button>
+          </div>
+          <span className="visually-hidden" id={bodyId}>Note body</span>
+          <NoteEditor labelledBy={bodyId} day={day} suggest value={note.text} placeholder="Write a note…"
+            onChange={(text) => updateDayNote(day, note.id, { text })} />
+        </div>
+      )}
+    </li>
   )
 }
 
 export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?: boolean }) {
   const entry = useEntries()[day]
   const notes = tiled ? notesForDay(entry) : entry?.cards ?? []
-  const [activeId, setActiveId] = useState<string>()
-  const active = notes.find((note) => note.id === activeId)
+  const [open, setOpen] = useState<string[]>([])
+  const [fresh, setFresh] = useState<string>()
   const headingId = useId()
-  const editorId = useId()
+  const toggle = (id: string) => setOpen((ids) => ids.includes(id) ? ids.filter((current) => current !== id) : [...ids, id])
 
   return (
     <section className="work-panel notes-panel" aria-labelledby={headingId}>
       <header className="day-note-header">
         <h2 id={headingId} className="section-label">Notes</h2>
-        {tiled && <button type="button" className="button button-outline" onClick={() => setActiveId(addDayNote(day).id)}>
+        {tiled && <button type="button" className="button button-outline" onClick={() => { const note = addDayNote(day); setFresh(note.id); setOpen((ids) => [...ids, note.id]) }}>
           <Plus size={15} aria-hidden="true" /> New note
         </button>}
       </header>
@@ -77,10 +74,8 @@ export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?:
         <NoteEditor labelledBy={headingId} day={day} suggest value={entry?.notes ?? ''}
           placeholder="Write anything…" onChange={(text) => setNotes(day, text)} />
       </>}
-      {active && <NoteDetails key={active.id} day={day} note={active} id={editorId} onClose={() => setActiveId(undefined)} />}
-      {notes.length > 0 && <ul className="day-note-collection" data-tiled={tiled}>
-        {notes.map((note) => <NoteTile key={note.id} note={note} open={note.id === activeId} editorId={editorId}
-          onOpen={() => setActiveId(note.id === activeId ? undefined : note.id)} />)}
+      {notes.length > 0 && <ul className="day-note-collection">
+        {notes.map((note) => <NoteSection key={note.id} day={day} note={note} open={open.includes(note.id)} fresh={note.id === fresh} onToggle={() => toggle(note.id)} />)}
       </ul>}
       {tiled && !notes.length && <p className="day-note-empty">No notes yet.</p>}
     </section>
