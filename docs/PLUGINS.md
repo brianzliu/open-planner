@@ -22,6 +22,7 @@ Every feature beyond the calendar is a plugin, including both to-do layouts, the
 | `Preview` | A small animated mock-up on the plugin's card, about 300×130 and faded at the bottom. Build it from the `pv-` classes in `src/previews/previews.css`. Without one, the card shows the emoji. Built-in previews live in `src/previews/previews.tsx`. |
 | `category` | `Layout`, `Planning`, `Focus & review`, `Organize`, `Notes`, `Integrations`, `AI`, or `Appearance`. It decides which first-run setup screen offers the plugin (see `STEPS` in `src/Setup.tsx`). |
 | `defaultEnabled` | On for new users. Keep this for the core layout. |
+| `independentOfPresets` | Keeps the plugin's current toggle when the user switches templates. |
 | `requires` | Plugin ids this one needs. Turning it on turns them on; turning one of them off turns this off. |
 | `conflicts` | Plugin ids that cannot run alongside it. Turning it on turns them off. |
 | `privacy` | Required when the plugin sends anything off the device. Name what is sent and to whom. |
@@ -58,6 +59,7 @@ A slot is a place in the interface that renders the matching component from ever
 | `Background` | none | Renders nothing visible. Use it for sync timers and document-level effects. Clean up in the effect's return. |
 | `Overlay` | none | Floating UI such as the focus timer |
 | `Settings` | none | The plugin's own settings form |
+| `ConnectionSettings` | none | The Connections section on the main Settings page |
 
 Return `null` when a slot has nothing to show. Read `day` from props rather than assuming today.
 
@@ -77,7 +79,7 @@ pages: [{ id: 'board', label: 'Board', Icon: Columns3, emoji: '🗂️', wide: t
 
 ## Data
 
-All data stays in the browser's `localStorage`. The planner must stay fully usable without an account or network.
+The planner stores data in the browser and must stay fully usable without an account or network. The optional Supabase sync plugin can copy supported data to an encrypted cloud workspace.
 
 **Your plugin's own data.** Use `usePluginData(id, key, fallback)` in components, and `readPluginData` / `writePluginData` elsewhere. Values are JSON, stored under `open-planner:plugin:<id>:<key>`, shared live across components and tabs, and included in backups. Define fallbacks as module-level constants.
 

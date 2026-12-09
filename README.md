@@ -59,6 +59,10 @@ Open Planner stores the client secret in your Mac’s Keychain after sign-in and
 
 [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
 
+## Sync with Supabase
+
+Open **Settings → Connections → Supabase sync** to connect an account or bring your own Supabase project. Open Planner encrypts your planner, chats, and files before syncing. Follow the [Supabase setup guide](docs/SUPABASE.md) to create a Free project and offer hosted sync.
+
 ## Write a plugin
 
 Start from [`src/plugins/_template.tsx`](src/plugins/_template.tsx) and follow [docs/PLUGINS.md](docs/PLUGINS.md). Coding agents can use the `new-plugin` skill in `.claude/skills/`.
