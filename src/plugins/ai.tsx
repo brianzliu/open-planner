@@ -88,7 +88,26 @@ async function askOpenRouter<T>(prompt: string, schema: Schema<T>): Promise<T> {
   }
 }
 
-export type ChatTurn = { role: 'user' | 'assistant'; content: string }
+/** One piece of a message. Images and PDFs travel as base64. */
+export type ChatPart =
+  | { type: 'text'; text: string }
+  | { type: 'image'; mediaType: string; data: string }
+  | { type: 'document'; mediaType: string; data: string; name: string }
+export type ChatTurn = { role: 'user' | 'assistant'; content: string | ChatPart[] }
+
+function anthropicContent(content: ChatTurn['content']) {
+  if (typeof content === 'string') return content
+  return content.map((part) => part.type === 'text' ? { type: 'text', text: part.text }
+    : part.type === 'image' ? { type: 'image', source: { type: 'base64', media_type: part.mediaType, data: part.data } }
+    : { type: 'document', title: part.name, source: { type: 'base64', media_type: 'application/pdf', data: part.data } })
+}
+
+function openRouterContent(content: ChatTurn['content']) {
+  if (typeof content === 'string') return content
+  return content.map((part) => part.type === 'text' ? { type: 'text', text: part.text }
+    : part.type === 'image' ? { type: 'image_url', image_url: { url: `data:${part.mediaType};base64,${part.data}` } }
+    : { type: 'file', file: { filename: part.name, file_data: `data:application/pdf;base64,${part.data}` } })
+}
 
 /**
  * Streams a chat reply from the configured provider. `onText` gets the whole reply so far.
@@ -113,7 +132,7 @@ async function streamAnthropic(system: string, turns: ChatTurn[], onText: (text:
       thinking: { type: 'adaptive' },
       output_config: { effort: 'low' },
       system,
-      messages: turns,
+      messages: turns.map((turn) => ({ role: turn.role, content: anthropicContent(turn.content) })) as never,
     }, { signal })
     stream.on('text', (_delta, snapshot) => onText(snapshot))
     const message = await stream.finalMessage()
@@ -138,7 +157,7 @@ async function streamOpenRouter(system: string, turns: ChatTurn[], onText: (text
     response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST', signal,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': 'Open Planner' },
-      body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: system }, ...turns] }),
+      body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: system }, ...turns.map((turn) => ({ role: turn.role, content: openRouterContent(turn.content) }))] }),
     })
   } catch (error) {
     if (signal.aborted) throw error

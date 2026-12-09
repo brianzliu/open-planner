@@ -60,7 +60,7 @@
 .chat-dock { position: sticky; bottom: 0; z-index: 10; padding: 0 24px 10px; background: linear-gradient(transparent, var(--canvas) 28px); }
 .chat-dock .chat-composer { width: min(100%, 760px); margin: 0 auto; padding-top: 18px; }
 .chat-box {
-  display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 20px; border: 1px solid var(--line); border-radius: 26px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 26px;
   background: var(--surface); box-shadow: 0 4px 24px #0f0f0f14, 0 1px 3px #0f0f0f0d; transition: border-color .12s;
 }
 .chat-box:focus-within { border-color: var(--line-strong); }
@@ -191,3 +191,38 @@
 @keyframes palette-fade { from { opacity: 0; } }
 @keyframes palette-in { from { opacity: 0; transform: translateY(-10px) scale(.97); } }
 @keyframes palette-out { to { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
+/* Attachments */
+.chat-attach { display: grid; place-items: center; flex: none; width: 34px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.chat-attach:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.chat-attach:disabled { opacity: .4; cursor: default; }
+.chat-box textarea { padding-left: 2px; }
+.chat-pending { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 4px 4px 2px; list-style: none; }
+.chat-pending-file { position: relative; display: flex; align-items: center; gap: 6px; max-width: 220px; border-radius: 12px; background: var(--hover); color: var(--ink); font-size: 13px; animation: chat-pop .16s ease-out; }
+.chat-pending-file[data-image=false] { height: 40px; padding: 0 30px 0 10px; }
+.chat-pending-file[data-image=true] img { display: block; height: 64px; max-width: 160px; border-radius: 12px; object-fit: cover; }
+.chat-pending-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-pending-file button {
+  position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 2px solid var(--surface);
+  border-radius: 50%; background: var(--ink-strong); color: var(--canvas); cursor: pointer;
+}
+.chat-pending-file[data-image=false] button { top: 50%; right: 6px; width: 20px; height: 20px; margin-top: -10px; border: 0; background: var(--line-strong); color: var(--ink); }
+.chat-file-notice { color: var(--danger); }
+.chat-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; max-width: min(75%, 560px); }
+.chat-file { display: flex; align-items: center; gap: 6px; max-width: 240px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.chat-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-file svg { flex: none; color: var(--muted); }
+.chat-file-image { padding: 0; border: 0; }
+.chat-file-image img { display: block; max-width: 240px; max-height: 200px; border-radius: 12px; }
+.chat-file-missing { display: block; width: 120px; height: 90px; border-radius: 12px; background: var(--hover); }
+.chat-drop {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--canvas) 78%, transparent);
+  backdrop-filter: blur(3px); animation: palette-fade .15s ease-out; pointer-events: none;
+}
+.chat-drop > div {
+  display: grid; justify-items: center; gap: 4px; width: min(420px, 100%); padding: 38px 24px; border: 2px dashed var(--accent); border-radius: 22px;
+  background: var(--surface); color: var(--accent); animation: chat-pop .2s cubic-bezier(.2, .9, .3, 1.05);
+}
+.chat-drop strong { color: var(--ink-strong); font-size: 17px; font-weight: 600; }
+.chat-drop span { color: var(--muted); font-size: 13px; }
+@keyframes chat-pop { from { opacity: 0; transform: scale(.92); } }

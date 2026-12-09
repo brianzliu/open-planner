@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, Copy, Link2, MessageSquare, MessageSquarePlus, MoreHorizontal, NotebookPen, Pencil, Pin, PinOff, RotateCcw, Search, Square, SquarePen, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, Copy, FileText, Link2, MessageSquare, MessageSquarePlus, MoreHorizontal, NotebookPen, Paperclip, Pencil, Pin, PinOff, RotateCcw, Search, Square, SquarePen, Trash2, Upload, X } from 'lucide-react'
 import { useContextMenu, type MenuEntry } from '../ContextMenu'
 import { dateFromDay, dayKey, type Entries } from '../model'
 import { appendNotes, getTasks, KEYS, usePlanner, usePluginData, writePluginData, type Planner } from '../planner'
@@ -8,7 +8,8 @@ import { readStored } from '../storage'
 import { MarkdownView } from '../notes/Markdown'
 import { chatTargetFromHref, chatNoteReference } from '../notes/chat-links'
 import { Dialog, PageHeader } from '../ui'
-import { AiSettings, streamAI, type ChatTurn } from './ai'
+import { AiSettings, streamAI, type ChatPart, type ChatTurn } from './ai'
+import { ACCEPT, deleteFiles, getFile, kindOf, prepareFile, putFile, toBase64, useFileUrl, type Attachment } from './chat-files'
 import { DayNavigator, DayNotes, daySubtitle } from './daily-page'
 import { buildPassages, searchNotes, type Passage } from './notes-search'
 import type { PlannerPlugin } from './types'
@@ -16,12 +17,38 @@ import { CHAT_SEARCH, ChatSearchPalette, openChatSearch, useChatSearchHint } fro
 import './ai-chat.css'
 
 const ID = 'ai-chat'
-type Message = { role: 'user' | 'assistant'; content: string; sources?: string[]; status?: 'streaming' | 'stopped' | 'error'; error?: string }
+type Message = { role: 'user' | 'assistant'; content: string; attachments?: Attachment[]; sources?: string[]; status?: 'streaming' | 'stopped' | 'error'; error?: string }
 export type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[]; pinned?: boolean }
 type ChatSelection = { text: string; index: number }
 type ChatTarget = NonNullable<ReturnType<typeof chatTargetFromHref>>
 const EMPTY: Chat[] = []
-const SUGGESTIONS = ['What did I work on last week?', 'Summarize my notes from this month', 'What ideas have I written down lately?', 'What did I say I would follow up on?']
+const DEFAULT_SUGGESTIONS = ['What did I work on last week?', 'Summarize my notes from this month', 'What ideas have I written down lately?', 'What did I say I would follow up on?']
+
+/** What you've asked before, newest first, without repeats. Questions you ask often come first among those from the same day. */
+function pastQuestions(chats: Chat[]) {
+  const seen = new Map<string, { text: string; count: number; at: number }>()
+  for (const chat of chats) {
+    chat.messages.forEach((message, index) => {
+      const text = message.content.trim()
+      if (message.role !== 'user' || text.length < 8 || text.length > 90 || text.includes('\n')) return
+      const key = text.toLowerCase().replace(/[?.!\s]+$/, '')
+      const at = chat.updatedAt - (chat.messages.length - index)
+      const known = seen.get(key)
+      if (known) { known.count++; known.at = Math.max(known.at, at) } else seen.set(key, { text, count: 1, at })
+    })
+  }
+  return [...seen.values()].sort((a, b) => b.count - a.count || b.at - a.at).map((entry) => entry.text)
+}
+
+/** Suggestions for the new-chat screen: your own earlier questions, topped up with a few starters. While you type, the questions that match. */
+function suggestionsFor(chats: Chat[], draft: string) {
+  const past = pastQuestions(chats)
+  const words = draft.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length) return past.filter((text) => text.toLowerCase() !== draft.trim().toLowerCase() && words.every((word) => text.toLowerCase().includes(word))).slice(0, 4)
+  const recent = past.slice(0, 3)
+  const taken = new Set(recent.map((text) => text.toLowerCase()))
+  return [...recent, ...DEFAULT_SUGGESTIONS.filter((text) => !taken.has(text.toLowerCase()))].slice(0, 4)
+}
 const SHORT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 
@@ -52,10 +79,25 @@ function context(passages: Passage[]) {
   return `<notes>\n${passages.map((passage) => `<note day="${passage.day}" weekday="${WEEKDAY.format(dateFromDay(passage.day))}">\n${passage.text}\n</note>`).join('\n')}\n</notes>`
 }
 
+/** The message's files as parts the model can read: images and PDFs as they are, text files inline. */
+async function withAttachments(attachments: Attachment[], text: string): Promise<ChatPart[]> {
+  const parts: ChatPart[] = []
+  for (const attachment of attachments) {
+    const blob = await getFile(attachment.id).catch(() => undefined)
+    const kind = kindOf(attachment)
+    if (!blob || !kind) parts.push({ type: 'text', text: `[The attached file “${attachment.name}” is no longer available.]` })
+    else if (kind === 'text') parts.push({ type: 'text', text: `<file name="${attachment.name}">\n${await blob.text()}\n</file>` })
+    else if (kind === 'image') parts.push({ type: 'image', mediaType: attachment.type, data: await toBase64(blob) })
+    else parts.push({ type: 'document', mediaType: 'application/pdf', name: attachment.name, data: await toBase64(blob) })
+  }
+  if (text.trim()) parts.push({ type: 'text', text })
+  return parts
+}
+
 async function reply(chatId: string) {
   const chat = readStored<Chat[]>(`open-planner:plugin:${ID}:chats`, EMPTY).find((current) => current.id === chatId)
   if (!chat || runs.has(chatId)) return
-  const history = chat.messages.filter((message) => message.status !== 'error' && message.content.trim())
+  const history = chat.messages.filter((message) => message.status !== 'error' && (message.content.trim() || message.attachments?.length))
   const users = history.filter((message) => message.role === 'user')
   const question = users.at(-1)?.content ?? ''
   // A short follow-up such as "and the week before?" searches with the question before it.
@@ -63,9 +105,9 @@ async function reply(chatId: string) {
   const today = dayKey(new Date())
   const found = searchNotes(query, buildPassages(readStored<Entries>(KEYS.entries, {}), getTasks()), today)
   const sources = [...new Set(found.passages.map((passage) => passage.day))]
-  const turns: ChatTurn[] = history.map((message, index) => ({
-    role: message.role,
-    content: index === history.length - 1 && found.passages.length ? `${context(found.passages)}\n\n${message.content}` : message.content,
+  const turns: ChatTurn[] = await Promise.all(history.map(async (message, index) => {
+    const text = index === history.length - 1 && found.passages.length ? `${context(found.passages)}\n\n${message.content}` : message.content
+    return { role: message.role, content: message.attachments?.length ? await withAttachments(message.attachments, text) : text }
   }))
   updateChat(chatId, (current) => ({ ...current, updatedAt: Date.now(), messages: [...current.messages, { role: 'assistant', content: '', sources, status: 'streaming' }] }))
   const controller = new AbortController()
@@ -89,18 +131,19 @@ async function reply(chatId: string) {
   }
 }
 
-function send(chatId: string | undefined, text: string, navigate: (page: string, param?: string) => void) {
+function send(chatId: string | undefined, text: string, navigate: (page: string, param?: string) => void, attachments: Attachment[] = []) {
   const content = text.trim()
-  if (!content) return
+  if (!content && !attachments.length) return
   const now = Date.now()
   let id = chatId
   if (!id) {
     id = crypto.randomUUID()
-    const title = content.length > 48 ? `${content.slice(0, 47).trimEnd()}…` : content
+    const label = content || attachments[0].name
+    const title = label.length > 48 ? `${label.slice(0, 47).trimEnd()}…` : label
     writePluginData<Chat[]>(ID, 'chats', (chats) => [...chats, { id: id!, title, createdAt: now, updatedAt: now, messages: [] }], EMPTY)
     navigate('chat', id)
   }
-  updateChat(id, (chat) => ({ ...chat, updatedAt: now, messages: [...chat.messages, { role: 'user', content }] }))
+  updateChat(id, (chat) => ({ ...chat, updatedAt: now, messages: [...chat.messages, { role: 'user', content, ...(attachments.length ? { attachments } : {}) }] }))
   void reply(id)
 }
 
@@ -113,6 +156,7 @@ function citedDays(message: Message) {
 
 function deleteChat(id: string) {
   runs.get(id)?.abort()
+  void deleteFiles((readStored<Chat[]>(`open-planner:plugin:${ID}:chats`, EMPTY).find((chat) => chat.id === id)?.messages ?? []).flatMap((message) => message.attachments?.map((file) => file.id) ?? []))
   writePluginData<Chat[]>(ID, 'chats', (chats) => chats.filter((chat) => chat.id !== id), EMPTY)
 }
 
@@ -293,6 +337,11 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
   const [provider] = usePluginData('ai', 'provider', 'anthropic')
   const chat = chats.find((current) => current.id === param)
   const [draft, setDraft] = useState('')
+  const [files, setFiles] = useState<Pending[]>([])
+  const [dragging, setDragging] = useState(false)
+  const [fileNotice, setFileNotice] = useState('')
+  const sending = useRef(false)
+  const picker = useRef<HTMLInputElement>(null)
   const [renaming, setRenaming] = useState(false)
   const [atBottom, setAtBottom] = useState(true)
   const [selection, setSelection] = useState<ChatSelection>()
@@ -305,6 +354,7 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
   const ready = provider === 'openrouter' ? !!hasRouterKey : !!hasKey
   const empty = !chat?.messages.length
   const inPeek = !!peek
+  const suggestions = suggestionsFor(chats, draft)
   const initialMessage = peek?.index
   const remove = () => {
     if (chat) deleteChat(chat.id)
@@ -352,12 +402,39 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
     else if (!inPeek) window.scrollTo({ top: document.documentElement.scrollHeight, behavior })
   }
 
-  function submit(text = draft) {
-    if (busy || !text.trim() || !ready) return
-    send(chat?.id, text, planner.navigate)
-    setDraft('')
-    if (inPeek) requestAnimationFrame(() => toBottom())
+  async function submit(text = draft) {
+    if (busy || !ready || sending.current || (!text.trim() && !files.length)) return
+    sending.current = true
+    try {
+      const attachments = files.map(({ id, name, type, size }) => ({ id, name, type, size }))
+      await Promise.all(files.map((file) => putFile(file.id, file.blob)))
+      send(chat?.id, text, planner.navigate, attachments)
+      setDraft('')
+      setFiles([])
+      setFileNotice('')
+      if (inPeek) requestAnimationFrame(() => toBottom())
+    } catch {
+      setFileNotice('Couldn’t save the attachments. Your browser may be out of storage.')
+    } finally {
+      sending.current = false
+    }
   }
+
+  async function attach(list: Iterable<File>) {
+    if (!ready) return
+    const added: Pending[] = []
+    const problems: string[] = []
+    for (const file of list) {
+      const prepared = await prepareFile(file)
+      if (typeof prepared === 'string') problems.push(prepared)
+      else added.push({ id: crypto.randomUUID(), size: prepared.blob.size, ...prepared })
+    }
+    if (added.length) setFiles((current) => [...current, ...added].slice(0, 10))
+    setFileNotice(problems.join(' '))
+    input.current?.focus()
+  }
+
+  const hasFiles = (event: React.DragEvent) => Array.from(event.dataTransfer.types).includes('Files')
 
   function retry() {
     if (!chat || busy) return
@@ -380,23 +457,35 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
   }
 
   const composer = (
-    <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); submit() }}>
+    <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void submit() }}>
       <div className="chat-box">
+        {files.length > 0 && (
+          <ul className="chat-pending">
+            {files.map((file) => <PendingFile key={file.id} file={file} onRemove={() => setFiles((current) => current.filter((other) => other.id !== file.id))} />)}
+          </ul>
+        )}
+        <button type="button" className="chat-attach" aria-label="Attach files" title="Attach files" disabled={!ready} onClick={() => picker.current?.click()}><Paperclip size={18} /></button>
+        <input ref={picker} type="file" multiple hidden accept={ACCEPT} onChange={(event) => { void attach(Array.from(event.target.files ?? [])); event.target.value = '' }} />
         <textarea ref={input} rows={1} value={draft} placeholder={chat ? 'Reply…' : 'Ask about your notes'} aria-label="Message" disabled={!ready}
           onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit() } }} />
+          onPaste={(event) => { const pasted = Array.from(event.clipboardData.files); if (pasted.length) { event.preventDefault(); void attach(pasted) } }}
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit() } }} />
         {busy
           ? <button type="button" className="chat-send" aria-label="Stop" title="Stop" onClick={() => chat && runs.get(chat.id)?.abort()}><Square size={11} fill="currentColor" /></button>
-          : <button type="submit" className="chat-send" aria-label="Send" disabled={!draft.trim() || !ready}><ArrowUp size={17} strokeWidth={2.25} /></button>}
+          : <button type="submit" className="chat-send" aria-label="Send" disabled={(!draft.trim() && !files.length) || !ready}><ArrowUp size={17} strokeWidth={2.25} /></button>}
       </div>
-      {!ready
-        ? <p className="chat-privacy">Add an API key in <button type="button" className="link-button" onClick={() => planner.navigate('settings')}>Settings</button> to start.</p>
-        : <p className="chat-privacy">Answers draw on your daily notes. Each question sends the matching excerpts to your AI provider.</p>}
+      {fileNotice && <p className="chat-privacy chat-file-notice" role="status">{fileNotice}</p>}
+      {!ready && <p className="chat-privacy">Add an API key in <button type="button" className="link-button" onClick={() => planner.navigate('settings')}>Settings</button> to start.</p>}
     </form>
   )
 
   return (
-    <div className="chat-page" data-empty={empty} ref={scroller}>
+    <div className="chat-page" data-empty={empty} ref={scroller}
+      onDragEnter={(event) => { if (ready && hasFiles(event)) { event.preventDefault(); setDragging(true) } }}
+      onDragOver={(event) => { if (ready && hasFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' } }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false) }}
+      onDrop={(event) => { if (!hasFiles(event)) return; event.preventDefault(); setDragging(false); void attach(Array.from(event.dataTransfer.files)) }}>
+      {dragging && <div className="chat-drop" aria-hidden="true"><div><Upload size={26} /><strong>Drop to attach</strong><span>Images, PDFs and text files</span></div></div>}
       <header className="chat-bar">
         {renaming && chat ? (
           <input className="chat-title-input" autoFocus defaultValue={chat.title} aria-label="Chat name" onFocus={(event) => event.target.select()}
@@ -418,14 +507,16 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
           <h2>What do you want to know?</h2>
           {composer}
           <div className="chat-suggestions">
-            {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} className="chat-suggestion" disabled={!ready} onClick={() => submit(suggestion)}>{suggestion}</button>)}
+            {suggestions.map((suggestion) => <button type="button" key={suggestion} className="chat-suggestion" disabled={!ready}
+              onClick={() => { if (draft.trim()) { setDraft(suggestion); input.current?.focus() } else void submit(suggestion) }}>{suggestion}</button>)}
           </div>
         </div>
       ) : <>
         <div className="chat-thread" aria-live="polite" onContextMenu={onTextContextMenu}>
           {chat!.messages.map((message, index) => message.role === 'user' ? (
             <div className="chat-turn chat-user" key={index} data-chat-turn={index} data-referenced={initialMessage === index}>
-              <div className="chat-bubble">{message.content}</div>
+              {message.attachments && message.attachments.length > 0 && <ul className="chat-files">{message.attachments.map((file) => <SentFile key={file.id} file={file} />)}</ul>}
+              {message.content && <div className="chat-bubble">{message.content}</div>}
               <MessageTools text={message.content} />
             </div>
           ) : (
@@ -458,6 +549,32 @@ function ChatPage({ param, peek }: { param?: string; peek?: { index?: number; cl
       {chat && reference && <ChatReferenceDialog chat={chat} selection={reference.selection} onClose={() => setReference(null)} />}
     </div>
   )
+}
+
+type Pending = Attachment & { blob: Blob }
+
+function PendingFile({ file, onRemove }: { file: Pending; onRemove: () => void }) {
+  const image = kindOf(file) === 'image'
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!image) return
+    const created = URL.createObjectURL(file.blob)
+    setUrl(created)
+    return () => URL.revokeObjectURL(created)
+  }, [file.blob, image])
+  return (
+    <li className="chat-pending-file" data-image={image}>
+      {image ? url && <img src={url} alt={file.name} /> : <><FileText size={16} aria-hidden="true" /><span>{file.name}</span></>}
+      <button type="button" aria-label={`Remove ${file.name}`} onClick={onRemove}><X size={12} strokeWidth={2.5} /></button>
+    </li>
+  )
+}
+
+function SentFile({ file }: { file: Attachment }) {
+  const image = kindOf(file) === 'image'
+  const url = useFileUrl(file.id, image)
+  if (image) return <li className="chat-file chat-file-image">{url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={file.name} /></a> : <span className="chat-file-missing" />}</li>
+  return <li className="chat-file"><FileText size={15} aria-hidden="true" /><span>{file.name}</span></li>
 }
 
 /** Copy and retry buttons under a message, plus any sources. */
