@@ -4,7 +4,7 @@ import { PRESETS } from '../src/presets'
 import { PLUGINS } from '../src/plugins/registry'
 import { PluginCard } from '../src/previews/PluginCard'
 import { PackPreview } from '../src/plugins/custom/PackPreview'
-import { packToFile, parsePackText } from '../src/plugins/custom/pack'
+import { packToFile, parsePackText, type PluginPack } from '../src/plugins/custom/pack'
 import templateSource from '../src/plugins/custom/template.json?raw'
 import { PREVIEWS } from '../src/previews/previews'
 import '../src/plugins.css'
@@ -423,9 +423,38 @@ const grid = document.getElementById('plugin-grid')
 if (grid) { grid.textContent = ''; createRoot(grid).render(<PluginGrid />) }
 
 /* A live plugin file: edit the JSON and the planner's own validator and preview respond. */
+const STUDY_WEEK = `{
+  "format": "open-planner-plugin",
+  "version": 1,
+  "plugin": {
+    "id": "study-week",
+    "name": "Study week",
+    "emoji": "📚",
+    "description": "A reminder and a routine for exam week.",
+    "cards": [
+      { "title": "Exam week", "text": "Two hours of review before lunch." }
+    ],
+    "routines": [
+      { "name": "Review block", "emoji": "📚", "todos": ["Flashcards", "Practice problems"] }
+    ],
+    "badges": [{ "match": "report", "badge": "📝" }]
+  }
+}`
+
+/**
+ * A recording of sharing a plugin: the cursor writes a plugin file, exports it, and a friend imports it.
+ * The editor, validator, and preview are the app's own. Clicking anywhere stops the recording and hands the controls over.
+ */
 function PluginFileDemo() {
   const [source, setSource] = useState(templateSource)
+  const [imported, setImported] = useState<PluginPack | null>(null)
   const result = useMemo(() => parsePackText(source), [source])
+  const root = useRef<HTMLDivElement>(null)
+  const cursor = useRef<HTMLDivElement>(null)
+  const file = useRef<HTMLDivElement>(null)
+  const latest = useRef(result)
+  latest.current = result
+
   const save = () => {
     const text = result.ok ? packToFile(result.pack) : source
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -433,24 +462,112 @@ function PluginFileDemo() {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+  const bring = () => { if (result.ok) setImported(result.pack) }
+  const plain = useMemo(() => {
+    const parsed = parsePackText(templateSource)
+    return parsed.ok ? { ...parsed.pack, cards: [], routines: [], snippets: [], badges: [] } : null
+  }, [])
+
+  useEffect(() => {
+    const element = root.current
+    if (!element) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const parsed = parsePackText(templateSource); if (parsed.ok) setImported(parsed.pack); return }
+    let visible = false
+    let alive = true
+    const watcher = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { threshold: 0.35 })
+    watcher.observe(element)
+    const stop = () => { alive = false; if (cursor.current) cursor.current.dataset.show = 'false'; if (file.current) file.current.dataset.show = 'false' }
+    element.addEventListener('pointerdown', stop)
+    const point = (target: Element, dx = 0.5, dy = 0.5) => {
+      const from = element.getBoundingClientRect()
+      const box = target.getBoundingClientRect()
+      return `translate(${box.left - from.left + box.width * dx}px, ${box.top - from.top + box.height * dy}px)`
+    }
+    const go = async (target: Element | null, dx = 0.5, dy = 0.5) => {
+      const pointer = cursor.current
+      if (!target || !pointer) return false
+      pointer.style.transform = point(target, dx, dy)
+      pointer.dataset.show = 'true'
+      await sleep(820)
+      if (!alive) return false
+      pointer.dataset.click = 'false'
+      void pointer.offsetWidth
+      pointer.dataset.click = 'true'
+      await sleep(160)
+      return alive
+    }
+    void (async () => {
+      while (alive) {
+        while (alive && !visible) await sleep(400)
+        if (!alive) return
+        setImported(null)
+        setSource('')
+        await sleep(700)
+        const editor = element.querySelector('textarea')
+        if (!await go(editor, 0.3, 0.2)) return
+        editor?.focus({ preventScroll: true })
+        for (let length = 0; length < STUDY_WEEK.length; length += 5) {
+          if (!alive) return
+          setSource(STUDY_WEEK.slice(0, length + 5))
+          await sleep(26)
+        }
+        setSource(STUDY_WEEK)
+        await sleep(900)
+        const exportButton = element.querySelector('[data-step="export"]')
+        const importButton = element.querySelector('[data-step="import"]')
+        if (!await go(exportButton)) return
+        const chip = file.current
+        if (!chip || !exportButton || !importButton) return
+        chip.style.transition = 'none'
+        chip.style.transform = point(exportButton, 0.5, 0.5)
+        chip.dataset.show = 'true'
+        void chip.offsetWidth
+        chip.style.transition = ''
+        await sleep(60)
+        chip.style.transform = point(importButton, 0.5, 0.5)
+        if (cursor.current) cursor.current.style.transform = point(importButton)
+        await sleep(1100)
+        chip.dataset.show = 'false'
+        if (!alive) return
+        await sleep(200)
+        if (!await go(importButton)) return
+        const parsed = latest.current
+        if (parsed.ok) setImported(parsed.pack)
+        await sleep(4200)
+        if (cursor.current) cursor.current.dataset.show = 'false'
+        await sleep(600)
+      }
+    })()
+    return () => { alive = false; watcher.disconnect(); element.removeEventListener('pointerdown', stop) }
+  }, [])
+
   return (
-    <>
+    <div className="make" ref={root}>
       <div className="make-editor">
         <div className="make-bar">
-          <span>{result.ok ? `${result.pack.id}.plugin.json` : 'plugin.json'}</span>
+          <span><b>You</b>{result.ok ? `${result.pack.id}.plugin.json` : 'plugin.json'}</span>
           <button type="button" onClick={() => setSource(templateSource)} disabled={source === templateSource}>Reset</button>
-          <button type="button" onClick={save}>Download</button>
+          <button type="button" data-step="export" onClick={save}>Export</button>
         </div>
         <textarea aria-label="Plugin file" aria-invalid={!result.ok} aria-describedby="make-status" spellCheck={false} value={source} onChange={(event) => setSource(event.target.value)} />
         <div id="make-status" role="status" className="make-status" data-ok={result.ok}>
-          {result.ok ? 'Valid plugin file.' : result.errors[0]}
+          {result.ok ? 'Valid plugin file.' : source ? result.errors[0] : 'Write a plugin file.'}
         </div>
       </div>
       <div className="make-preview app-ui">
-        <p className="make-label">What it adds</p>
-        {result.ok ? <PackPreview pack={result.pack} key={result.pack.id} /> : <p className="make-empty">Fix the error to see the preview.</p>}
+        <div className="make-friend">
+          <p className="make-label">A friend’s planner</p>
+          <button type="button" data-step="import" onClick={bring} disabled={!result.ok}>Import plugin file</button>
+        </div>
+        {imported
+          ? <PackPreview pack={imported} key={imported.id} />
+          : plain && <div className="make-plain"><PackPreview pack={plain} key="plain" /></div>}
       </div>
-    </>
+      <div className="drag-ghost make-file" ref={file} aria-hidden="true" data-show="false">{result.ok ? `${result.pack.id}.plugin.json` : 'plugin.json'}</div>
+      <div className="cursor" ref={cursor} aria-hidden="true" data-show="false" data-click="false">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-7 1.8L9 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+      </div>
+    </div>
   )
 }
 const make = document.getElementById('make-demo')

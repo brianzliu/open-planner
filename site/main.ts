@@ -18,7 +18,7 @@ function setupMotion() {
 
   if (reducedMotion || !('IntersectionObserver' in window)) return
   const targets = document.querySelectorAll<HTMLElement>(
-    '.section-title, .sub-title, .demo-text h3, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .make')
+    '.section-title, .sub-title, .demo-text h3, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .make-host')
   document.documentElement.classList.add('js')
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (!entry.isIntersecting) return

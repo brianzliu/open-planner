@@ -448,3 +448,15 @@ main { display: block; }
 .picker .app-chip { padding-right: 10px; }
 .picker .chip-row button { min-height: 34px; padding-inline: 12px; font-size: .84rem; }
 .picker .chip-row .app-chip { padding-left: 5px; padding-right: 11px; }
+
+/* Sharing recording: the file flies from the editor to a friend's planner */
+.make { position: relative; }
+.make-friend { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.make-friend .make-label { margin: 0; }
+.make-friend button { min-height: 32px; padding: 0 14px; border: 1px solid var(--cobalt); border-radius: 8px; background: var(--cobalt); color: var(--on-cobalt); font: 600 .9rem var(--text); cursor: pointer; }
+.make-friend button:disabled { opacity: .4; cursor: default; }
+
+.make-file { z-index: 4; margin: -14px 0 0 -70px; background: var(--cobalt); border-color: var(--cobalt); color: var(--on-cobalt); font-family: var(--mono); font-size: 12px; transition: transform 1000ms cubic-bezier(.45,0,.2,1), opacity 160ms ease; }
+.make > .cursor { z-index: 5; }
+.make-preview .make-plain .pk-title, .make-preview .make-plain .pk-todos li > :not(.badge) { opacity: 1; }
+.make-bar b { margin-right: 10px; color: #fff; font: 650 .95rem var(--text); }
