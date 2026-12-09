@@ -209,12 +209,18 @@
 .chat-pending-file[data-image=false] button { top: 50%; right: 6px; width: 20px; height: 20px; margin-top: -10px; border: 0; background: var(--line-strong); color: var(--ink); }
 .chat-file-notice { color: var(--danger); }
 .chat-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; max-width: min(75%, 560px); }
-.chat-file { display: flex; align-items: center; gap: 6px; max-width: 240px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
-.chat-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-file svg { flex: none; color: var(--muted); }
-.chat-file-image { padding: 0; border: 0; }
-.chat-file-image img { display: block; max-width: 240px; max-height: 200px; border-radius: 12px; }
+.chat-file { min-width: 0; }
+.chat-file-trigger { display: flex; align-items: center; gap: 6px; max-width: min(240px, 100%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.chat-file-trigger:hover { background: var(--hover); }
+.chat-file-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-file-trigger svg { flex: none; color: var(--muted); }
+.chat-file[data-image=true] .chat-file-trigger { padding: 0; border: 0; border-radius: 12px; cursor: zoom-in; }
+.chat-file-trigger img { display: block; max-width: 100%; max-height: 200px; object-fit: contain; border-radius: 12px; }
 .chat-file-missing { display: block; width: 120px; height: 90px; border-radius: 12px; background: var(--hover); }
+.chat-preview-title { overflow-wrap: anywhere; }
+.chat-preview-image, .chat-preview-pdf canvas { display: block; max-width: 100%; max-height: 72dvh; width: auto; height: auto; margin-inline: auto; object-fit: contain; }
+.chat-preview-text { margin: 0; padding: 12px; border-radius: 8px; background: var(--hover); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-preview-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; font-size: 13px; }
 .chat-drop {
   position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--canvas) 78%, transparent);
   backdrop-filter: blur(3px); animation: palette-fade .15s ease-out; pointer-events: none;

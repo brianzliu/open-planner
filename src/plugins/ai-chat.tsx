@@ -14,6 +14,7 @@ import { DayNavigator, DayNotes, daySubtitle } from './daily-page'
 import { buildPassages, searchNotes, type Passage } from './notes-search'
 import type { PlannerPlugin } from './types'
 import { CHAT_SEARCH, ChatSearchPalette, openChatSearch, useChatSearchHint } from './ChatSearch'
+import { ChatFilePreview } from './ChatFilePreview'
 import './ai-chat.css'
 
 const ID = 'ai-chat'
@@ -573,8 +574,17 @@ function PendingFile({ file, onRemove }: { file: Pending; onRemove: () => void }
 function SentFile({ file }: { file: Attachment }) {
   const image = kindOf(file) === 'image'
   const url = useFileUrl(file.id, image)
-  if (image) return <li className="chat-file chat-file-image">{url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={file.name} /></a> : <span className="chat-file-missing" />}</li>
-  return <li className="chat-file"><FileText size={15} aria-hidden="true" /><span>{file.name}</span></li>
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="chat-file" data-image={image}>
+      <button type="button" className="chat-file-trigger" aria-label={`Preview ${file.name}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {image
+          ? url ? <img src={url} alt="" /> : <span className="chat-file-missing" />
+          : <><FileText size={15} aria-hidden="true" /><span>{file.name}</span></>}
+      </button>
+      {open && <ChatFilePreview file={file} onClose={() => setOpen(false)} />}
+    </li>
+  )
 }
 
 /** Copy and retry buttons under a message, plus any sources. */
