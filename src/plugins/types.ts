@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { Decoration, PlannerEvent, Priority, Recurrence, Task } from '../model'
 import type { Planner } from '../planner'
+import type { ShortcutDef } from '../shortcuts'
 
 export type PluginCategory = 'Layout' | 'Planning' | 'Focus & review' | 'Organize' | 'Notes' | 'Integrations' | 'AI' | 'Appearance'
 
@@ -86,6 +87,8 @@ export type PlannerPlugin = {
   onTaskCompleted?: (task: Task, planner: Planner) => void
   parseTitle?: (text: string, today: string) => ParsedTitle | null
   noteCommands?: NoteCommand[]
+  /** Keyboard shortcuts this plugin offers. They are listed in Settings, where users can rebind them. */
+  shortcuts?: ShortcutDef[]
   decorations?: (events: PlannerEvent[]) => Decoration[]
   /** A small animated mock-up for the plugin's card in setup and Settings. Drawn at about 300×130 and faded at the bottom. */
   Preview?: FC

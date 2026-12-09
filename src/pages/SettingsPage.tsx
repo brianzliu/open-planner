@@ -8,6 +8,7 @@ import { Presets } from '../PresetPicker'
 import { SETUP_KEY } from '../Setup'
 import { writeStored } from '../storage'
 import { PluginCard } from '../previews/PluginCard'
+import { comboFor, comboParts, isUsableCombo, useBindings, useCombo, type ShortcutDef } from '../shortcuts'
 import { Dialog, PageHeader } from '../ui'
 
 export const CATEGORIES: PluginCategory[] = ['Layout', 'Planning', 'Focus & review', 'Organize', 'Notes', 'Integrations', 'AI', 'Appearance']
@@ -36,6 +37,7 @@ export function SettingsPage() {
         <ChevronRight size={16} className="settings-link-chevron" />
       </button>
     </section>
+    <ShortcutSettings />
     <section className="settings-group" aria-labelledby="connections-heading">
       <h2 id="connections-heading">Connections</h2>
       <GoogleSettings />
@@ -163,5 +165,66 @@ function GoogleDialog({ onClose }: { onClose: () => void }) {
         </ol>
       )}
     </Dialog>
+  )
+}
+
+/** Keyboard shortcuts from the plugins that are on. Click one, then press the keys you want. */
+function ShortcutSettings() {
+  const { enabled } = usePlanner()
+  const { custom, setCustom } = useBindings()
+  const shortcuts = enabled.flatMap((plugin) => plugin.shortcuts ?? [])
+  const [recording, setRecording] = useState<string | null>(null)
+  const [problem, setProblem] = useState('')
+  const bound = (shortcut: ShortcutDef) => custom[shortcut.id] ?? shortcut.default
+
+  useEffect(() => {
+    if (!recording) return
+    function onKey(event: KeyboardEvent) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') { setRecording(null); setProblem(''); return }
+      const combo = comboFor(event)
+      if (!combo) return
+      if (!isUsableCombo(combo)) { setProblem('Include ⌘, Ctrl or Alt so it doesn’t interfere with typing.'); return }
+      const clash = shortcuts.find((other) => other.id !== recording && bound(other) === combo)
+      if (clash) { setProblem(`That’s already used for “${clash.label}”.`); return }
+      const target = shortcuts.find((shortcut) => shortcut.id === recording)!
+      setCustom((previous) => {
+        const next = { ...previous }
+        if (combo === target.default) delete next[target.id]
+        else next[target.id] = combo
+        return next
+      })
+      setRecording(null)
+      setProblem('')
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  })
+
+  if (!shortcuts.length) return null
+  return (
+    <section className="settings-group" aria-labelledby="shortcuts-heading">
+      <h2 id="shortcuts-heading">Shortcuts</h2>
+      <ul className="shortcut-list">
+        {shortcuts.map((shortcut) => <ShortcutRow key={shortcut.id} shortcut={shortcut} recording={recording === shortcut.id}
+          onRecord={() => { setProblem(''); setRecording(recording === shortcut.id ? null : shortcut.id) }}
+          onReset={() => setCustom((previous) => { const next = { ...previous }; delete next[shortcut.id]; return next })} />)}
+      </ul>
+      {problem && <p className="field-help" role="status">{problem}</p>}
+    </section>
+  )
+}
+
+function ShortcutRow({ shortcut, recording, onRecord, onReset }: { shortcut: ShortcutDef; recording: boolean; onRecord: () => void; onReset: () => void }) {
+  const combo = useCombo(shortcut)
+  return (
+    <li className="shortcut-row">
+      <span>{shortcut.label}</span>
+      {combo !== shortcut.default && !recording && <button type="button" className="link-button" onClick={onReset}>Reset</button>}
+      <button type="button" className="shortcut-keys" data-recording={recording} aria-label={`${shortcut.label} shortcut: ${comboParts(combo).join(' ')}. Change`} onClick={onRecord}>
+        {recording ? <span className="shortcut-hint">Press keys…</span> : comboParts(combo).map((part, index) => <kbd key={index}>{part}</kbd>)}
+      </button>
+    </li>
   )
 }
