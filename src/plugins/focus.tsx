@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Coffee, Pause, Play, Square, Timer, TimerReset } from 'lucide-react'
+import { notificationPermission, requestNotifications, showNotification } from '../desktop'
 import { formatMinutes, type Task } from '../model'
 import { getTasks, readPluginData, updateTask, usePluginData, writePluginData } from '../planner'
 import type { PlannerPlugin } from './types'
@@ -39,7 +40,7 @@ function startFocus(task: Pick<Task, 'id' | 'title'>) {
   if (current?.phase === 'focus') stopTimer()
   const length = settings.focus * 60000
   writePluginData<TimerState | null>('focus', 'timer', { taskId: task.id, title: task.title, phase: 'focus', endsAt: Date.now() + length, phaseStart: Date.now(), length })
-  if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
+  requestNotifications()
 }
 
 function stopTimer() {
@@ -53,7 +54,9 @@ function stopTimer() {
 
 function notify(text: string) {
   if (readPluginData('focus', 'settings', DEFAULT_SETTINGS).sound) chime()
-  if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('Open Planner', { body: text })
+  if (document.hidden) void notificationPermission().then((permission) => {
+    if (permission === 'granted') showNotification('Open Planner', text)
+  })
 }
 
 function TimerOverlay() {

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { connectGoogle, deleteGoogleEvent, disconnectGoogle, listGoogleCalendars, listGoogleEvents, preloadGoogle, saveGoogleEvent, type GoogleCalendar } from './google'
+import { useEffect, useRef, useState } from 'react'
+import { cancelGoogleConnection, connectGoogle, deleteGoogleEvent, disconnectGoogle, listGoogleCalendars, listGoogleEvents, preloadGoogle, saveGoogleEvent, type GoogleCalendar } from './google'
 import { type EventDraft, type PlannerEvent } from './model'
 
 function message(error: unknown) {
@@ -18,6 +18,7 @@ export function useGoogleCalendar(clientId: string, rangeStart: number, rangeEnd
   const [connecting, setConnecting] = useState(false)
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
+  const signIn = useRef<AbortController | null>(null)
   const refresh = () => setRevision((previous) => previous + 1)
 
   function clearSession() {
@@ -37,19 +38,30 @@ export function useGoogleCalendar(clientId: string, rangeStart: number, rangeEnd
   }
 
   /** Pass `id` when the client ID was just entered and isn't in state yet. */
-  async function connect(id = clientId) {
+  async function connect(id = clientId, clientSecret?: string) {
+    if (signIn.current) return
+    const request = new AbortController()
+    signIn.current = request
     setConnecting(true)
     setError('')
     try {
-      const accessToken = await connectGoogle(id.trim())
-      const available = await listGoogleCalendars(accessToken)
+      const accessToken = await connectGoogle(id.trim(), clientSecret)
+      if (!accessToken || request.signal.aborted) return
+      const available = await listGoogleCalendars(accessToken, request.signal)
+      if (request.signal.aborted) return
       setCalendars(available)
       setToken(accessToken)
     } catch (error) {
-      handleError(error)
+      if (!request.signal.aborted) handleError(error)
     } finally {
+      signIn.current = null
       setConnecting(false)
     }
+  }
+
+  function cancelConnect() {
+    signIn.current?.abort()
+    cancelGoogleConnection()
   }
 
   async function disconnect() {
@@ -123,5 +135,5 @@ export function useGoogleCalendar(clientId: string, rangeStart: number, rangeEnd
     }
   }
 
-  return { connected: !!token, calendars, events, error, connecting, loading, connect, disconnect, refresh, save, remove }
+  return { connected: !!token, calendars, events, error, connecting, loading, connect, cancelConnect, disconnect, refresh, save, remove }
 }

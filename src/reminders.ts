@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { notificationPermission, requestNotifications, showNotification } from './desktop'
 import type { PlannerEvent } from './model'
 import { readStored, writeStored } from './storage'
 
@@ -7,16 +8,17 @@ const LATE = 10 * 60_000
 
 /** Ask once for permission to show reminders as system notifications. */
 export function askForReminders() {
-  if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
+  requestNotifications()
 }
 
 /** Show a notification for each reminder on a local event while the planner is open. Google sends its own. */
 export function useEventReminders(events: PlannerEvent[]) {
   useEffect(() => {
     const due = events.filter((event) => event.reminders?.length && (!event.calendarId || event.calendarId === 'local'))
-    if (!due.length || !('Notification' in window)) return
-    function check() {
-      if (Notification.permission !== 'granted') return
+    if (!due.length) return
+    let active = true
+    async function check() {
+      if (await notificationPermission() !== 'granted' || !active) return
       const now = Date.now()
       const fired = new Set(readStored<string[]>(FIRED, []))
       const fresh: string[] = []
@@ -28,13 +30,13 @@ export function useEventReminders(events: PlannerEvent[]) {
           if (now < at || now - at > LATE || fired.has(key)) continue
           fresh.push(key)
           const when = minutes === 0 ? 'Starting now' : `Starts in ${minutes >= 60 ? `${Math.round(minutes / 60)} h` : `${minutes} min`}`
-          new Notification(event.title || 'Event', { body: when, tag: key })
+          showNotification(event.title || 'Event', when, key)
         }
       }
       if (fresh.length) writeStored<string[]>(FIRED, (previous) => [...previous, ...fresh].slice(-200), [])
     }
-    check()
+    void check()
     const timer = window.setInterval(check, 30_000)
-    return () => window.clearInterval(timer)
+    return () => { active = false; window.clearInterval(timer) }
   }, [events])
 }

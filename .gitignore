@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/build/macos/
 .DS_Store
 .env*
 !.env.example

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isDesktop } from './desktop'
 import {
   calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, noteMarkdown, plannedFields, shiftDay,
   LEGACY_NOTE_ID, type DayEntry, type DayNote, type Entries, type EventDraft, type LegacyDayEntry, type PlannerEvent, type Task, type TaskList,
@@ -317,7 +318,8 @@ function usePlannerState(plugins: PlannerPlugin[]) {
   const [calendarView, setCalendarView] = useState<'week' | 'month'>('week')
   const [pendingTask, setPendingTask] = useState<PendingTask | null>(null)
   const [selectedTaskId, selectTask] = useState<string | null>(null)
-  const [clientId, setClientId] = useStored(KEYS.clientId, import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '')
+  const [clientId, setClientId] = useStored(isDesktop ? 'open-planner:google-client-id:macos:v1' : KEYS.clientId,
+    isDesktop ? '' : import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '')
   const localEvents = useLocalEvents()
   const [icsEvents] = useStored(KEYS.icsEvents, EMPTY_EVENTS)
   const range = calendarRange(calendarDate, calendarView)

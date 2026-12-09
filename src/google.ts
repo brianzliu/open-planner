@@ -1,4 +1,5 @@
 import { addDays, dateFromDay, dayKey } from './model'
+import { desktopRequest, isDesktop } from './desktop'
 import type { Attendee, EventDraft, PlannerEvent } from './model'
 
 const IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client'
@@ -82,12 +83,16 @@ function loadIdentity(): Promise<GoogleOAuth> {
 }
 
 export async function preloadGoogle(): Promise<void> {
-  await loadIdentity()
+  if (!isDesktop) await loadIdentity()
 }
 
-export async function connectGoogle(clientId: string): Promise<string> {
+export async function connectGoogle(clientId: string, clientSecret?: string): Promise<string> {
   if (!clientId.trim()) {
     throw new GoogleCalendarError('Set a Google OAuth client ID to connect your calendar.')
+  }
+
+  if (isDesktop) {
+    return desktopRequest({ command: 'connectGoogle', clientId, ...(clientSecret ? { clientSecret } : {}) })
   }
 
   // Use the preloaded library in the same user gesture whenever it is ready.
@@ -120,7 +125,15 @@ export async function connectGoogle(clientId: string): Promise<string> {
   })
 }
 
+export function cancelGoogleConnection() {
+  if (isDesktop) void desktopRequest({ command: 'cancelGoogle' }).catch(() => {})
+}
+
 export async function disconnectGoogle(token: string): Promise<void> {
+  if (isDesktop) {
+    await desktopRequest({ command: 'disconnectGoogle', token })
+    return
+  }
   const oauth = await loadIdentity()
   return new Promise((resolve, reject) => {
     oauth.revoke(token, ({ successful }) => {

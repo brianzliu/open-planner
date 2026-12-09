@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Blocks, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, Settings2 } from 'lucide-react'
+import { isDesktop } from '../desktop'
 import { preloadGoogle } from '../google'
 import { pluginRegistry, setPluginEnabled, usePlanner } from '../planner'
-import { PluginBoundary } from '../plugins/Slot'
+import { PluginBoundary, Slot } from '../plugins/Slot'
 import type { PluginCategory } from '../plugins/types'
 import { Presets } from '../PresetPicker'
 import { SETUP_KEY } from '../Setup'
@@ -41,6 +42,7 @@ export function SettingsPage() {
     <section className="settings-group" aria-labelledby="connections-heading">
       <h2 id="connections-heading">Connections</h2>
       <GoogleSettings />
+      <Slot name="ConnectionSettings" />
     </section>
   </>
 }
@@ -96,12 +98,14 @@ export function GoogleSettings() {
         <strong>Google Calendar</strong>
         <span>{google.connected ? `Connected · ${count} calendar${count === 1 ? '' : 's'}` : google.connecting ? 'Connecting…' : 'See and edit your Google events here'}</span>
       </span>
-      {!google.connected && clientId.trim() && (
-        <button type="button" className="icon-button" aria-label="Google client ID" title="Client ID" onClick={() => setDialog(true)}><Settings2 size={15} /></button>
+      {!google.connected && !google.connecting && clientId.trim() && (
+        <button type="button" className="icon-button" aria-label="Google OAuth client settings" title="Google OAuth client settings" onClick={() => setDialog(true)}><Settings2 size={15} /></button>
       )}
       {google.connected
         ? <button type="button" className="button" onClick={() => void google.disconnect()}>Disconnect</button>
-        : <button type="button" className="button" disabled={google.connecting} onClick={() => clientId.trim() ? void google.connect() : setDialog(true)}>Connect</button>}
+        : google.connecting && isDesktop
+          ? <button type="button" className="button" onClick={google.cancelConnect}>Cancel sign-in</button>
+          : <button type="button" className="button" disabled={google.connecting} onClick={() => clientId.trim() ? void google.connect() : setDialog(true)}>Connect</button>}
     </div>
     {google.error && !dialog && <p role="status" className="notice"><CircleAlert size={16} />{google.error}</p>}
     {dialog && <GoogleDialog onClose={() => setDialog(false)} />}
@@ -112,35 +116,57 @@ const STEPS: { title: string; body: string; link?: [string, string] }[] = [
   { title: 'Create a Google Cloud project', body: 'Sign in with the Google account whose calendar you want, and create a project. Any name works.', link: ['Open Google Cloud', 'https://console.cloud.google.com/projectcreate'] },
   { title: 'Turn on the Google Calendar API', body: 'With the project selected, enable the Google Calendar API.', link: ['Enable the API', 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com'] },
   { title: 'Set up the consent screen', body: 'Under Google Auth Platform, give the app a name and your email. In Audience, keep it External and add yourself as a test user.', link: ['Open Google Auth Platform', 'https://console.cloud.google.com/auth/overview'] },
-  { title: 'Create a client ID', body: 'In Clients, create a client of type Web application. Under Authorized JavaScript origins, add this address:', link: ['Open Clients', 'https://console.cloud.google.com/auth/clients'] },
-  { title: 'Paste the client ID below', body: 'Copy the Client ID, which ends in .apps.googleusercontent.com. You don’t need the client secret.' },
+  {
+    title: 'Create an OAuth client',
+    body: isDesktop ? 'In Clients, create a client of type Desktop app.' : 'In Clients, create a client of type Web application. Under Authorized JavaScript origins, add this address.',
+    link: ['Open Clients', 'https://console.cloud.google.com/auth/clients'],
+  },
+  {
+    title: 'Enter your client credentials',
+    body: isDesktop ? 'Download the client JSON and copy its client ID and client secret into the fields above.' : 'Copy the Client ID, which ends in .apps.googleusercontent.com.',
+  },
 ]
 
 function GoogleDialog({ onClose }: { onClose: () => void }) {
   const { google, clientId, setClientId } = usePlanner()
   const [value, setValue] = useState(clientId)
+  const [secret, setSecret] = useState('')
   const [guide, setGuide] = useState(!clientId.trim())
   const [copied, setCopied] = useState(false)
   const valid = value.trim().endsWith('.apps.googleusercontent.com')
+  const canConnect = valid && !google.connecting && (!isDesktop || !!secret.trim() || value.trim() === clientId)
   useEffect(() => { void preloadGoogle().catch(() => {}) }, [])
   useEffect(() => { if (google.connected) onClose() }, [google.connected, onClose])
 
   function connect() {
+    if (!canConnect) return
     setClientId(value.trim())
-    void google.connect(value.trim())
+    void google.connect(value.trim(), secret.trim())
+  }
+
+  function close() {
+    if (isDesktop && google.connecting) google.cancelConnect()
+    onClose()
   }
 
   return (
-    <Dialog title="Connect Google Calendar" onClose={onClose} footer={<>
-      <button type="button" className="button" onClick={onClose}>Cancel</button>
-      <button type="button" className="button button-primary" disabled={!valid || google.connecting} onClick={connect}>{google.connecting ? 'Connecting…' : 'Connect'}</button>
+    <Dialog title="Connect Google Calendar" onClose={close} footer={<>
+      <button type="button" className="button" onClick={close}>Cancel</button>
+      <button type="button" className="button button-primary" disabled={!canConnect} onClick={connect}>{google.connecting ? 'Connecting…' : 'Connect'}</button>
     </>}>
-      <p className="dialog-lead">Open Planner talks to Google straight from this browser, so it needs a client ID from your own Google Cloud project. It takes about five minutes, once.</p>
+      <p className="dialog-lead">{isDesktop
+        ? 'Use a Desktop app OAuth client from your Google Cloud project. Open Planner will open your default browser for sign-in.'
+        : 'Open Planner needs a client ID from your Google Cloud project.'}</p>
       <label className="field">Client ID
-        <input data-autofocus autoComplete="off" spellCheck={false} placeholder="1234…apps.googleusercontent.com" value={value}
-          onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && valid) connect() }} />
+        <input data-autofocus autoComplete="off" spellCheck={false} placeholder="1234…apps.googleusercontent.com" value={value} disabled={google.connecting}
+          onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') connect() }} />
       </label>
+      {isDesktop && <label className="field">Client secret
+        <input type="password" autoComplete="off" spellCheck={false} value={secret} disabled={google.connecting}
+          onChange={(event) => setSecret(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') connect() }} />
+      </label>}
       {value.trim() && !valid && <p className="field-help">A client ID ends in .apps.googleusercontent.com.</p>}
+      {isDesktop && google.connecting && <p role="status" className="field-help">Finish signing in through your browser.</p>}
       {google.error && <p role="status" className="notice"><CircleAlert size={16} />{google.error}</p>}
       <button type="button" className="settings-disclosure dialog-disclosure" aria-expanded={guide} onClick={() => setGuide(!guide)}>
         {guide ? <ChevronDown size={15} /> : <ChevronRight size={15} />} How to get a client ID
@@ -153,7 +179,7 @@ function GoogleDialog({ onClose }: { onClose: () => void }) {
               <div>
                 <strong>{step.title}</strong>
                 <p>{step.body}</p>
-                {index === 3 && (
+                {index === 3 && !isDesktop && (
                   <button type="button" className="setup-guide-origin" onClick={() => { void navigator.clipboard?.writeText(location.origin); setCopied(true) }}>
                     <code>{location.origin}</code>{copied ? <Check size={13} /> : <Copy size={13} />}
                   </button>

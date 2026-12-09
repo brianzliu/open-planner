@@ -1,4 +1,6 @@
 import { CalendarDays, CircleAlert, Settings2 } from 'lucide-react'
+import { useEffect } from 'react'
+import { isDesktop } from './desktop'
 import { PlannerProvider, usePlanner } from './planner'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -8,6 +10,7 @@ import { Slot } from './plugins/Slot'
 import { useStorageError } from './storage'
 import { TaskDetail } from './tasks/TaskDetail'
 import { AskHost } from './ui'
+import './desktop.css'
 import './plugins.css'
 
 const CORE_PAGES = [
@@ -28,11 +31,18 @@ function Shell() {
   const PluginPage = pluginPages.find((page) => page.id === route.page)?.Component
   const link = (id: string, className = 'nav-item') => ({ className: route.page === id ? `${className} active` : className, 'aria-current': route.page === id ? 'page' as const : undefined, onClick: () => navigate(id) })
 
+  useEffect(() => {
+    if (!isDesktop) return
+    const openSettings = () => navigate('settings')
+    window.addEventListener('open-planner:settings', openSettings)
+    return () => window.removeEventListener('open-planner:settings', openSettings)
+  }, [navigate])
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-macos={isDesktop || undefined}>
       <aside className="sidebar">
         <div className="sidebar-header">
-          <span className="sidebar-brand">Open Planner</span>
+          {!isDesktop && <span className="sidebar-brand">Open Planner</span>}
           <button aria-label="Settings" title="Settings" {...link('settings', 'sidebar-tool')}>
             <Settings2 size={17} strokeWidth={1.75} />
           </button>

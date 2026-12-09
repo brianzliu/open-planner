@@ -1,3 +1,5 @@
+import { desktopRequest, isDesktop } from './desktop'
+
 export type Priority = 0 | 1 | 2 | 3
 export type Recurrence = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly'
 export type TaskStatus = 'todo' | 'doing'
@@ -188,6 +190,10 @@ export const RECURRENCE_LABELS: Record<Recurrence, string> = {
 export const LIST_COLORS = ['#2383e2', '#9065b0', '#448361', '#d9730d', '#c14c8a', '#d44c47', '#cb912f', '#787774']
 
 export function downloadFile(name: string, content: string, type: string) {
+  if (isDesktop) {
+    void desktopRequest({ command: 'saveFile', name, contents: content }).catch(() => {})
+    return
+  }
   const url = URL.createObjectURL(new Blob([content], { type }))
   const link = Object.assign(document.createElement('a'), { href: url, download: name })
   link.click()

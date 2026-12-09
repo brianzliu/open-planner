@@ -71,7 +71,7 @@ function DataSettings() {
         try {
           const backup = JSON.parse(await file.text()) as { format?: string; data?: Record<string, unknown> }
           if (backup.format !== BACKUP_FORMAT || !backup.data) throw new Error('This file is not an Open Planner backup.')
-          if (!await askConfirm({ title: 'Restore this backup?', body: 'Everything in this browser is replaced with the backup. API keys and tokens stay as they are.', action: 'Replace and restore', danger: true })) return
+          if (!await askConfirm({ title: 'Restore this backup?', body: 'This replaces your current planner data with the backup. API keys and tokens stay as they are.', action: 'Replace and restore', danger: true })) return
           restoreStored(backup.data)
           setMessage('Backup restored.')
         } catch (error) {
