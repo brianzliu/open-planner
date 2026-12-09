@@ -8,6 +8,8 @@ npm run build:site    # builds the planner into dist-site/app and the website in
 npm run preview:site  # serves dist-site
 ```
 
+The hero runs the real planner in an iframe at `app/?demo`. Demo mode ([`src/demo-env.ts`](../src/demo-env.ts)) keeps a made-up account in memory, so it never reads or changes a visitor's own planner data, and it answers the AI chat from a script. In `dev:site`, run the planner separately because `/app/` only exists in a built site.
+
 ## Publish with GitHub Pages
 
 1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.

@@ -1,6 +1,4 @@
-import '@fontsource-variable/bricolage-grotesque/standard.css'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/inter/wght-italic.css'
+import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource/ibm-plex-mono/400.css'
 import './site.css'
 
@@ -31,7 +29,7 @@ function setupMotion() {
 
   if (reducedMotion || !('IntersectionObserver' in window)) return
   const targets = document.querySelectorAll<HTMLElement>(
-    '.section-title, .problem-list li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets')
+    '.section-title, .vs, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets, .make')
   document.documentElement.classList.add('js')
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (!entry.isIntersecting) return
@@ -41,9 +39,40 @@ function setupMotion() {
   targets.forEach((target) => {
     const siblings = target.parentElement ? [...target.parentElement.children].filter((child) => child.matches(target.tagName.toLowerCase())) : []
     target.style.setProperty('--d', String(Math.max(0, siblings.indexOf(target))))
-    if (!target.matches('.problem-list li')) target.classList.add('reveal')
+    target.classList.add('reveal')
     seen.observe(target)
   })
+}
+
+/* Count up and scramble: small proofs that the numbers and ciphertext are live. */
+function setupCounters() {
+  const count = document.querySelector<HTMLElement>('.count')
+  const cipher = document.querySelector<HTMLElement>('.cipher')
+  const hex = () => Array.from({ length: 12 }, (_, index) => (index && index % 4 === 0 ? ' ' : '') + '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
+  if (cipher) cipher.textContent = hex()
+  if (reducedMotion || !('IntersectionObserver' in window)) return
+  if (count) {
+    const to = Number(count.dataset.to ?? count.textContent)
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      seen.disconnect()
+      const start = performance.now()
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - start) / 1200)
+        count.textContent = String(Math.round(to * (1 - Math.pow(1 - progress, 3))))
+        if (progress < 1) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }, { threshold: 0.6 })
+    seen.observe(count)
+  }
+  if (cipher) {
+    let timer = 0
+    new IntersectionObserver(([entry]) => {
+      clearInterval(timer)
+      if (entry.isIntersecting) timer = window.setInterval(() => { cipher.textContent = hex() }, 650)
+    }).observe(cipher)
+  }
 }
 
 /* Demo recordings play while visible. */
@@ -150,6 +179,7 @@ function setupSignup() {
 }
 
 setupMotion()
+setupCounters()
 setupVideos()
 setupSignup()
 
