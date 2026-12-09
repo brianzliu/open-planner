@@ -219,60 +219,46 @@ function Logo({ source }: { source: string }) {
   return source === 'apple' ? APPLE_LOGO : <img className="from-logo" src={`./logos/${SOURCES[source].logo}.png`} alt="" width="28" height="28" />
 }
 
-/** Each row is a plugin Open Planner has. The apps beside it are known for the idea; the planner on the right is whatever you switch on. */
-function Borrowed() {
-  const [on, setOn] = useState(() => new Set(['auto-schedule', 'natural-language', 'board']))
-  const byId = useMemo(() => new Map(PLUGINS.map((plugin) => [plugin.id, plugin])), [])
-  const rows = BORROWED.filter(([id]) => byId.has(id))
-  const toggle = (id: string) => setOn((previous) => { const next = new Set(previous); if (!next.delete(id)) next.add(id); return next })
-  const chosen = rows.filter(([id]) => on.has(id))
-  return (
-    <div className="chooser app-ui">
-      <ul className="chooser-list">
-        {rows.map(([id, from]) => (
-          <li key={id}>
-            <button type="button" role="switch" aria-checked={on.has(id)} onClick={() => toggle(id)}>
-              <span className="chooser-switch" aria-hidden="true" />
-              <span className="chooser-name">{byId.get(id)!.name}</span>
-              <span className="chooser-from">
-                {from.map((key) => <span key={key} className="from-app" title={SOURCES[key].name}><Logo source={key} />{SOURCES[key].name}</span>)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="chooser-planner" aria-live="polite">
-        <p className="chooser-count"><b>Your planner</b><span>{chosen.length} of {rows.length} features</span></p>
-        {chosen.length === 0 && <p className="chooser-empty">Switch a feature on.</p>}
-        <ul className="plugin-cards">
-          {chosen.map(([id]) => <PluginCard key={id} plugin={byId.get(id)!} on onToggle={() => toggle(id)} />)}
-        </ul>
-      </div>
-    </div>
-  )
-}
-
+/** The apps are known for a few of these plugins each. Open Planner has all of them, and you switch on only the ones you want. */
 function PluginGrid() {
-  const shown = useMemo(() => PLUGINS.filter((plugin) => PREVIEWS[plugin.id] && plugin.category !== 'Appearance'), [])
+  const shown = useMemo(() => {
+    const usable = PLUGINS.filter((plugin) => PREVIEWS[plugin.id] && plugin.category !== 'Appearance')
+    const known = new Set(BORROWED.map(([id]) => id))
+    return [...usable.filter((plugin) => known.has(plugin.id)), ...usable.filter((plugin) => !known.has(plugin.id))]
+  }, [])
+  const apps = Object.keys(SOURCES)
+  const knownFor = (app: string) => BORROWED.filter(([, from]) => from.includes(app)).map(([id]) => id)
   const [on, setOn] = useState(() => new Set(PRESETS[2].plugins))
   const [all, setAll] = useState(false)
-  const activePreset = PRESETS.find((preset) => preset.plugins.length === on.size && preset.plugins.every((id) => on.has(id)))
+  const active = PRESETS.find((preset) => preset.plugins.length === on.size && preset.plugins.every((id) => on.has(id)))
+  const activeApp = apps.find((app) => { const ids = knownFor(app); return ids.length === on.size && ids.every((id) => on.has(id)) })
 
   useEffect(() => { document.documentElement.dataset.cardsReady = 'true' }, [])
 
   return (
     <div className="grid-demo">
-      <div className="grid-presets" role="group" aria-label="Start from a template">
+      <div className="grid-presets" role="group" aria-label="Start from an app or a template">
+        {apps.map((app) => (
+          <button key={app} type="button" className="app-chip" aria-pressed={activeApp === app} onClick={() => setOn(new Set(knownFor(app)))}>
+            <Logo source={app} />{SOURCES[app].name}
+          </button>
+        ))}
+        <span className="chip-gap" aria-hidden="true" />
         {PRESETS.map((preset) => (
-          <button key={preset.id} type="button" aria-pressed={activePreset?.id === preset.id} onClick={() => setOn(new Set(preset.plugins))}>{preset.name}</button>
+          <button key={preset.id} type="button" aria-pressed={active?.id === preset.id} onClick={() => setOn(new Set(preset.plugins))}>{preset.name}</button>
         ))}
         <button type="button" onClick={() => setOn(new Set())}>Clear all</button>
+        <b className="grid-count" aria-live="polite">{on.size} on</b>
       </div>
       <ul className="plugin-cards app-ui">
-        {(all ? shown : shown.slice(0, 12)).map((plugin) => (
-          <PluginCard key={plugin.id} plugin={plugin} on={on.has(plugin.id)}
-            onToggle={(value) => setOn((previous) => { const next = new Set(previous); if (value) next.add(plugin.id); else next.delete(plugin.id); return next })} />
-        ))}
+        {(all ? shown : shown.slice(0, 12)).map((plugin) => {
+          const from = BORROWED.find(([id]) => id === plugin.id)?.[1] ?? []
+          return (
+            <PluginCard key={plugin.id} plugin={plugin} on={on.has(plugin.id)}
+              badge={from.length > 0 && <span className="plugin-card-from" title={`Known from ${from.map((app) => SOURCES[app].name).join(' and ')}`}>{from.map((app) => <Logo key={app} source={app} />)}</span>}
+              onToggle={(value) => setOn((previous) => { const next = new Set(previous); if (value) next.add(plugin.id); else next.delete(plugin.id); return next })} />
+          )
+        })}
       </ul>
       {!all && shown.length > 12 && <button type="button" className="more-plugins" onClick={() => setAll(true)}>Show all {shown.length} plugins</button>}
     </div>
@@ -281,8 +267,6 @@ function PluginGrid() {
 
 const stage = document.getElementById('stage')
 if (stage) { stage.textContent = ''; createRoot(stage).render(<TemplateStage />) }
-const borrowed = document.getElementById('borrowed')
-if (borrowed) { borrowed.textContent = ''; createRoot(borrowed).render(<Borrowed />) }
 const grid = document.getElementById('plugin-grid')
 if (grid) { grid.textContent = ''; createRoot(grid).render(<PluginGrid />) }
 

@@ -22,13 +22,13 @@ export function PackPreview({ pack, day = dayKey(new Date()) }: { pack: PluginPa
     <div className="pk" aria-label={`Preview of ${pack.name}`}>
       <div className="pk-title">{expandText('{{weekday}}', day)}</div>
       {cards.map((card, index) => (
-        <div className="callout" key={index}>
+        <div className="callout" key={index} data-added="true">
           <span aria-hidden="true">{pack.emoji}</span>
           <div>{card.title && <strong>{card.title}</strong>}<p>{card.text}</p></div>
         </div>
       ))}
       {pack.routines.length > 0 && (
-        <div className="pk-actions">
+        <div className="pk-actions" data-added="true">
           {pack.routines.slice(0, 3).map((routine) => {
             const done = added.includes(routine.name)
             return (
@@ -45,12 +45,12 @@ export function PackPreview({ pack, day = dayKey(new Date()) }: { pack: PluginPa
           <li key={`${title}-${index}`}>
             <span className="pk-box" aria-hidden="true" />
             <span>{title}</span>
-            {badgesFor(pack.badges, { title }).map((badge, position) => <span key={position} className="badge" title={badge.label ?? badge.match}>{badge.badge}</span>)}
+            {badgesFor(pack.badges, { title }).map((badge, position) => <span key={position} className="badge" data-added="true" title={badge.label ?? badge.match}>{badge.badge}</span>)}
           </li>
         ))}
       </ul>
       {commands.length > 0 && (
-        <div className="pk-menu" role="presentation">
+        <div className="pk-menu" role="presentation" data-added="true">
           <span className="pk-menu-head">Type <kbd>/</kbd> in a note</span>
           {commands.map((command) => <span className="pk-menu-item" key={command.label}><strong>{command.label}</strong>{command.hint && <small>{command.hint}</small>}</span>)}
         </div>
