@@ -23,7 +23,7 @@ function Shell() {
   const storageError = useStorageError()
   const { route, navigate } = planner
   const pluginPages = planner.pages
-  const navPages = [...pluginPages.filter((page) => !page.hidden), ...CORE_PAGES]
+  const navPages = [...pluginPages.filter((page) => !page.hidden && !(page.foldInto && pluginPages.some((other) => other.id === page.foldInto))), ...CORE_PAGES]
   const current = [...pluginPages, ...CORE_PAGES].find((page) => page.id === route.page)
   const PluginPage = pluginPages.find((page) => page.id === route.page)?.Component
   const link = (id: string, className = 'nav-item') => ({ className: route.page === id ? `${className} active` : className, 'aria-current': route.page === id ? 'page' as const : undefined, onClick: () => navigate(id) })

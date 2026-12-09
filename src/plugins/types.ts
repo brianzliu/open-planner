@@ -14,6 +14,8 @@ export type PluginPage = {
   wide?: boolean
   /** Hidden pages are reachable by navigation but not listed in the sidebar. */
   hidden?: boolean
+  /** The id of a page that shows this page's content itself. While that page exists, this one is left out of the sidebar. */
+  foldInto?: string
   /** Breadcrumb text for a page that shows different content per parameter. */
   crumb?: (param?: string) => string
   Component: FC<{ param?: string }>

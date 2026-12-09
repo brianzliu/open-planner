@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type FormEvent } from 'react'
+import { useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
 import { BellRing, CalendarRange, ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react'
 import { startOfWeek } from '../calendar-dates'
 import { addDays, dateFromDay, dayKey, daysBetween, noteMarkdown, notesForDay, TASK_DRAG_TYPE, type Task } from '../model'
@@ -138,9 +138,14 @@ function MonthCell({ day, tasks, outside }: { day: string; tasks: Task[]; outsid
   )
 }
 
-function OverviewPage() {
-  const [mode, setMode] = usePluginData<Mode>('overview', 'mode', 'week')
-  const [anchor, setAnchor] = useState(() => dayKey(new Date()))
+/**
+ * Week and month views. On its own it is a page with a Week/Month switch. Inside the planner page it gets the
+ * mode, the day to start from, and the planner's own view switcher, so the two read as one page.
+ */
+export function OverviewView({ embedded }: { embedded?: { mode: Mode; anchor: string; switcher: ReactNode } }) {
+  const [storedMode, setMode] = usePluginData<Mode>('overview', 'mode', 'week')
+  const mode = embedded?.mode ?? storedMode
+  const [anchor, setAnchor] = useState(() => embedded?.anchor ?? dayKey(new Date()))
   const { today } = usePlanner()
   const tasks = useTasks()
   const date = dateFromDay(anchor)
@@ -163,10 +168,12 @@ function OverviewPage() {
   return (
     <div className="overview-page">
       <PageHeader title={title} actions={<>
-        <div className="segmented-control" role="group" aria-label="View">
-          <button type="button" aria-pressed={mode === 'week'} onClick={() => setMode('week')}>Week</button>
-          <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')}>Month</button>
-        </div>
+        {embedded?.switcher ?? (
+          <div className="segmented-control" role="group" aria-label="View">
+            <button type="button" aria-pressed={mode === 'week'} onClick={() => setMode('week')}>Week</button>
+            <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')}>Month</button>
+          </div>
+        )}
         {!inView && <button type="button" className="button" onClick={() => setAnchor(today)}>Today</button>}
         <button type="button" className="icon-button" aria-label={`Previous ${mode}`} onClick={() => step(-1)}><ChevronLeft size={17} /></button>
         <button type="button" className="icon-button" aria-label={`Next ${mode}`} onClick={() => step(1)}><ChevronRight size={17} /></button>
@@ -189,7 +196,7 @@ export const overview: PlannerPlugin = {
   name: 'Week and month',
   emoji: '🗓️',
   category: 'Planning',
-  description: 'See every day of a week or month at once, past and future. Drag to-dos between days.',
+  description: 'See every day of a week or month at once, past and future, from the Planner page. Drag to-dos between days.',
   defaultEnabled: true,
-  pages: [{ id: 'overview', label: 'Week and month', Icon: CalendarRange, emoji: '🗓️', wide: true, Component: OverviewPage }],
+  pages: [{ id: 'overview', label: 'Week and month', Icon: CalendarRange, emoji: '🗓️', wide: true, foldInto: 'today', Component: () => <OverviewView /> }],
 }

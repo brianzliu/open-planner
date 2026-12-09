@@ -360,8 +360,10 @@ function usePlannerState(plugins: PlannerPlugin[]) {
 
   function openDay(date: string) {
     setDay(date)
-    if (pages.some((page) => page.id === 'today')) setRoute({ page: 'today' })
-    else if (pages.some((page) => page.id === 'tasks')) setRoute({ page: 'tasks', param: 'my-day' })
+    if (pages.some((page) => page.id === 'today')) {
+      writePluginData('daily-page', 'view', 'day', 'day')
+      setRoute({ page: 'today' })
+    } else if (pages.some((page) => page.id === 'tasks')) setRoute({ page: 'tasks', param: 'my-day' })
   }
 
   function schedule(task: { title: string; taskId?: string; duration?: number }) {
