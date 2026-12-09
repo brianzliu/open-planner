@@ -4,8 +4,8 @@ Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateli
 Inter
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
-Source Serif 4
-Google Inc.
+Newsreader
+Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader) Newsreader-Italic[opsz,wght].ttf: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 
 Source Sans 3
 Google Inc.

@@ -1,8 +1,8 @@
 @import '@fontsource-variable/bricolage-grotesque/standard.css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/inter/wght-italic.css';
-@import '@fontsource-variable/source-serif-4/standard.css';
-@import '@fontsource-variable/source-serif-4/standard-italic.css';
+@import '@fontsource-variable/newsreader/standard.css';
+@import '@fontsource-variable/newsreader/standard-italic.css';
 @import '@fontsource-variable/source-sans-3';
 @import '@fontsource-variable/source-sans-3/wght-italic.css';
 @import '@fontsource-variable/ibm-plex-sans';
@@ -23,7 +23,7 @@
 }
 
 :root[data-font-set="notebook"], .font-set-option[data-font-set="notebook"] {
-  --heading-font: "Source Serif 4 Variable", Georgia, serif;
+  --heading-font: "Newsreader Variable", Georgia, serif;
   --ui-font: "Source Sans 3 Variable", var(--system-ui-font);
 }
 

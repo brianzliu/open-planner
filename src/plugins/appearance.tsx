@@ -6,7 +6,7 @@ import './appearance.css'
 const FONT_SETS = [
   { id: 'system', name: 'System', fonts: 'Your device fonts' },
   { id: 'studio', name: 'Studio', fonts: 'Bricolage Grotesque + Inter' },
-  { id: 'notebook', name: 'Notebook', fonts: 'Source Serif 4 + Source Sans 3' },
+  { id: 'notebook', name: 'Notebook', fonts: 'Newsreader + Source Sans 3' },
   { id: 'blueprint', name: 'Blueprint', fonts: 'IBM Plex Mono + IBM Plex Sans' },
 ] as const
 
