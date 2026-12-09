@@ -28,6 +28,26 @@ function installDemo() {
   }
   window.Date = DemoDate as DateConstructor
 
+  // The website embeds this page in a frame. Focusing a field or scrolling an element into view inside a frame also scrolls the page around it,
+  // so the page would jump whenever a recording moved on. Keep both movements inside the frame.
+  const focus = HTMLElement.prototype.focus
+  HTMLElement.prototype.focus = function (options?: FocusOptions) { focus.call(this, { ...options, preventScroll: true }) }
+  Element.prototype.scrollIntoView = function (arg?: boolean | ScrollIntoViewOptions) {
+    const options = typeof arg === 'object' && arg ? arg : { block: arg === false ? 'end' : 'start' } as ScrollIntoViewOptions
+    const box = this.getBoundingClientRect()
+    for (let parent = this.parentElement; parent; parent = parent.parentElement) {
+      if (parent.scrollHeight <= parent.clientHeight || !/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) continue
+      const area = parent.getBoundingClientRect()
+      const top = box.top - area.top
+      const bottom = box.bottom - area.bottom
+      const place = options.block === 'center' ? top - (area.height - box.height) / 2 : options.block === 'end' ? bottom : options.block === 'nearest' ? (top < 0 ? top : bottom > 0 ? bottom : 0) : top
+      parent.scrollBy({ top: place, behavior: options.behavior })
+      return
+    }
+    const place = options.block === 'center' ? box.top - (innerHeight - box.height) / 2 : options.block === 'end' ? box.bottom - innerHeight : options.block === 'nearest' ? (box.top < 0 ? box.top : box.bottom > innerHeight ? box.bottom - innerHeight : 0) : box.top
+    window.scrollBy({ top: place, behavior: options.behavior })
+  }
+
   const data = new Map<string, string>()
   const flags = { 'daily-page': true, overview: true, 'note-tiles': true, 'rich-text': true, 'supabase-sync': false }
   for (const [key, value] of Object.entries(seed({ plugins: flags }))) data.set(key, JSON.stringify(value))
