@@ -1,0 +1,148 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #101114; --glow: #2383e2; --ink: #f4f3ef; --sub: #a9a8a3; --kicker: #8fc1f2;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  html, body { overscroll-behavior: none; margin: 0; width: 1280px; height: 800px; overflow: hidden; background: var(--bg); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  #glow {
+    position: absolute; inset: -200px; pointer-events: none;
+    background:
+      radial-gradient(600px 340px at 18% 0%, color-mix(in srgb, var(--glow) 34%, transparent), transparent 70%),
+      radial-gradient(700px 420px at 100% 100%, color-mix(in srgb, var(--glow) 18%, transparent), transparent 70%);
+    transition: background 1s ease;
+  }
+  #caption { position: absolute; left: 72px; right: 72px; top: 34px; height: 96px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+  .cap { position: absolute; left: 0; bottom: 0; }
+  .kicker { display: flex; align-items: center; gap: 10px; color: var(--kicker); font-size: 14px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px; }
+  .kicker i { display: inline-block; width: 22px; height: 2px; background: currentColor; border-radius: 2px; }
+  .headline { color: var(--ink); font-size: 40px; line-height: 1.08; font-weight: 720; letter-spacing: -.028em; white-space: nowrap; }
+  .headline em { font-style: normal; color: var(--kicker); }
+  #brand { position: absolute; right: 72px; top: 44px; display: flex; align-items: center; gap: 10px; color: #d8d6d0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; opacity: .9; }
+  #brand svg { width: 22px; height: 22px; }
+  #note { position: absolute; right: 72px; top: 74px; color: var(--sub); font-size: 13px; text-align: right; max-width: 360px; line-height: 1.35; }
+
+  #window {
+    position: absolute; left: 72px; top: 150px; width: 1136px; height: 630px;
+    border-radius: 14px; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 1px #ffffff1f, 0 30px 80px -20px #000000cc, 0 12px 30px -12px #00000099;
+    transition: background .4s ease;
+  }
+  #bar { position: absolute; left: 0; right: 0; top: 0; height: 34px; background: #f3f2ef; border-bottom: 1px solid #00000012; display: flex; align-items: center; gap: 8px; padding-left: 14px; z-index: 2; transition: background .4s, border-color .4s; }
+  #bar b { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px #0000001f; }
+  #bar b:nth-child(2) { background: #febc2e; } #bar b:nth-child(3) { background: #28c840; }
+  #bar span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12.5px; color: #75736e; font-weight: 500; }
+  body.dark #window { background: #191919; }
+  body.dark #bar { background: #262626; border-color: #ffffff12; }
+  body.dark #bar span { color: #9b9b9b; }
+  #viewport { position: absolute; left: 0; top: 34px; right: 0; bottom: 0; overflow: hidden; }
+  #camera { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: auto; }
+  #app { display: block; border: 0; width: 1136px; height: 596px; background: transparent; }
+
+  #cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 50; pointer-events: none; transform: translate(-100px, -100px); filter: drop-shadow(0 2px 3px #00000059); }
+  #cursor svg { width: 100%; height: 100%; transform-origin: 4px 3px; transition: transform .12s ease; }
+  #cursor.down svg { transform: scale(.82); }
+  .ripple { position: absolute; z-index: 49; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none;
+    border: 2.5px solid var(--glow); background: color-mix(in srgb, var(--glow) 18%, transparent); }
+  #keys { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 60; display: flex; gap: 6px; opacity: 0; }
+  #keys kbd { font-family: var(--font); font-size: 20px; font-weight: 600; color: #fff; background: #1c1c1fe6; border: 1px solid #ffffff33; border-radius: 10px; padding: 8px 14px; box-shadow: 0 10px 30px #0008; }
+  #fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 100; }
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<div id="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2.5v3M16 2.5v3M7.5 13.5l2 2 4-4"/></svg>Open Planner</div>
+<div id="note"></div>
+<div id="caption"></div>
+<div id="window">
+  <div id="bar"><b></b><b></b><b></b><span>Open Planner</span></div>
+  <div id="viewport"><div id="camera"><iframe id="app"></iframe></div></div>
+</div>
+<div id="cursor"><svg viewBox="0 0 26 26"><path d="M4 3 L4 21 L8.6 16.8 L11.6 23.4 L14.8 22 L11.9 15.6 L18.2 15.4 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+<div id="keys"></div>
+<div id="fade"></div>
+<script>
+  const $ = (s) => document.querySelector(s)
+  window.addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) })
+  for (const id of ['#window', '#viewport']) { const el = $(id); el.addEventListener('scroll', () => { el.scrollTop = 0; el.scrollLeft = 0 }) }
+  document.addEventListener('scroll', () => { document.body.scrollTop = 0; document.documentElement.scrollTop = 0 }, true)
+  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  const VIEW = { left: 72, top: 184, width: 1136, height: 596 }
+  let cam = { x: 0, y: 0, s: 1 }
+  let cursor = { x: -100, y: -100 }
+
+  function applyCam() { $('#camera').style.transform = `translate(${-cam.x * cam.s}px, ${-cam.y * cam.s}px) scale(${cam.s})` }
+  function tween(ms, step) {
+    return new Promise((done) => {
+      const t0 = performance.now()
+      const frame = (now) => {
+        const t = Math.min(1, (now - t0) / ms)
+        step(ease(t))
+        if (t < 1) requestAnimationFrame(frame); else done()
+      }
+      requestAnimationFrame(frame)
+    })
+  }
+  /** Point the camera so app-space (x, y) is the top-left of the window, at scale s. Clamped so the app fills the window. */
+  function clampCam(c) {
+    const maxX = 1136 - VIEW.width / c.s, maxY = 596 - VIEW.height / c.s
+    return { s: c.s, x: Math.max(0, Math.min(maxX, c.x)), y: Math.max(0, Math.min(maxY, c.y)) }
+  }
+  window.stage = {
+    VIEW,
+    get cam() { return cam },
+    setApp(src) { $('#app').src = src },
+    theme(o) {
+      const r = document.documentElement.style
+      if (o.glow) r.setProperty('--glow', o.glow)
+      if (o.kicker) r.setProperty('--kicker', o.kicker)
+      if (o.dark !== undefined) document.body.classList.toggle('dark', o.dark)
+    },
+    note(text) { $('#note').textContent = text || '' },
+    async caption(kicker, headline, ms = 650) {
+      const box = $('#caption')
+      const old = [...box.children]
+      const el = document.createElement('div')
+      el.className = 'cap'
+      el.innerHTML = `<div class="headline">${headline}</div>`
+      el.style.opacity = 0
+      box.appendChild(el)
+      old.forEach((o) => o.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-14px)', filter: 'blur(4px)' }], { duration: ms * .6, easing: 'ease-in', fill: 'forwards' }).finished.then(() => o.remove()))
+      await new Promise((r) => setTimeout(r, old.length ? ms * .35 : 0))
+      await el.animate([{ opacity: 0, transform: 'translateY(18px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished
+    },
+    /** Zoom so the app-space rect is centered, at scale s. */
+    async focus(rect, s, ms = 900) {
+      const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2
+      return this.camera({ x: cx - VIEW.width / s / 2, y: cy - VIEW.height / s / 2, s }, ms)
+    },
+    async camera(target, ms = 900) {
+      const from = { ...cam }, to = clampCam(target)
+      await tween(ms, (k) => { cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, s: from.s + (to.s - from.s) * k }; applyCam() })
+    },
+    /** App-space point to stage point. */
+    toStage(x, y) { const r = $('#app').getBoundingClientRect(); return { x: r.left + x * cam.s, y: r.top + y * cam.s } },
+    setCursor(x, y) { cursor = { x, y }; $('#cursor').style.transform = `translate(${x - 4}px, ${y - 3}px)` },
+    get cursor() { return cursor },
+    press(down) { $('#cursor').classList.toggle('down', down) },
+    ripple(x, y) {
+      const r = document.createElement('div')
+      r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'
+      document.body.appendChild(r)
+      r.animate([{ transform: 'scale(.3)', opacity: .9 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => r.remove())
+    },
+    async keys(list, ms = 1100) {
+      const box = $('#keys')
+      box.innerHTML = list.map((k) => `<kbd>${k}</kbd>`).join('')
+      box.animate([{ opacity: 0, transform: 'translate(-50%, 10px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 220, fill: 'forwards' })
+      await new Promise((r) => setTimeout(r, ms))
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' })
+    },
+    async fade(to, ms = 500) { await $('#fade').animate([{ opacity: 1 - to }, { opacity: to }], { duration: ms, fill: 'forwards', easing: 'ease-in-out' }).finished },
+  }
+</script>
+</body>
+</html>
