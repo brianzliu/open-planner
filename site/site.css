@@ -343,8 +343,8 @@ main { display: block; }
 
 .hero-text { position: relative; }
 .hero-text::before {
-  content: ""; position: absolute; z-index: -1; inset: -48px -72px -40px -64px; pointer-events: none;
-  background: radial-gradient(ellipse at 45% 50%, var(--paper) 52%, color-mix(in srgb, var(--paper) 0%, transparent) 78%);
+  content: ""; position: absolute; z-index: -1; inset: -90px -110px -80px -120px; pointer-events: none;
+  background: radial-gradient(ellipse at 48% 50%, color-mix(in srgb, var(--paper) 96%, transparent) 55%, color-mix(in srgb, var(--paper) 0%, transparent) 80%);
 }
 
 /* Plugin file demo */
