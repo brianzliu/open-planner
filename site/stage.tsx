@@ -18,7 +18,7 @@ import './app-tokens.css'
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const QUESTION = 'What did I decide about the learning-rate schedule?'
 const TODOS = ['Call the dentist', 'Book flights to Boston', 'Email the thesis committee']
-const SECONDS: Record<string, number> = { simple: 10, 'time-blocker': 10, student: 9, journal: 11, projects: 8, ai: 14 }
+const SECONDS: Record<string, number> = { simple: 10, 'time-blocker': 12, student: 12, journal: 11, projects: 8, ai: 14 }
 type DemoWindow = Window & { __demoControl?: { applyPreset: (id: string) => void } }
 type Stage = { frame: HTMLIFrameElement; cursor: HTMLElement; scale: () => number; alive: () => boolean }
 
@@ -89,19 +89,27 @@ async function record(stage: Stage, id: string, round: number) {
     await sleep(700)
     await tap(stage, unchecked())
   } else if (id === 'time-blocker') {
+    // Clear the week, then let the auto-scheduler fill it with the to-dos.
     if (!await tap(stage, find(doc, '.nav-item', 'Calendar'))) return
     win.scrollTo(0, 0)
-    await sleep(500)
+    await sleep(400)
+    if (!await tap(stage, find(doc, 'button', 'Clear upcoming'))) return
+    win.scrollTo({ top: 310, behavior: 'smooth' })
+    await sleep(1500)
+    win.scrollTo({ top: 0, behavior: 'smooth' })
+    await sleep(800)
     if (!await tap(stage, find(doc, 'button', 'Auto-schedule'))) return
-    await sleep(500)
-    win.scrollTo({ top: (find(doc, 'button', 'Focus block')?.getBoundingClientRect().top ?? 0) + win.scrollY - 24, behavior: 'smooth' })
+    win.scrollTo({ top: 310, behavior: 'smooth' })
+    await sleep(2400)
   } else if (id === 'student') {
+    // A student's day: estimates, priorities and due dates, how much work is left, a focus session, then the week.
     if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
-    if (!await tap(stage, find(doc, 'button', 'Week'))) return
+    if (!await tap(stage, doc.querySelector<HTMLElement>('.reveal-trigger') ?? undefined)) return
+    await sleep(1300)
+    if (!await tap(stage, doc.querySelector<HTMLElement>('[aria-label^="Focus on Derive"]') ?? undefined)) return
     await sleep(1400)
-    if (!await tap(stage, find(doc, 'button', 'Month'))) return
-    await sleep(1200)
-    await tap(stage, find(doc, 'button', 'Day'))
+    if (!await tap(stage, find(doc, 'button', 'Week'))) return
+    await sleep(1800)
   } else if (id === 'journal') {
     if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
     await tap(stage, doc.querySelector<HTMLElement>('button[role="radio"][aria-label="Mood 5 of 5"]') ?? undefined)
@@ -208,59 +216,137 @@ const SOURCES: Record<string, Source> = {
   sunsama: { name: 'Sunsama', logo: 'sunsama' }, apple: { name: 'Apple Calendar', logo: null }, todo: { name: 'Microsoft To Do', logo: 'microsoft-todo' },
   notion: { name: 'Notion', logo: 'notion' }, google: { name: 'Google Calendar', logo: 'google-calendar' },
 }
-// Planner ideas Open Planner has as plugins, and the apps known for them.
-const BORROWED: [string, string[]][] = [
-  ['auto-schedule', ['motion']], ['natural-language', ['fantastical', 'todoist']], ['time-blocking', ['sunsama']],
-  ['buffers', ['apple']], ['task-lists', ['todo']], ['board', ['todoist', 'notion']],
-  ['weekly-review', ['sunsama']], ['weather', ['fantastical']], ['ics', ['google', 'apple']],
+// What each app is known for, as Open Planner plugins. Each app has a fixed set; Open Planner lets you take any of them.
+const APP_FEATURES: Record<string, string[]> = {
+  motion: ['auto-schedule', 'time-blocking', 'estimates', 'priority', 'recurring', 'board'],
+  sunsama: ['time-blocking', 'estimates', 'daily-review', 'weekly-review', 'rollover', 'focus'],
+  todoist: ['natural-language', 'recurring', 'board', 'subtasks', 'priority', 'projects'],
+  fantastical: ['natural-language', 'weather', 'ics', 'overview'],
+  apple: ['buffers', 'ics', 'overview', 'recurring'],
+  todo: ['task-lists', 'subtasks', 'recurring'],
+  notion: ['board', 'templates', 'markdown', 'rich-text', 'backlinks'],
+  google: ['ics', 'overview', 'recurring'],
+}
+// The cards on show, picked so every app's set lands mostly on screen.
+const SHOWN = ['auto-schedule', 'time-blocking', 'estimates', 'priority', 'recurring', 'board', 'natural-language', 'subtasks', 'weekly-review', 'rollover', 'focus', 'weather']
+const SCENES: { app: string; add: string[] }[] = [
+  { app: 'motion', add: ['natural-language', 'weekly-review'] },
+  { app: 'todoist', add: ['time-blocking', 'weather'] },
+  { app: 'sunsama', add: ['board', 'auto-schedule'] },
 ]
 
 function Logo({ source }: { source: string }) {
   return source === 'apple' ? APPLE_LOGO : <img className="from-logo" src={`./logos/${SOURCES[source].logo}.png`} alt="" width="28" height="28" />
 }
 
-/** The apps are known for a few of these plugins each. Open Planner has all of them, and you switch on only the ones you want. */
+/**
+ * One compact recording of the picker: choose an app and you get the handful of features it ships with,
+ * then the cursor adds two more, which the apps would not let you do. Visitors can take over by clicking.
+ */
 function PluginGrid() {
-  const shown = useMemo(() => {
-    const usable = PLUGINS.filter((plugin) => PREVIEWS[plugin.id] && plugin.category !== 'Appearance')
-    const known = new Set(BORROWED.map(([id]) => id))
-    return [...usable.filter((plugin) => known.has(plugin.id)), ...usable.filter((plugin) => !known.has(plugin.id))]
-  }, [])
+  const byId = useMemo(() => new Map(PLUGINS.map((plugin) => [plugin.id, plugin])), [])
+  const rest = useMemo(() => PLUGINS.filter((plugin) => PREVIEWS[plugin.id] && plugin.category !== 'Appearance' && !SHOWN.includes(plugin.id)), [])
   const apps = Object.keys(SOURCES)
-  const knownFor = (app: string) => BORROWED.filter(([, from]) => from.includes(app)).map(([id]) => id)
-  const [on, setOn] = useState(() => new Set(PRESETS[2].plugins))
+  const [picked, setPicked] = useState<Map<string, 'app' | 'own'>>(new Map())
+  const [activeApp, setActiveApp] = useState<string | null>(null)
   const [all, setAll] = useState(false)
-  const active = PRESETS.find((preset) => preset.plugins.length === on.size && preset.plugins.every((id) => on.has(id)))
-  const activeApp = apps.find((app) => { const ids = knownFor(app); return ids.length === on.size && ids.every((id) => on.has(id)) })
+  const box = useRef<HTMLDivElement>(null)
+  const cursor = useRef<HTMLDivElement>(null)
+  const touched = useRef(false)
+
+  const chooseApp = (app: string) => { setActiveApp(app); setPicked(new Map(APP_FEATURES[app].map((id) => [id, 'app' as const]))) }
+  const chooseTemplate = (ids: string[]) => { setActiveApp(null); setPicked(new Map(ids.map((id) => [id, 'own' as const]))) }
+  const toggle = (id: string, value: boolean) => setPicked((previous) => {
+    const next = new Map(previous)
+    if (value) next.set(id, 'own'); else next.delete(id)
+    return next
+  })
+  const activePreset = PRESETS.find((preset) => !activeApp && preset.plugins.length === picked.size && preset.plugins.every((id) => picked.has(id)))
 
   useEffect(() => { document.documentElement.dataset.cardsReady = 'true' }, [])
 
+  // The recording. It stops for good the first time a visitor touches the picker.
+  useEffect(() => {
+    const root = box.current
+    if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let visible = false
+    let alive = true
+    const watcher = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { threshold: 0.3 })
+    watcher.observe(root)
+    const stop = () => { touched.current = true; alive = false; if (cursor.current) cursor.current.dataset.show = 'false' }
+    root.addEventListener('pointerdown', stop)
+    const live = () => alive && !touched.current
+    const go = async (element: Element | null) => {
+      const pointer = cursor.current
+      if (!element || !pointer) return false
+      const from = root.getBoundingClientRect()
+      const to = element.getBoundingClientRect()
+      pointer.style.transform = `translate(${to.left - from.left + to.width / 2}px, ${to.top - from.top + Math.min(to.height / 2, 90)}px)`
+      pointer.dataset.show = 'true'
+      await sleep(820)
+      if (!live()) return false
+      pointer.dataset.click = 'false'
+      void pointer.offsetWidth
+      pointer.dataset.click = 'true'
+      await sleep(140)
+      ;(element as HTMLElement).click()
+      await sleep(420)
+      return live()
+    }
+    void (async () => {
+      await sleep(1200)
+      for (let round = 0; live(); round++) {
+        while (live() && !visible) await sleep(400)
+        const scene = SCENES[round % SCENES.length]
+        if (!await go(root.querySelector(`[data-app="${scene.app}"]`))) break
+        await sleep(1500)
+        for (const id of scene.add) {
+          if (!live() || !await go(root.querySelector(`[data-plugin="${id}"] button`))) return
+        }
+        await sleep(2200)
+      }
+    })()
+    return () => { alive = false; watcher.disconnect(); root.removeEventListener('pointerdown', stop) }
+  }, [])
+
+  const card = (id: string) => {
+    const plugin = byId.get(id)
+    if (!plugin) return null
+    const source = picked.get(id)
+    return (
+      <li key={id} className="pick-cell" data-plugin={id} data-source={source ?? 'off'}>
+        <ul className="plugin-cards">
+          <PluginCard plugin={plugin} on={picked.has(id)} onToggle={(value) => toggle(id, value)} />
+        </ul>
+      </li>
+    )
+  }
+
   return (
-    <div className="grid-demo">
-      <div className="grid-presets" role="group" aria-label="Start from an app or a template">
+    <div className="picker" ref={box}>
+      <div className="chip-row" data-kind="apps" role="group" aria-label="Other planners">
+        <span className="chip-label">Other apps</span>
         {apps.map((app) => (
-          <button key={app} type="button" className="app-chip" aria-pressed={activeApp === app} onClick={() => setOn(new Set(knownFor(app)))}>
+          <button key={app} type="button" className="app-chip" data-app={app} aria-pressed={activeApp === app} onClick={() => chooseApp(app)}>
             <Logo source={app} />{SOURCES[app].name}
           </button>
         ))}
-        <span className="chip-gap" aria-hidden="true" />
-        {PRESETS.map((preset) => (
-          <button key={preset.id} type="button" aria-pressed={active?.id === preset.id} onClick={() => setOn(new Set(preset.plugins))}>{preset.name}</button>
-        ))}
-        <button type="button" onClick={() => setOn(new Set())}>Clear all</button>
-        <b className="grid-count" aria-live="polite">{on.size} on</b>
       </div>
-      <ul className="plugin-cards app-ui">
-        {(all ? shown : shown.slice(0, 12)).map((plugin) => {
-          const from = BORROWED.find(([id]) => id === plugin.id)?.[1] ?? []
-          return (
-            <PluginCard key={plugin.id} plugin={plugin} on={on.has(plugin.id)}
-              badge={from.length > 0 && <span className="plugin-card-from" title={`Known from ${from.map((app) => SOURCES[app].name).join(' and ')}`}>{from.map((app) => <Logo key={app} source={app} />)}</span>}
-              onToggle={(value) => setOn((previous) => { const next = new Set(previous); if (value) next.add(plugin.id); else next.delete(plugin.id); return next })} />
-          )
-        })}
+      <div className="chip-row" data-kind="own" role="group" aria-label="Open Planner templates">
+        <span className="chip-label">Open Planner</span>
+        {PRESETS.map((preset) => (
+          <button key={preset.id} type="button" aria-pressed={activePreset?.id === preset.id} onClick={() => chooseTemplate(preset.plugins)}>{preset.name}</button>
+        ))}
+        <button type="button" onClick={() => { setActiveApp(null); setPicked(new Map()) }}>Clear all</button>
+      </div>
+      <ul className="pick-grid app-ui">
+        {SHOWN.map(card)}
+        {all && rest.map((plugin) => card(plugin.id))}
       </ul>
-      {!all && shown.length > 12 && <button type="button" className="more-plugins" onClick={() => setAll(true)}>Show all {shown.length} plugins</button>}
+      {!all && rest.length > 0 && <button type="button" className="more-plugins" onClick={() => setAll(true)}>Show all {SHOWN.length + rest.length} plugins</button>}
+      <div className="cursor" ref={cursor} aria-hidden="true" data-show="false" data-click="false">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-7 1.8L9 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+      </div>
     </div>
   )
 }

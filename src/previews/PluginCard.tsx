@@ -1,11 +1,11 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { Check, Lock } from 'lucide-react'
 import type { PlannerPlugin } from '../plugins/types'
 import { PluginPreview } from './previews'
 
 /** A plugin as a card: an animated preview of what it does, its name, and whether it is on. Click to switch it. */
-export function PluginCard({ plugin, on, onToggle, radio, needs, badge }: {
-  plugin: PlannerPlugin; on: boolean; onToggle: (on: boolean) => void; radio?: boolean; needs?: string; badge?: ReactNode
+export function PluginCard({ plugin, on, onToggle, radio, needs }: {
+  plugin: PlannerPlugin; on: boolean; onToggle: (on: boolean) => void; radio?: boolean; needs?: string
 }) {
   const describedBy = useId()
   return (
@@ -18,7 +18,6 @@ export function PluginCard({ plugin, on, onToggle, radio, needs, badge }: {
           <span className="plugin-card-check" aria-hidden="true">{on && <Check size={12} strokeWidth={3} />}</span>
         </span>
       </button>
-      {badge}
       <span id={describedBy} className="visually-hidden">{plugin.description}{needs ? ` Needs ${needs}.` : ''}</span>
       {(plugin.privacy || needs) && (
         <p className="plugin-card-note">{plugin.privacy ? <><Lock size={11} /> {plugin.privacy}</> : `Needs ${needs}`}</p>
