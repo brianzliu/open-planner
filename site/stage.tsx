@@ -448,6 +448,7 @@ const STUDY_WEEK = `{
 function PluginFileDemo() {
   const [source, setSource] = useState(templateSource)
   const [imported, setImported] = useState<PluginPack | null>(null)
+  const [writing, setWriting] = useState(false)
   const result = useMemo(() => parsePackText(source), [source])
   const root = useRef<HTMLDivElement>(null)
   const cursor = useRef<HTMLDivElement>(null)
@@ -476,7 +477,7 @@ function PluginFileDemo() {
     let alive = true
     const watcher = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { threshold: 0.35 })
     watcher.observe(element)
-    const stop = () => { alive = false; if (cursor.current) cursor.current.dataset.show = 'false'; if (file.current) file.current.dataset.show = 'false' }
+    const stop = () => { alive = false; setWriting(false); if (cursor.current) cursor.current.dataset.show = 'false'; if (file.current) file.current.dataset.show = 'false' }
     element.addEventListener('pointerdown', stop)
     const point = (target: Element, dx = 0.5, dy = 0.5) => {
       const from = element.getBoundingClientRect()
@@ -506,12 +507,14 @@ function PluginFileDemo() {
         const editor = element.querySelector('textarea')
         if (!await go(editor, 0.3, 0.2)) return
         editor?.focus({ preventScroll: true })
+        setWriting(true)
         for (let length = 0; length < STUDY_WEEK.length; length += 5) {
           if (!alive) return
           setSource(STUDY_WEEK.slice(0, length + 5))
           await sleep(26)
         }
         setSource(STUDY_WEEK)
+        setWriting(false)
         await sleep(900)
         const exportButton = element.querySelector('[data-step="export"]')
         const importButton = element.querySelector('[data-step="import"]')
@@ -549,9 +552,9 @@ function PluginFileDemo() {
           <button type="button" onClick={() => setSource(templateSource)} disabled={source === templateSource}>Reset</button>
           <button type="button" data-step="export" onClick={save}>Export</button>
         </div>
-        <textarea aria-label="Plugin file" aria-invalid={!result.ok} aria-describedby="make-status" spellCheck={false} value={source} onChange={(event) => setSource(event.target.value)} />
-        <div id="make-status" role="status" className="make-status" data-ok={result.ok}>
-          {result.ok ? 'Valid plugin file.' : source ? result.errors[0] : 'Write a plugin file.'}
+        <textarea aria-label="Plugin file" aria-invalid={!result.ok && !writing} aria-describedby="make-status" spellCheck={false} value={source} onChange={(event) => setSource(event.target.value)} />
+        <div id="make-status" role="status" className="make-status" data-ok={result.ok} data-writing={writing}>
+          {writing ? 'Writing…' : result.ok ? 'Valid plugin file.' : source ? result.errors[0] : 'Write a plugin file.'}
         </div>
       </div>
       <div className="make-preview app-ui">

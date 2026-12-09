@@ -460,3 +460,4 @@ main { display: block; }
 .make > .cursor { z-index: 5; }
 .make-preview .make-plain .pk-title, .make-preview .make-plain .pk-todos li > :not(.badge) { opacity: 1; }
 .make-bar b { margin-right: 10px; color: #fff; font: 650 .95rem var(--text); }
+.make-status[data-writing="true"] { color: #9aa4ba; }
