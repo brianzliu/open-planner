@@ -194,7 +194,7 @@ function JournalPanel({ day }: { day: string }) {
   return (
     <div className="callout callout-stack">
       <div className="callout-head"><NotebookPen size={16} /><strong>Today’s prompt</strong><span className="muted">{prompt}</span></div>
-      <textarea className="text-input" rows={2} placeholder="Write a few lines…" value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea className="text-input" rows={1} placeholder="Write a few lines…" value={text} onChange={(event) => setText(event.target.value)} />
       <div className="button-row">
         <button type="button" className="button button-primary" disabled={!text.trim()} onClick={() => { appendNotes(day, `### ${prompt}\n${text.trim()}`); setAnswered({ ...answered, [day]: true }) }}>Save to notes</button>
         <button type="button" className="button" onClick={() => setAnswered({ ...answered, [day]: true })}>Skip today</button>

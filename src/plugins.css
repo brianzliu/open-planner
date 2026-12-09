@@ -284,9 +284,11 @@
 .review-card header { display: flex; align-items: center; gap: 8px; }
 .review-card h2 { font-size: 16px; font-weight: 600; flex: 1; }
 .review-done { color: var(--muted); font-size: 14px; }
-.callout-stack { flex-direction: column; align-items: stretch; }
+.callout-stack { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+.callout-stack > div { flex: none; }
 .callout-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.callout-stack textarea { resize: vertical; }
+.callout-stack textarea { resize: vertical; min-height: 0; }
+.callout-stack .button-row { gap: 4px; }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 8px 0 24px; }
 .stat { display: grid; padding: 12px 14px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 .stat strong { font-size: 24px; font-weight: 600; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
