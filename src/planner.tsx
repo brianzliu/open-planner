@@ -249,6 +249,9 @@ function shiftSeries(master: PlannerEvent, occurrence: PlannerEvent, draft: Even
 let registry: PlannerPlugin[] = []
 export function pluginRegistry() { return registry }
 
+/** The plugin that installs, edits, and shares plugin files. Plugins made from files need it. */
+export const PLUGIN_MAKER_ID = 'plugin-maker'
+
 function pluginFlags() { return readStored(KEYS.plugins, EMPTY_FLAGS) }
 function flagOn(flags: Record<string, boolean>, plugin: PlannerPlugin) { return flags[plugin.id] ?? !!plugin.defaultEnabled }
 
@@ -264,7 +267,7 @@ export function enabledPlugins() {
 
 export function useEnabledPlugins() {
   const [flags] = useStored(KEYS.plugins, EMPTY_FLAGS)
-  return useMemo(() => registry.filter((plugin) => flagOn(flags, plugin)), [flags])
+  return useMemo(() => registry.filter((plugin) => flagOn(flags, plugin)), [flags, registry]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function usePluginOn(id: string) {

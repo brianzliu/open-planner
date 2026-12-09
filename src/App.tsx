@@ -1,10 +1,11 @@
 import { CalendarDays, CircleAlert, Settings2 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { isDesktop } from './desktop'
 import { PlannerProvider, usePlanner } from './planner'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { Setup } from './Setup'
+import { useCustomPlugins } from './plugins/custom/compile'
 import { PLUGINS } from './plugins/registry'
 import { Slot } from './plugins/Slot'
 import { useStorageError } from './storage'
@@ -18,7 +19,9 @@ const CORE_PAGES = [
 ]
 
 export function App() {
-  return <PlannerProvider plugins={PLUGINS}><Shell /></PlannerProvider>
+  const custom = useCustomPlugins()
+  const plugins = useMemo(() => [...PLUGINS, ...custom], [custom])
+  return <PlannerProvider plugins={plugins}><Shell /></PlannerProvider>
 }
 
 function Shell() {

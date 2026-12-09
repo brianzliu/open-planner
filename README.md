@@ -38,7 +38,7 @@ The recordings use a fictional demo account, and the chat reply is scripted. [`s
 
 ## Fork it as your starting point
 
-Use this MIT-licensed repository as a starter for your own planner. Fork it, clone your fork, and follow the [setup guide](docs/SETUP.md). To add a feature, copy the [plugin template](src/plugins/_template.tsx), register it in [the registry](src/plugins/registry.ts), and follow the [plugin guide](docs/PLUGINS.md) to choose where it appears.
+Use this MIT-licensed repository as a starter for your own planner. Fork it, clone your fork, and follow the [setup guide](docs/SETUP.md). To add a small feature without code, write a [plugin file](docs/PLUGIN-PACKS.md) and share it as JSON. For anything bigger, copy the [plugin template](src/plugins/_template.tsx), register it in [the registry](src/plugins/registry.ts), and follow the [plugin guide](docs/PLUGINS.md) to choose where it appears.
 
 <details>
 <summary><strong>Explore the planner</strong></summary>
@@ -48,7 +48,7 @@ Use this MIT-licensed repository as a starter for your own planner. Fork it, clo
 - **Planner** is the home page. Switch between Day, Week and Month to see every day's to-dos, due dates, and notes, past and future. Drag to-dos between days.
 - **Due dates** remind you on the day a to-do is due, and offer to work on it today.
 - **Setup** runs on first launch and shows the plugins a few at a time as cards with animated previews. Skip it, or run it again from Settings.
-- **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, rich text or Markdown notes, LaTeX math, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning, task breakdown, and a chat that answers questions about your daily notes, through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
+- **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, rich text or Markdown notes, LaTeX math, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, plugin files you can write and share, AI planning, task breakdown, and a chat that answers questions about your daily notes, through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
 
 Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. Planner exports omit API keys and tokens.
 
@@ -73,6 +73,6 @@ Open **Settings → Connections → Supabase sync** to connect an account or bri
 
 ## Write a plugin
 
-Start from [`src/plugins/_template.tsx`](src/plugins/_template.tsx) and follow [docs/PLUGINS.md](docs/PLUGINS.md). Coding agents can use the `new-plugin` skill in `.claude/skills/`.
+No code needed for cards, slash commands, to-do routines, and badges: open **Settings → Plugins → Plugin files**, start from the template, and export the result to share. See [docs/PLUGIN-PACKS.md](docs/PLUGIN-PACKS.md). For anything else, start from [`src/plugins/_template.tsx`](src/plugins/_template.tsx) and follow [docs/PLUGINS.md](docs/PLUGINS.md). Coding agents can use the `new-plugin` skill in `.claude/skills/`.
 
 `src/model.ts` defines the app's data. `src/plugins/overview.tsx` and `src/Suggestions.tsx` read daily entries and are starting points for adding a search or agent integration. See [AGENTS.md](AGENTS.md) for contribution conventions.

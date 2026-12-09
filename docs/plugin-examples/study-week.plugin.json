@@ -1,0 +1,27 @@
+{
+  "format": "open-planner-plugin",
+  "version": 1,
+  "plugin": {
+    "id": "study-week",
+    "name": "Study week",
+    "emoji": "🎓",
+    "description": "A study routine, lecture-note template, and labels for classes and exams.",
+    "category": "Notes",
+    "author": "Open Planner",
+    "version": "1.0.0",
+    "cards": [
+      { "title": "Sunday setup", "text": "List this week's deadlines and block time for each.", "days": ["sun"] },
+      { "title": "Study tip", "text": ["Test yourself before you reread.", "Do the hardest problem set first.", "Explain the idea out loud in your own words."] }
+    ],
+    "snippets": [
+      { "label": "Lecture notes", "hint": "Course, topics, and questions", "keywords": "class course", "text": "## Lecture · {{long-date}}\n\n**Course:** \n\n**Key ideas**\n- \n\n**Questions**\n- [ ] " }
+    ],
+    "routines": [
+      { "name": "Study block", "emoji": "📚", "todos": ["Review yesterday's notes", "Work one problem set", "Write three practice questions"] }
+    ],
+    "badges": [
+      { "match": "exam", "badge": "📝", "label": "Exam" },
+      { "match": "lab", "badge": "🧪", "label": "Lab" }
+    ]
+  }
+}

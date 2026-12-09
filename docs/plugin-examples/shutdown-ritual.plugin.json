@@ -1,0 +1,22 @@
+{
+  "format": "open-planner-plugin",
+  "version": 1,
+  "plugin": {
+    "id": "shutdown-ritual",
+    "name": "Shutdown ritual",
+    "emoji": "🌙",
+    "description": "End each workday with a short checklist and a reflection note.",
+    "category": "Focus & review",
+    "author": "Open Planner",
+    "version": "1.0.0",
+    "cards": [
+      { "title": "Wrap up", "text": "Close open loops before you log off.", "days": ["mon", "tue", "wed", "thu", "fri"] }
+    ],
+    "snippets": [
+      { "label": "Daily wrap-up", "hint": "Wins, blockers, and tomorrow", "keywords": "reflection review", "text": "### Wrap-up · {{date}}\n\n**Wins**\n- \n\n**Blockers**\n- \n\n**First thing tomorrow**\n- [ ] " }
+    ],
+    "routines": [
+      { "name": "Shutdown", "emoji": "🌙", "todos": ["Review today's to-dos", "Move unfinished work", "Plan tomorrow's first task"] }
+    ]
+  }
+}

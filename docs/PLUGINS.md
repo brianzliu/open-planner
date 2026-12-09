@@ -2,6 +2,8 @@
 
 Every feature beyond the calendar is a plugin, including both to-do layouts, the week and month views, and the notes editor. A plugin is a plain object that fills named slots in the interface, adds pages, and stores its own data in the browser. Users pick a template of plugins (`src/presets.ts`) in Settings or first-run setup, and can turn single plugins on and off on the Plugins page. Add a new plugin to the templates it suits; each template has an animated scene in `src/previews/templates.tsx`.
 
+Want to add a card, a slash command, a to-do routine, or a badge without writing code? Write a [plugin file](PLUGIN-PACKS.md) instead. It's a JSON file you can import and share.
+
 ## Quick start
 
 1. Copy [`src/plugins/_template.tsx`](../src/plugins/_template.tsx) to `src/plugins/<name>.tsx`. It is a small working plugin that touches the most common extension points.

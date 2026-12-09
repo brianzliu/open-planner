@@ -86,6 +86,8 @@ export type PlannerPlugin = {
   requires?: string[]
   /** Plugins that cannot run alongside this one. Enabling it disables them. */
   conflicts?: string[]
+  /** Set on plugins installed from a plugin file, so the plugin list can say where they came from. */
+  custom?: { author?: string; version?: string }
   /** Shown on the plugin card when the plugin sends data off this device. */
   privacy?: string
   pages?: PluginPage[]

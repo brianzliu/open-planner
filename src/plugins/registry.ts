@@ -12,6 +12,7 @@ import { noteTiles } from './note-tiles'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
 import { multiDay } from './multi-day'
 import { overview } from './overview'
+import { pluginMaker } from './plugin-maker'
 import { naturalLanguage, rollover, templates } from './planning'
 import { dailyReview, weeklyReview } from './reviews'
 import { autoSchedule, buffers, timeBlocking } from './scheduling'
@@ -54,6 +55,7 @@ export const PLUGINS: PlannerPlugin[] = [
   issues,
   weather,
   dataTools,
+  pluginMaker,
   supabaseSync,
   aiPlan,
   aiBreakdown,

@@ -1,0 +1,43 @@
+{
+  "format": "open-planner-plugin",
+  "version": 1,
+  "plugin": {
+    "id": "my-plugin",
+    "name": "My plugin",
+    "emoji": "🧩",
+    "description": "One short sentence about what this adds to your planner.",
+    "category": "Organize",
+    "author": "Your name",
+    "version": "1.0.0",
+    "cards": [
+      {
+        "title": "Daily reminder",
+        "text": ["Pick the one thing that would make today a good day.", "What can you leave for tomorrow?"]
+      },
+      {
+        "title": "Friday wrap-up",
+        "text": "Check off what you finished and move the rest.",
+        "days": ["fri"]
+      }
+    ],
+    "snippets": [
+      {
+        "label": "Meeting notes",
+        "hint": "Add a meeting template",
+        "keywords": "agenda minutes",
+        "text": "## Meeting on {{long-date}}\n\n**Who:** \n\n**Decisions**\n- \n\n**Next steps**\n- [ ] "
+      }
+    ],
+    "routines": [
+      {
+        "name": "Morning start",
+        "emoji": "☀️",
+        "todos": ["Check the calendar", "Pick the top three to-dos", "Clear the inbox"]
+      }
+    ],
+    "badges": [
+      { "match": "call", "badge": "📞", "label": "Call" },
+      { "match": "gym", "badge": "🏋️", "label": "Workout" }
+    ]
+  }
+}

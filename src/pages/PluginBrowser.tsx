@@ -85,6 +85,7 @@ export function PluginBrowser({ initialView = 'enabled' }: { initialView?: Plugi
                       <p>{plugin.description}</p>
                       {requires && <p>Requires {requires}.</p>}
                       {replaces && <p>Turns off {replaces}.</p>}
+                      {plugin.custom && <p>Plugin file{plugin.custom.author ? ` by ${plugin.custom.author}` : ''}. It adds no code and sends nothing off this device.</p>}
                       {plugin.privacy && <p>{plugin.privacy}</p>}
                       {active && Settings && (
                         <button type="button" className="button settings-configure" aria-label={`Configure ${plugin.name}`}
