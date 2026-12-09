@@ -542,29 +542,33 @@
 .ai-plan-popover .ai-plan h2 { margin: 0; font-size: 15px; }
 .ai-plan-popover .ai-error { margin: 0; }
 
-/* ——— Note sections ——— */
+/* ——— Note cards ——— */
 .day-note-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .day-note-header .section-label { margin: 0; }
 .day-note-header .button, .day-note-header .icon-button { flex: none; }
-.day-note-collection { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.day-note { border-bottom: 1px solid var(--line); }
-.day-note-row { display: flex; align-items: center; gap: 8px; }
+.day-note-collection { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.day-note { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.day-note:hover, .day-note:focus-within { border-color: var(--line-strong); }
 .day-note-toggle {
-  flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px; border: 0; border-radius: 4px;
+  display: block; width: 100%; padding: 12px; border: 0; border-radius: inherit;
   background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
 }
-.day-note-toggle:hover { background: var(--hover); }
-.day-note-chevron { flex: none; color: var(--muted); transition: transform .12s; }
-.day-note[data-open=true] .day-note-chevron { transform: rotate(90deg); }
-.day-note-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.day-note-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
-.day-note-toggle time { flex: none; margin-left: auto; color: var(--faint); font-size: 12px; }
+.day-note-clip { position: relative; display: block; max-height: 8rem; overflow: hidden; }
+.day-note-clip[data-overflow=true]::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 2.5rem; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+}
+.day-note-content { display: flow-root; overflow-wrap: anywhere; }
+.day-note-name { display: block; color: var(--ink-strong); font-weight: 600; }
+.day-note-preview { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+.day-note time { flex: none; color: var(--faint); font-size: 12px; white-space: nowrap; }
+.day-note-content time { float: right; margin-left: 8px; }
 .day-note-chat {
-  flex: none; max-width: 40%; padding: 1px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: table; max-width: calc(100% - 24px); margin: 0 12px 12px; padding: 1px 7px; overflow-wrap: anywhere;
   border: 1px solid var(--line); border-radius: 5px; color: var(--ink); font-size: 12px; text-decoration: none;
 }
 .day-note-chat:hover { border-color: var(--line-strong); }
-.day-note-body { margin: 0 0 12px 23px; }
+.day-note-body { padding: 12px; }
 .day-note-body .day-note-header { margin-bottom: 4px; }
 .day-note-title-input {
   flex: 1; width: 100%; min-width: 0; padding: 4px; border: 0; border-radius: 4px; background: transparent;

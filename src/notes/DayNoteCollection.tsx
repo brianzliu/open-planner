@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { notesForDay, type DayNote } from '../model'
 import { addDayNote, deleteDayNote, setNotes, updateDayNote, useEntries } from '../planner'
 import { askConfirm } from '../ui'
@@ -9,46 +9,87 @@ import { NoteEditor } from './NoteEditor'
 const noteTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 function noteSummary(note: DayNote) {
-  const lines = note.text.split('\n').map((line) => line.trim()).filter(Boolean)
-  const chat = readChatLink(lines[0] ?? '')
-  const heading = lines[0]?.match(/^#{1,6}\s+(.+)$/)
-  const title = note.title.trim() || heading?.[1] || chat?.label || lines[0] || 'Untitled note'
-  const preview = (note.title.trim() ? lines : lines.slice(1)).join(' ')
+  const text = note.text.trim()
+  const [firstLine, ...rest] = text.split('\n')
+  const chat = readChatLink(firstLine.trim())
+  const heading = firstLine.match(/^#{1,6}\s+(.+)$/)
+  const explicitTitle = note.title.trim()
+  const title = explicitTitle || heading?.[1] || chat?.label || firstLine || 'Untitled note'
+  const preview = (explicitTitle && !chat ? text : rest.join('\n')).trim()
   return { title, preview, chat }
 }
 
-function NoteSection({ day, note, open, fresh, onToggle }: { day: string; note: DayNote; open: boolean; fresh: boolean; onToggle: () => void }) {
+function NoteCard({ day, note, fresh }: { day: string; note: DayNote; fresh: boolean }) {
   const { title, preview, chat } = noteSummary(note)
-  const title_ = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(fresh)
+  const [overflowing, setOverflowing] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const viewport = useRef<HTMLSpanElement>(null)
+  const content = useRef<HTMLSpanElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
+  const restoreFocus = useRef(false)
+  const previewId = useId()
   const bodyId = useId()
-  const panelId = useId()
-  useEffect(() => { if (open && fresh) title_.current?.focus() }, [open, fresh])
+
+  useLayoutEffect(() => {
+    const clip = viewport.current
+    const inner = content.current
+    if (!clip || !inner) return
+    const measure = () => setOverflowing(clip.scrollHeight > clip.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(clip)
+    observer.observe(inner)
+    return () => observer.disconnect()
+  }, [open])
+
+  useLayoutEffect(() => {
+    if (open) titleInput.current?.focus({ preventScroll: true })
+    else if (restoreFocus.current) {
+      toggle.current?.focus()
+      restoreFocus.current = false
+    }
+  }, [open])
+
+  const time = note.createdAt === undefined ? null : (
+    <time dateTime={new Date(note.createdAt).toISOString()}>{noteTime.format(note.createdAt)}</time>
+  )
+
   return (
-    <li className="day-note" data-open={open}>
-      <div className="day-note-row">
-        <button type="button" className="day-note-toggle" onClick={onToggle} aria-expanded={open} aria-controls={open ? panelId : undefined}>
-          <ChevronRight size={15} className="day-note-chevron" aria-hidden="true" />
-          <span className="day-note-name">{title}</span>
-          {!open && !chat && preview && <span className="day-note-preview">{preview}</span>}
-          {note.createdAt !== undefined && <time dateTime={new Date(note.createdAt).toISOString()}>{noteTime.format(note.createdAt)}</time>}
-        </button>
-        {chat && <a className="day-note-chat" href={chat.href}>{chat.label}</a>}
-      </div>
-      {open && (
-        <div id={panelId} className="day-note-body">
+    <li className="day-note">
+      {open ? (
+        <div className="day-note-body">
           <div className="day-note-header">
-            <input ref={title_} className="day-note-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title}
+            <input ref={titleInput} className="day-note-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title}
               onChange={(event) => updateDayNote(day, note.id, { title: event.target.value })} />
+            {time}
             <button type="button" className="icon-button" aria-label="Delete note" title="Delete note"
               onClick={async () => {
                 if (await askConfirm({ title: 'Delete note?', body: title, action: 'Delete note', danger: true })) deleteDayNote(day, note.id)
               }}><Trash2 size={15} /></button>
+            <button type="button" className="button" onClick={() => {
+              restoreFocus.current = true
+              setOpen(false)
+            }}>Done</button>
           </div>
           <span className="visually-hidden" id={bodyId}>Note body</span>
           <NoteEditor labelledBy={bodyId} day={day} suggest value={note.text} placeholder="Write a note…"
             onChange={(text) => updateDayNote(day, note.id, { text })} />
         </div>
+      ) : (
+        <button ref={toggle} type="button" className="day-note-toggle" onClick={() => setOpen(true)}
+          aria-label={`${overflowing ? 'Show full note' : 'Edit note'}: ${title}`}
+          aria-describedby={preview && !overflowing ? previewId : undefined}>
+          <span ref={viewport} className="day-note-clip" data-overflow={overflowing}>
+            <span ref={content} className="day-note-content">
+              {time}
+              <span className="day-note-name">{title}</span>
+              {preview && <span id={previewId} className="day-note-preview">{preview}</span>}
+            </span>
+          </span>
+        </button>
       )}
+      {chat && <a className="day-note-chat" href={chat.href}>{chat.label}</a>}
     </li>
   )
 }
@@ -56,16 +97,14 @@ function NoteSection({ day, note, open, fresh, onToggle }: { day: string; note: 
 export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?: boolean }) {
   const entry = useEntries()[day]
   const notes = tiled ? notesForDay(entry) : entry?.cards ?? []
-  const [open, setOpen] = useState<string[]>([])
   const [fresh, setFresh] = useState<string>()
   const headingId = useId()
-  const toggle = (id: string) => setOpen((ids) => ids.includes(id) ? ids.filter((current) => current !== id) : [...ids, id])
 
   return (
     <section className="work-panel notes-panel" aria-labelledby={headingId}>
       <header className="day-note-header">
         <h2 id={headingId} className="section-label">Notes</h2>
-        {tiled && <button type="button" className="button button-outline" onClick={() => { const note = addDayNote(day); setFresh(note.id); setOpen((ids) => [...ids, note.id]) }}>
+        {tiled && <button type="button" className="button button-outline" onClick={() => setFresh(addDayNote(day).id)}>
           <Plus size={15} aria-hidden="true" /> New note
         </button>}
       </header>
@@ -75,7 +114,7 @@ export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?:
           placeholder="Write anything…" onChange={(text) => setNotes(day, text)} />
       </>}
       {notes.length > 0 && <ul className="day-note-collection">
-        {notes.map((note) => <NoteSection key={note.id} day={day} note={note} open={open.includes(note.id)} fresh={note.id === fresh} onToggle={() => toggle(note.id)} />)}
+        {notes.map((note) => <NoteCard key={note.id} day={day} note={note} fresh={note.id === fresh} />)}
       </ul>}
       {tiled && !notes.length && <p className="day-note-empty">No notes yet.</p>}
     </section>

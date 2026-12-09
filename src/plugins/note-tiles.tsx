@@ -6,14 +6,14 @@ export const noteTiles: PlannerPlugin = {
   name: 'Note sections',
   emoji: '',
   category: 'Notes',
-  description: 'Keep as many notes per day as you like, as collapsible sections with the newest first.',
+  description: 'Keep as many notes per day as you like in a single column of cards. Open a faded card to read the full note.',
   defaultEnabled: true,
   Preview: () => <>
     <div className="pv-title">Notes</div>
-    <div className="pv-row"><span className="pv-text">▾ Meeting notes</span></div>
+    <div className="pv-row"><span className="pv-text">Meeting notes</span></div>
     <span className="pv-line" style={{ width: "80%" }} /><span className="pv-line" style={{ width: "55%" }} />
-    <div className="pv-row"><span className="pv-text">▸ Ideas for next week</span></div>
-    <div className="pv-row"><span className="pv-text">▸ Reading list</span></div>
+    <div className="pv-row"><span className="pv-text">Ideas for next week</span></div>
+    <div className="pv-row"><span className="pv-text">Reading list</span></div>
   </>,
   DayNotes: ({ day }) => <DayNoteCollection key={day} day={day} tiled />,
 }
