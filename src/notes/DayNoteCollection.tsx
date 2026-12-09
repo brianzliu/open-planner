@@ -17,11 +17,12 @@ function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; m
   const preview = chat ? raw.replace(firstLine, () => chat.label) : raw
   const [open, setOpen] = useState(false)
   const [overflowing, setOverflowing] = useState(false)
-  const toggle = useRef<HTMLButtonElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
-  const restoreFocus = useRef(false)
+  const lastClick = useRef<Event | null>(null)
+  const lastFocus = useRef<EventTarget | null>(null)
+  const exitFrame = useRef(0)
   const previewId = useId()
   const bodyId = useId()
 
@@ -39,9 +40,22 @@ function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; m
 
   useLayoutEffect(() => {
     if (open) body.current?.focus({ preventScroll: true })
-    else if (restoreFocus.current) {
-      toggle.current?.focus()
-      restoreFocus.current = false
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function dismissOnOutsideClick(event: MouseEvent) {
+      // Wait until the click is delivered so another card can open before this one shrinks.
+      // React reports clicks in formatting popovers even though their DOM is outside the card.
+      cancelAnimationFrame(exitFrame.current)
+      exitFrame.current = requestAnimationFrame(() => {
+        if (lastClick.current !== event) setOpen(false)
+      })
+    }
+    document.addEventListener('click', dismissOnOutsideClick, true)
+    return () => {
+      document.removeEventListener('click', dismissOnOutsideClick, true)
+      cancelAnimationFrame(exitFrame.current)
     }
   }, [open])
 
@@ -50,26 +64,28 @@ function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; m
   )
   const actions = (
     <div className="day-note-meta">
-      {time}
       {chat && <a className="day-note-chat" href={chat.href}>Open chat</a>}
+      {time}
       <Menu label="Note actions" align="end" className="icon-button" trigger={<MoreHorizontal size={16} aria-hidden="true" />}>
-        {(close) => <>
-          {open && <MenuItem onClick={() => {
-            close()
-            restoreFocus.current = true
-            setOpen(false)
-          }}>Done</MenuItem>}
-          <MenuItem onClick={async () => {
-            close()
-            if (await askConfirm({ title: 'Delete note?', action: 'Delete note', danger: true })) deleteDayNote(day, note.id)
-          }}>Delete note</MenuItem>
-        </>}
+        {(close) => <MenuItem onClick={async () => {
+          close()
+          if (await askConfirm({ title: 'Delete note?', action: 'Delete note', danger: true })) deleteDayNote(day, note.id)
+        }}>Delete note</MenuItem>}
       </Menu>
     </div>
   )
 
   return (
-    <li className="day-note">
+    <li className="day-note"
+      onClickCapture={(event) => { lastClick.current = event.nativeEvent }}
+      onFocusCapture={(event) => { lastFocus.current = event.target }}
+      onKeyDownCapture={(event) => {
+        if (!open || event.key !== 'Tab') return
+        cancelAnimationFrame(exitFrame.current)
+        exitFrame.current = requestAnimationFrame(() => {
+          if (lastFocus.current !== document.activeElement) setOpen(false)
+        })
+      }}>
       {open ? (
         <div ref={body} className="day-note-body" tabIndex={-1} role="group" aria-labelledby={bodyId}>
           <span className="visually-hidden" id={bodyId}>Note body</span>
@@ -78,15 +94,17 @@ function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; m
         </div>
       ) : (
         <>
-          <button ref={toggle} type="button" className="day-note-toggle" onClick={() => setOpen(true)}
+          <button type="button" className="day-note-toggle" onClick={() => setOpen(true)}
             aria-label={overflowing ? 'Show full note' : 'Edit note'} aria-describedby={previewId} />
           <span className="visually-hidden" id={previewId}>{preview.slice(0, 160)}</span>
-          <div ref={viewport} className="day-note-clip" data-overflow={overflowing} inert>
-            <div ref={content} className="day-note-preview">
-              {markdown ? <MarkdownView text={raw} backlinks={false} math={math} /> : preview}
+          <div className="day-note-body">
+            <div ref={viewport} className="day-note-clip" data-overflow={overflowing} inert>
+              <div ref={content} className="day-note-preview">
+                {markdown ? <MarkdownView text={raw} backlinks={false} math={math} /> : preview}
+              </div>
             </div>
+            <div className="note-editor-footer">{actions}</div>
           </div>
-          {actions}
         </>
       )}
     </li>

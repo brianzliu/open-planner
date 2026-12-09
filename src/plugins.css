@@ -576,18 +576,17 @@
   position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit;
   background: transparent; cursor: pointer;
 }
-.day-note-clip { position: relative; max-height: 8rem; margin: 12px 16px 4px; overflow: hidden; }
+.day-note-clip { position: relative; max-height: 8rem; overflow: hidden; }
 .day-note-clip[data-overflow=true]::after {
   content: ''; position: absolute; inset: auto 0 0; height: 2.5rem; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--surface));
 }
 .day-note-preview { display: flow-root; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .day-note-preview .markdown { white-space: normal; }
+.day-note-preview .markdown > * + * { margin-top: 2px; }
 .day-note-preview .markdown pre { white-space: pre-wrap; }
-.day-note-meta { display: flex; align-items: center; gap: 8px; margin: 0 10px 6px 16px; }
-.note-editor-footer .day-note-meta { flex: none; margin: 0 0 0 auto; }
-.day-note-meta .menu { z-index: 2; margin-left: auto; }
-.day-note-meta .icon-button { min-height: 26px; }
+.day-note-meta { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
+.day-note-meta .menu { z-index: 2; }
 .day-note-meta:has(.menu-popover) { position: relative; z-index: 3; }
 .day-note time { flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .day-note-chat {
@@ -595,4 +594,6 @@
 }
 .day-note-body { padding: 9px 14px 6px; }
 .day-note-body:focus-visible { outline-offset: -2px; }
-.day-note-body .note-editor textarea, .day-note-body .note-rendered, .day-note-body .rich-note { min-height: 48px; }
+.day-note-body :is(.day-note-clip, .note-editor textarea, .note-rendered, .rich-note) {
+  min-height: 32px; padding: 3px 2px; line-height: 1.55;
+}
