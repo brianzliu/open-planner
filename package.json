@@ -11,7 +11,10 @@
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "dev:site": "vite -c vite.site.config.ts --host 127.0.0.1",
+    "build:site": "npm run check && rm -rf dist-site && vite build --outDir dist-site/app --emptyOutDir && vite build -c vite.site.config.ts",
+    "preview:site": "vite preview --outDir dist-site --host 127.0.0.1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

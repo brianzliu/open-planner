@@ -1,0 +1,157 @@
+import '@fontsource-variable/bricolage-grotesque/standard.css'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/inter/wght-italic.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import './site.css'
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* Scroll and pointer motion. Content stays visible if any of this doesn't run. */
+function setupMotion() {
+  const hero = document.querySelector<HTMLElement>('.hero')
+  if (hero && !reducedMotion) {
+    hero.addEventListener('pointermove', (event) => {
+      const box = hero.getBoundingClientRect()
+      hero.style.setProperty('--mx', `${event.clientX - box.left}px`)
+      hero.style.setProperty('--my', `${event.clientY - box.top}px`)
+      hero.dataset.pointer = 'true'
+    })
+    hero.addEventListener('pointerleave', () => { hero.dataset.pointer = 'false' })
+  }
+
+  const nav = document.querySelector<HTMLElement>('.nav')
+  let frame = 0
+  const progress = () => {
+    frame = 0
+    const max = document.documentElement.scrollHeight - innerHeight
+    nav?.style.setProperty('--p', String(max > 0 ? Math.min(1, scrollY / max) : 0))
+  }
+  addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(progress) }, { passive: true })
+  progress()
+
+  if (reducedMotion || !('IntersectionObserver' in window)) return
+  const targets = document.querySelectorAll<HTMLElement>(
+    '.section-title, .problem-list li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets')
+  document.documentElement.classList.add('js')
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return
+    entry.target.classList.add('in')
+    seen.unobserve(entry.target)
+  }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' })
+  targets.forEach((target) => {
+    const siblings = target.parentElement ? [...target.parentElement.children].filter((child) => child.matches(target.tagName.toLowerCase())) : []
+    target.style.setProperty('--d', String(Math.max(0, siblings.indexOf(target))))
+    if (!target.matches('.problem-list li')) target.classList.add('reveal')
+    seen.observe(target)
+  })
+}
+
+/* Demo recordings play while visible. */
+function setupVideos() {
+  const videos = [...document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]')]
+  if (reducedMotion || !('IntersectionObserver' in window)) {
+    videos.forEach((video) => { video.controls = true; video.preload = 'metadata' })
+    return
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const video = entry.target as HTMLVideoElement
+      if (entry.isIntersecting) void video.play().catch(() => { video.controls = true })
+      else video.pause()
+    })
+  }, { threshold: 0.35 })
+  videos.forEach((video) => observer.observe(video))
+}
+
+/* Hosted account sign-up. Uses the same Supabase project as the planner's hosted sync. */
+const FULL_MESSAGE = 'Hosted sign-up is full right now. You can use your own Supabase project, or keep using Open Planner in your browser.'
+const OWN_PROJECT_URL = 'https://github.com/brianzliu/open-planner/blob/main/docs/SUPABASE.md#connect-a-project-you-own'
+
+function hostedProject() {
+  const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
+  const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim()
+  if (!url || !key) return null
+  try {
+    const address = new URL(url)
+    const local = ['127.0.0.1', 'localhost'].includes(address.hostname)
+    if (address.protocol !== 'https:' && !(local && address.protocol === 'http:')) return null
+    return { url: address.origin, key }
+  } catch { return null }
+}
+
+function setupSignup() {
+  const form = document.getElementById('signup-form') as HTMLFormElement | null
+  const status = document.getElementById('signup-status')
+  if (!form || !status) return
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  const project = hostedProject()
+  const planner = new URL('./app/', location.href).href
+
+  function show(kind: 'info' | 'error' | 'success', html: string) {
+    status!.dataset.kind = kind
+    status!.innerHTML = html
+  }
+
+  if (!project) {
+    form.querySelectorAll('input').forEach((input) => { input.disabled = true })
+    submit.disabled = true
+    show('info', `Hosted sign-up isn’t set up on this site yet. You can <a href="${OWN_PROJECT_URL}">connect your own Supabase project</a> from Settings → Connections in the planner.`)
+    return
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    status.textContent = ''
+    const data = new FormData(form)
+    const email = String(data.get('email') ?? '').trim()
+    const password = String(data.get('password') ?? '')
+    const fields = [...form.querySelectorAll('input')]
+    fields.forEach((input) => input.removeAttribute('aria-invalid'))
+    if (!form.checkValidity()) {
+      const bad = fields.find((input) => !input.checkValidity())!
+      bad.setAttribute('aria-invalid', 'true')
+      bad.focus()
+      show('error', bad.type === 'email' ? 'Enter a valid email address.' : 'Use a password of at least 8 characters.')
+      return
+    }
+
+    submit.disabled = true
+    submit.textContent = 'Creating account…'
+    try {
+      const { createClient } = await import('@supabase/supabase-js')
+      const client = createClient(project.url, project.key, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      })
+      const { data: result, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: planner } })
+      if (error) {
+        if (error.message.includes('This Open Planner project is full')
+          || (error.code === 'unexpected_failure' && /database error saving new user/i.test(error.message))) {
+          show('error', `${FULL_MESSAGE} <a href="${OWN_PROJECT_URL}">Set up your own project</a>.`)
+        } else if (error.code === 'weak_password') {
+          show('error', 'Choose a stronger password and try again.')
+        } else if (error.status === 429 || error.code === 'over_email_send_rate_limit') {
+          show('error', 'Too many sign-up emails were sent. Wait a few minutes and try again.')
+        } else {
+          show('error', error.message || 'Could not create your account. Try again.')
+        }
+        return
+      }
+      form.reset()
+      show('success', result.session
+        ? `Your account is ready. <a href="${planner}">Open the planner</a> and sign in from Settings → Connections.`
+        : `Check ${email.replace(/[<>&"]/g, '')} for a confirmation link. It opens the planner, where you’ll sign in and choose a workspace passphrase.`)
+    } catch {
+      show('error', 'Could not reach the sign-up service. Check your connection and try again.')
+    } finally {
+      submit.disabled = false
+      submit.textContent = 'Create account'
+    }
+  })
+}
+
+setupMotion()
+setupVideos()
+setupSignup()
+
+// The planner's own previews load after the page is interactive.
+void import('./stage')

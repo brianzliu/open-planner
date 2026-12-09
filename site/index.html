@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Open Planner is a free, open-source planner for macOS. Start with a plain day page and turn on only the features you need. Your data stays on your device." />
+    <meta property="og:title" content="Open Planner" />
+    <meta property="og:description" content="A planner with only the features you turn on. Free, open source, and local-first." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./planner.svg" type="image/svg+xml" />
+    <title>Open Planner</title>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <a class="brand" href="#top"><img src="./planner.svg" alt="" width="28" height="28" />Open Planner</a>
+      <nav aria-label="Main">
+        <a href="#use">How to use it</a>
+        <a href="#demos">Features</a>
+        <a href="#plugins">Plugins</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#get">Get the app</a>
+        <a href="https://github.com/brianzliu/open-planner">GitHub</a>
+        <a class="btn btn-small" href="#signup">Sign up</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-text">
+          <h1><span class="line"><span style="--i:0">A planner with</span></span><span class="line"><span style="--i:1">only the features</span></span><span class="line"><span style="--i:2">you turn on.</span></span></h1>
+          <p class="lead hero-in" style="--i:4">Open Planner is a free, open-source planner for your browser and your Mac. It starts as a plain day page with to-dos, notes, and a calendar. Every other feature, from time estimates to LaTeX math to a chat that reads your notes, is a plugin you turn on when you need it.</p>
+          <div class="actions hero-in" style="--i:5">
+            <a class="btn" href="./app/">Open the web app</a>
+            <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner">View the source</a>
+          </div>
+          <p class="fine hero-in" style="--i:6">Runs in your browser with no account. A Mac app (macOS 13 or later) is also available to build.</p>
+        </div>
+
+        <div class="stage-slot" id="stage" aria-label="Animated planner templates">
+          <p class="stage-fallback">Pick a template and the planner turns on the plugins that fit it. Turn on JavaScript to see the animated previews from the app.</p>
+        </div>
+      </section>
+
+
+      <section class="section" id="problem" aria-labelledby="problem-title">
+        <h2 id="problem-title" class="section-title">The problem: planners are too bare, too busy, or not yours</h2>
+        <ul class="problem-list">
+          <li><h3>Too bare</h3><p>A plain checklist works until you need an estimate, a due date, or a place for notes. Then you start over in another app.</p></li>
+          <li><h3>Too busy</h3><p>Projects, priorities, boards, and habit trackers crowd the daily page, even on days when all you need is a short list.</p></li>
+          <li><h3>Not yours</h3><p>Tasks and private notes end up on someone else’s server, behind an account you have to keep.</p></li>
+        </ul>
+        <div class="answer">
+          <h3>Open Planner keeps the page as simple as you want it.</h3>
+          <p>Start with a day page and switch on only the plugins you use. Your tasks and notes stay in your browser or on your Mac, with no account. If you want them on more than one device, sync is optional and encrypted before it leaves your browser.</p>
+        </div>
+      </section>
+
+      <section class="section" id="use" aria-labelledby="use-title">
+        <h2 id="use-title" class="section-title">How to use it</h2>
+        <ol class="steps steps-wide">
+          <li><span><strong><a href="./app/">Open the web app</a>.</strong> The first-run setup shows plugins as cards with animated previews. Pick a template, or skip it and start plain. Run it again any time from Settings.</span></li>
+          <li><span><strong>Add a to-do.</strong> Type in <em>Add a to-do</em> on the Today page and press Enter. Check it off when it’s done.</span></li>
+          <li><span><strong>Put it on the calendar.</strong> Drag a to-do from the tray onto the week view, or drag across empty time to create an event.</span></li>
+          <li><span><strong>Turn on what you need.</strong> Open <strong>Settings → Customize plugins</strong> and switch plugins on as your planning grows.</span></li>
+        </ol>
+
+        <article class="demo">
+          <div class="demo-text">
+            <h3>Add a to-do</h3>
+            <p>With <strong>Natural-language entry</strong> on, one line fills in the date, calendar slot, estimate, priority, and tags. Parsing happens on your device. Try these in any to-do field:</p>
+            <ul class="examples">
+              <li><code>Call dentist tomorrow 3pm 30m</code></li>
+              <li><code>Submit report by friday !high</code></li>
+              <li><code>Water plants every week #home</code></li>
+              <li><code>Gym next mon at 7:30 for 1h</code></li>
+            </ul>
+            <p class="fine">Durations need Time estimates, repeats need Recurring tasks, priorities need Priority, and tags need Projects and tags.</p>
+          </div>
+          <figure class="frame">
+            <video src="./media/create-task.mp4" poster="./media/create-task.jpg" muted loop playsinline preload="none" data-autoplay aria-describedby="cap-task"></video>
+            <figcaption id="cap-task">A new to-do is typed into the Today page and appears in the list.</figcaption>
+          </figure>
+        </article>
+
+        <article class="demo demo-flip">
+          <div class="demo-text">
+            <h3>Plan your week on the calendar</h3>
+            <p>The calendar has week and month views. Drag across empty time to create an event, drag an event to move it, and drag its bottom edge to resize it. Shift-click to select several events and move them together. Undo brings back anything you delete.</p>
+          </div>
+          <figure class="frame">
+            <video src="./media/create-event.mp4" poster="./media/create-event.jpg" muted loop playsinline preload="none" data-autoplay aria-describedby="cap-event"></video>
+            <figcaption id="cap-event">An event is created on the week view by dragging across empty time.</figcaption>
+          </figure>
+        </article>
+      </section>
+
+      <section class="section" id="demos" aria-labelledby="demos-title">
+        <h2 id="demos-title" class="section-title">Features</h2>
+
+        <article class="demo">
+          <div class="demo-text">
+            <h3>Start plain, then make it yours</h3>
+            <p>Open <strong>Settings → Customize plugins</strong> and switch on only what you need: time estimates, habits and mood, projects and priority, or LaTeX math. The Theme plugin sets the accent color and font, and the app follows your system’s light or dark mode.</p>
+          </div>
+          <figure class="frame">
+            <video src="./media/customize.mp4" poster="./media/customize.jpg" muted loop playsinline preload="none" data-autoplay aria-describedby="cap-customize"></video>
+            <figcaption id="cap-customize">The Plugins page turns on estimates, habits, mood, projects, priority, math, and Ask your notes. The Theme plugin switches the accent to purple and the font to serif, then the planner switches to dark mode.</figcaption>
+          </figure>
+        </article>
+
+        <article class="demo demo-flip">
+          <div class="demo-text">
+            <h3>Write in Markdown and LaTeX</h3>
+            <p>Notes format as you type. <code>## </code> starts a heading, <code>**bold**</code> turns bold, <code>[ ] </code> starts a checklist, and <code>$$p(x)$$</code> becomes inline math. Type <code>/</code> for blocks such as an equation, which KaTeX typesets. Notes are saved as plain Markdown on your device.</p>
+          </div>
+          <figure class="frame">
+            <video src="./media/notes.mp4" poster="./media/notes.jpg" muted loop playsinline preload="none" data-autoplay aria-describedby="cap-notes"></video>
+            <figcaption id="cap-notes">A lecture note gains a heading, bold text, inline math, a display equation added from the slash menu, and a checklist item.</figcaption>
+          </figure>
+        </article>
+
+        <article class="demo">
+          <div class="demo-text">
+            <h3>Ask your notes</h3>
+            <p>Turn on <strong>Ask your notes</strong> to chat about your daily notes with Claude, or any model on OpenRouter, using your own API key. Open Planner searches your notes on your device and sends only the matching excerpts with your question. Answers cite the days they draw on, so one click opens the note behind the answer.</p>
+          </div>
+          <figure class="frame">
+            <video src="./media/chat.mp4" poster="./media/chat.jpg" muted loop playsinline preload="none" data-autoplay aria-describedby="cap-chat"></video>
+            <figcaption id="cap-chat">A chat asks what was decided about the learning-rate schedule. The answer cites two days, and clicking the first opens that day’s meeting note. The demo account and the reply are scripted for the recording.</figcaption>
+          </figure>
+        </article>
+      </section>
+
+      <section class="section" id="plugins" aria-labelledby="plugins-title">
+        <div class="split">
+          <div>
+            <h2 id="plugins-title" class="section-title">Every feature is a plugin</h2>
+            <p class="lead lead-small">Pick a template in the first-run setup, then adjust one plugin at a time. Plugins that send data off your device, such as weather, issues, and the AI plugins, say so on their card.</p>
+            <p>Want something that isn’t here? Copy the plugin template, register it, and choose where it appears. The <a href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGINS.md">plugin guide</a> walks through it.</p>
+          </div>
+          <div class="plugin-demo" id="plugin-grid"><p class="stage-fallback">The planner’s plugin cards appear here.</p></div>
+        </div>
+        <details class="all-plugins">
+          <summary>See every plugin by category</summary>
+          <dl class="plugin-list">
+            <div><dt>Layout</dt><dd>Daily page, Lists</dd></div>
+            <div><dt>Planning</dt><dd>Time estimates, Week and month, Recurring tasks, Multi-day to-dos, Auto-scheduler, Time blocking, Buffer and travel time, Unfinished to-do rollover, Natural-language entry</dd></div>
+            <div><dt>Organize</dt><dd>Priority, Projects and tags, Subtasks and checklists, Kanban board, Templates</dd></div>
+            <div><dt>Focus and review</dt><dd>Focus timer, Daily goal, Daily review, Weekly review, Habit tracker, Mood and energy log</dd></div>
+            <div><dt>Notes</dt><dd>Rich text notes, Markdown notes, LaTeX math, Backlinks, Note sections, Daily journal prompts</dd></div>
+            <div><dt>Integrations</dt><dd>More calendars, GitHub and Linear issues, Weather and sunrise, Import and export, Supabase sync</dd></div>
+            <div><dt>AI</dt><dd>Plan my day with AI, AI task breakdown, Ask your notes</dd></div>
+            <div><dt>Appearance</dt><dd>Theme, Density</dd></div>
+          </dl>
+        </details>
+      </section>
+
+      <section class="section" id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title" class="section-title">Your planner stays yours</h2>
+        <p class="lead lead-small">Open Planner works fully offline with no account. Cloud sync is optional, and it’s encrypted in your browser before anything is uploaded.</p>
+        <ul class="facts">
+          <li><h3>Local first</h3><p>Tasks, notes, and local events live on your device. Google Calendar is optional and stays with Google.</p></li>
+          <li><h3>Encrypted before upload</h3><p>Sync encrypts your planner, chats, and attached files with a workspace passphrase that only you hold. The service stores ciphertext, not your notes.</p></li>
+          <li><h3>One account, one workspace</h3><p>Database rules let each account reach only its own workspace and files.</p></li>
+          <li><h3>Keys stay in the browser</h3><p>API keys, sign-in tokens, and private calendar links are never synced. AI requests go to the provider you choose.</p></li>
+        </ul>
+        <p class="fine">If you lose your workspace passphrase, it can’t be recovered, because we never have it. Resetting your account password doesn’t change that. <a href="https://github.com/brianzliu/open-planner/blob/main/docs/SUPABASE.md#what-is-private">Read the details</a>.</p>
+      </section>
+
+      <section class="section signup" id="signup" aria-labelledby="signup-title">
+        <div class="split">
+          <div>
+            <h2 id="signup-title" class="section-title">Sign up for encrypted sync</h2>
+            <p class="lead lead-small">Create a free account to keep your planner, chats, and files in sync between browsers.</p>
+            <ol class="steps">
+              <li><span>Create your account here and confirm your email.</span></li>
+              <li><span>Open the planner from the link in that email and sign in.</span></li>
+              <li><span>Choose a workspace passphrase and select <strong>Sync this browser</strong>.</span></li>
+            </ol>
+            <p class="fine">Sync runs in the browser version of Open Planner. The Mac app keeps your data on your Mac, and you can move data between them with <strong>Import and export</strong>. Hosted accounts are limited, so when this project is full you can <a href="https://github.com/brianzliu/open-planner/blob/main/docs/SUPABASE.md#connect-a-project-you-own">use your own Supabase project</a> instead.</p>
+          </div>
+
+          <form class="signup-form" id="signup-form" novalidate>
+            <label class="sf-field">Email
+              <input type="email" name="email" autocomplete="email" required spellcheck="false" />
+            </label>
+            <label class="sf-field">Account password
+              <input type="password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="pw-help" />
+              <span class="sf-help" id="pw-help">At least 8 characters. This is separate from your workspace passphrase.</span>
+            </label>
+            <button class="btn" type="submit">Create account</button>
+            <div class="form-status" id="signup-status" role="status" aria-live="polite"></div>
+            <p class="fine">Already have an account? <a href="./app/">Open the planner</a> and sign in from Settings → Connections.</p>
+          </form>
+        </div>
+      </section>
+
+      <section class="section" id="get" aria-labelledby="get-title">
+        <div class="split">
+          <div>
+            <h2 id="get-title" class="section-title">Build the Mac app</h2>
+            <p class="lead lead-small">Open Planner is MIT licensed and builds from source with Node.js and the Xcode command-line tools. The app bundle runs on Apple Silicon and Intel Macs with macOS 13 or later.</p>
+            <div class="actions">
+              <a class="btn" href="https://github.com/brianzliu/open-planner">View on GitHub</a>
+              <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/SETUP.md">Read the setup guide</a>
+            </div>
+          </div>
+          <div class="terminal">
+            <pre><code><span class="prompt">$</span> git clone https://github.com/brianzliu/open-planner
+<span class="prompt">$</span> cd open-planner &amp;&amp; npm ci
+<span class="prompt">$</span> ./macos/build.sh
+<span class="prompt">$</span> open "build/macos/Open Planner.app"</code></pre>
+            <p class="fine">Prefer to try it first? <a href="./app/">Open the planner in your browser</a>.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Open Planner is MIT licensed.</span>
+      <nav aria-label="Project">
+        <a href="https://github.com/brianzliu/open-planner">GitHub</a>
+        <a href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGINS.md">Plugin guide</a>
+        <a href="https://github.com/brianzliu/open-planner/blob/main/docs/SUPABASE.md">Sync setup</a>
+        <a href="https://github.com/brianzliu/open-planner/blob/main/CHANGELOG.md">Changelog</a>
+      </nav>
+    </footer>
+  </body>
+</html>

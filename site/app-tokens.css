@@ -1,0 +1,61 @@
+/* The planner's color tokens, copied from src/styles.css so the app's own components look the same here. */
+.app-ui {
+  color-scheme: light;
+  --ink: #37352f;
+  --ink-strong: #191919;
+  --muted: #787774;
+  --faint: #a5a29a;
+  --line: #e9e9e7;
+  --line-strong: #dcdcd9;
+  --hover: #37352f0f;
+  --pressed: #37352f1a;
+  --canvas: #fff;
+  --surface: #fff;
+  --sidebar: #f7f7f5;
+  --sidebar-ink: #5f5e5b;
+  --accent: #2383e2;
+  --accent-hover: #0077d4;
+  --accent-soft: #e7f3f8;
+  --accent-ink: #1f6c9f;
+  --danger: #d44c47;
+  --danger-soft: #fdebec;
+  --warning-soft: #fbf3db;
+  --warning-ink: #956400;
+  --radius: 6px;
+  --motion-quick: 120ms;
+  --motion-state: 180ms;
+  --motion-ease-out: cubic-bezier(.2, .75, .25, 1);
+  --popover-shadow: 0 0 0 1px #0f0f0f0d, 0 3px 6px #0f0f0f1a, 0 9px 24px #0f0f0f33;
+  --system-ui-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
+  --system-mono-font: "SFMono-Regular", Menlo, Consolas, monospace;
+  --ui-font: var(--system-ui-font);
+  --heading-font: var(--ui-font);
+  --mono: var(--system-mono-font);
+  background: var(--canvas); color: var(--ink); font-family: var(--ui-font); font-size: 14px; line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  .app-ui {
+    color-scheme: dark;
+  --ink: #d4d4d4;
+  --ink-strong: #f0efed;
+  --muted: #9b9b9b;
+  --faint: #6f6f6f;
+  --line: #2f2f2f;
+  --line-strong: #3a3a3a;
+  --hover: #ffffff0e;
+  --pressed: #ffffff1a;
+  --canvas: #191919;
+  --surface: #202020;
+  --sidebar: #202020;
+  --sidebar-ink: #9b9b9b;
+  --accent: #2383e2;
+  --accent-hover: #3d93e8;
+  --accent-soft: #233a4d;
+  --accent-ink: #79b8ef;
+  --danger: #e06c66;
+  --danger-soft: #3a2422;
+  --warning-soft: #3a3020;
+  --warning-ink: #d9b06a;
+  --popover-shadow: 0 0 0 1px #ffffff12, 0 3px 6px #0000004d, 0 9px 24px #00000066;
+  }
+}
