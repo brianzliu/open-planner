@@ -12,11 +12,12 @@ import { AiSettings, streamAI, type ChatTurn } from './ai'
 import { DayNavigator, DayNotes, daySubtitle } from './daily-page'
 import { buildPassages, searchNotes, type Passage } from './notes-search'
 import type { PlannerPlugin } from './types'
+import { CHAT_SEARCH, ChatSearchPalette, openChatSearch, useChatSearchHint } from './ChatSearch'
 import './ai-chat.css'
 
 const ID = 'ai-chat'
 type Message = { role: 'user' | 'assistant'; content: string; sources?: string[]; status?: 'streaming' | 'stopped' | 'error'; error?: string }
-type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[]; pinned?: boolean }
+export type Chat = { id: string; title: string; createdAt: number; updatedAt: number; messages: Message[]; pinned?: boolean }
 type ChatSelection = { text: string; index: number }
 type ChatTarget = NonNullable<ReturnType<typeof chatTargetFromHref>>
 const EMPTY: Chat[] = []
@@ -480,20 +481,11 @@ function MessageTools({ text, onRetry, children }: { text: string; onRetry?: () 
 function ChatNav() {
   const planner = usePlanner()
   const [chats] = usePluginData(ID, 'chats', EMPTY)
-  const [query, setQuery] = useState('')
-  const [searching, setSearching] = useState(false)
-  const searchToggle = useRef<HTMLButtonElement>(null)
-  const closeSearch = () => {
-    setSearching(false)
-    setQuery('')
-    searchToggle.current?.focus()
-  }
+  const hint = useChatSearchHint()
   const active = planner.route.page === 'chat' ? planner.route.param ?? 'new' : ''
-  const needle = query.trim().toLowerCase()
-  const matches = [...chats].sort((a, b) => b.updatedAt - a.updatedAt)
-    .filter((chat) => !needle || chat.title.toLowerCase().includes(needle) || chat.messages.some((message) => message.content.toLowerCase().includes(needle)))
-  const pinned = matches.filter((chat) => chat.pinned)
-  const recent = matches.filter((chat) => !chat.pinned)
+  const sorted = [...chats].sort((a, b) => b.updatedAt - a.updatedAt)
+  const pinned = sorted.filter((chat) => chat.pinned)
+  const recent = sorted.filter((chat) => !chat.pinned)
   return (
     <nav className="sidebar-section nav-chats" aria-label="Chats">
       {!hasDailyPage(planner) && (
@@ -503,31 +495,17 @@ function ChatNav() {
         </button>
       )}
       <div className="nav-chat-actions">
-        {searching ? (
-          <label className="nav-chat-search">
-            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
-            <input autoFocus placeholder="Search chats" value={query} aria-label="Search chats"
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && !event.nativeEvent.isComposing) closeSearch()
-              }} />
-          </label>
-        ) : (
-          <button type="button" className={active === 'new' ? 'nav-item active' : 'nav-item'} aria-current={active === 'new' ? 'page' : undefined} onClick={() => planner.navigate('chat')}>
-            <SquarePen size={17} strokeWidth={1.75} /><span>New chat</span>
-          </button>
-        )}
-        <button type="button" ref={searchToggle} className="sidebar-tool" aria-expanded={searching}
-          aria-label={searching ? 'Close search' : 'Search chats'} title={searching ? 'Close search' : 'Search chats'}
-          onClick={() => searching ? closeSearch() : setSearching(true)}>
-          {searching ? <X size={17} strokeWidth={1.75} /> : <Search size={17} strokeWidth={1.75} />}
+        <button type="button" className={active === 'new' ? 'nav-item active' : 'nav-item'} aria-current={active === 'new' ? 'page' : undefined} onClick={() => planner.navigate('chat')}>
+          <SquarePen size={17} strokeWidth={1.75} /><span>New chat</span>
+        </button>
+        <button type="button" className="sidebar-tool" aria-label="Search chats" title={`Search chats (${hint})`} onClick={openChatSearch}>
+          <Search size={17} strokeWidth={1.75} />
         </button>
       </div>
       {pinned.length > 0 && <div className="sidebar-heading nav-chat-heading">Pinned</div>}
       {pinned.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
-      {recent.length > 0 && <div className="sidebar-heading nav-chat-heading">{needle ? 'Results' : 'Recent'}</div>}
+      {recent.length > 0 && <div className="sidebar-heading nav-chat-heading">Recent</div>}
       {recent.map((chat) => <ChatItem key={chat.id} chat={chat} active={active === chat.id} />)}
-      {needle && !matches.length && <p className="nav-empty">No chats match.</p>}
     </nav>
   )
 }
@@ -568,6 +546,10 @@ function chatMarkdown(chat: Chat) {
   return [`# ${chat.title}`, ...chat.messages.map((message) => message.role === 'user' ? `**You:** ${message.content}` : message.content)].join('\n\n')
 }
 
+function ChatOverlays() {
+  return <><ChatReferences /><ChatSearchPalette /></>
+}
+
 export const aiChat: PlannerPlugin = {
   id: ID,
   name: 'Ask your notes',
@@ -586,6 +568,7 @@ export const aiChat: PlannerPlugin = {
     { id: 'chat-notes', label: 'Daily notes', Icon: NotebookPen, emoji: '', hidden: true, Component: ChatNotesPage },
   ],
   SidebarSection: ChatNav,
-  Overlay: ChatReferences,
+  Overlay: ChatOverlays,
+  shortcuts: [CHAT_SEARCH],
   Settings: AiSettings,
 }
