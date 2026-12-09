@@ -44,6 +44,7 @@ A slot is a place in the interface that renders the matching component from ever
 | `SidebarSection` | none | Sidebar, below the page links |
 | `DayProperty` | `day` | A compact icon-and-value item under the day title (Today, My Day). Use `Property`; its label becomes a tooltip. |
 | `DayPanel` | `day` | Between the day properties and the to-do list |
+| `DayNotes` | `day` | Replaces the default notes section on a day page |
 | `DayFooter` | `day` | Below the day's notes |
 | `ListToolbar` | `day?`, `listId?` | Buttons beside a to-do list heading |
 | `TaskBadges` | `task`, `day?` | Small badges after a to-do's title |
@@ -87,11 +88,14 @@ All data stays in the browser's `localStorage`. The planner must stay fully usab
 | Need | Use |
 |---|---|
 | To-dos | `useTasks()`, `getTasks()`, `addTask({ title, ... })`, `updateTask(id, patch)`, `deleteTask(id)`, `setTaskCompleted(id, done)`, `sortTasks(tasks)` |
-| Day notes | `useEntries()`, `setNotes(day, text)`, `appendNotes(day, text)` |
+| Day notes | `useEntries()`, `notesForDay(entry)`, `setNotes(day, text)`, `appendNotes(day, text, title?)` |
+| Individual notes | `addDayNote(day, { title, text })`, `updateDayNote(day, id, patch)`, `deleteDayNote(day, id)` |
 | Lists and projects | `useLists()`, `getLists()`, `addList`, `updateList`, `deleteList` |
 | Calendar | `usePlanner().events` (all sources), `saveEvent(draft)`, `deleteEvent(event)`, `useLocalEvents()`, `updateLocalEvents(fn)` |
 | Other plugins | `usePluginOn(id)`, `isPluginOn(id)` |
 | Navigation | `usePlanner()`: `today`, `day`, `openDay(day)`, `navigate(page, param)`, `selectTask(id)`, `schedule(task)` |
+
+`appendNotes` creates an individual note when Note tiles is enabled. Otherwise it appends to the day's single note.
 
 A to-do has a planned day (`date`) and a due date (`due`). With the Multi-day plugin on, `workDays` holds further planned days. To ask whether a to-do belongs on a day, use `isPlannedOn(task, day)` and `plannedDays(task)` from `planner.tsx`, never `task.date === day`. Change the days with `setPlannedDays(id, days)`, and bring unfinished work forward with `carryOver(task, day)`. `due` is the deadline and is separate from the planned days.
 

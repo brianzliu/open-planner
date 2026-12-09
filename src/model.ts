@@ -29,8 +29,22 @@ export type Task = {
 }
 
 export type TaskList = { id: string; name: string; emoji: string; color: string }
-export type DayEntry = { notes: string }
+export type DayNote = { id: string; title: string; text: string; createdAt?: number }
+export type DayEntry = { notes?: string; notesTitle?: string; cards?: DayNote[] }
 export type Entries = Record<string, DayEntry>
+
+export const LEGACY_NOTE_ID = 'daily-note'
+
+export function notesForDay(entry?: DayEntry): DayNote[] {
+  const cards = entry?.cards ?? []
+  if (entry?.notes === undefined && !entry?.notesTitle) return cards
+  return [...cards, { id: LEGACY_NOTE_ID, title: entry.notesTitle ?? '', text: entry.notes ?? '' }]
+}
+
+export function noteMarkdown(note: DayNote) {
+  const title = note.title.replace(/\s+/g, ' ').trim()
+  return title ? `### ${title}\n\n${note.text}` : note.text
+}
 /** Version 1 stored tasks inside each day. They migrate into the task store. */
 export type LegacyDayEntry = { tasks?: { id: string; title: string; completed: boolean }[]; notes?: string }
 

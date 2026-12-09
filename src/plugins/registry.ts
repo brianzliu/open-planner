@@ -8,6 +8,7 @@ import { dailyPage } from './daily-page'
 import { focusTimer } from './focus'
 import { issues } from './issues'
 import { backlinks, latex, markdown, richText } from './notes'
+import { noteTiles } from './note-tiles'
 import { estimates, priority, projects, recurring, subtasks } from './organize'
 import { multiDay } from './multi-day'
 import { overview } from './overview'
@@ -42,6 +43,7 @@ export const PLUGINS: PlannerPlugin[] = [
   subtasks,
   board,
   templates,
+  noteTiles,
   richText,
   markdown,
   latex,

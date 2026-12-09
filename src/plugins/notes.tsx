@@ -1,5 +1,5 @@
 import { Link2 } from 'lucide-react'
-import { dateFromDay, dayKey, shiftDay } from '../model'
+import { dateFromDay, dayKey, noteMarkdown, notesForDay, shiftDay } from '../model'
 import { useEntries, usePlanner, useTasks } from '../planner'
 import type { PlannerPlugin } from './types'
 
@@ -41,14 +41,17 @@ function Backlinks({ day }: { day: string }) {
   const entries = useEntries()
   const tasks = useTasks()
   const token = `@${day}`
-  const fromDays = Object.entries(entries).filter(([date, entry]) => date !== day && entry.notes.includes(token)).map(([date]) => date).sort().reverse()
+  const fromDays = Object.keys(entries).filter((date) => date !== day).sort().reverse().flatMap((date) => {
+    const text = notesForDay(entries[date]).map(noteMarkdown).find((note) => note.includes(token))
+    return text ? [{ date, text }] : []
+  })
   const fromTasks = tasks.filter((task) => task.notes?.includes(token))
   if (!fromDays.length && !fromTasks.length) return null
   return (
     <section className="backlinks" aria-labelledby="backlinks-heading">
       <h2 id="backlinks-heading"><Link2 size={14} /> Linked from</h2>
       <ul>
-        {fromDays.map((date) => <li key={date}><button type="button" className="day-link" onClick={() => planner.openDay(date)}>{linkDate.format(dateFromDay(date))}</button><span className="muted">{snippet(entries[date].notes, token)}</span></li>)}
+        {fromDays.map(({ date, text }) => <li key={date}><button type="button" className="day-link" onClick={() => planner.openDay(date)}>{linkDate.format(dateFromDay(date))}</button><span className="muted">{snippet(text, token)}</span></li>)}
         {fromTasks.map((task) => <li key={task.id}><button type="button" className="day-link" onClick={() => planner.selectTask(task.id)}>{task.title}</button><span className="muted">{snippet(task.notes ?? '', token)}</span></li>)}
       </ul>
     </section>

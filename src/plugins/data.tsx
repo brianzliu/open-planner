@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, FileJson, FileSpreadsheet, FileText, Upload } from 'lucide-react'
-import { dayKey, downloadFile, type Entries, type Task, type TaskList } from '../model'
+import { dayKey, downloadFile, noteMarkdown, notesForDay, type Entries, type Task, type TaskList } from '../model'
 import { getLists, getTasks, isPlannedOn, KEYS, plannedDays } from '../planner'
 import { isSecretKey, plannerKeys, readStored, restoreStored } from '../storage'
 import type { PlannerPlugin } from './types'
@@ -28,7 +28,10 @@ function exportMarkdown() {
     parts.push(`## ${day}`, '')
     const dayTasks = tasks.filter((task) => isPlannedOn(task, day))
     if (dayTasks.length) parts.push(...dayTasks.map(line), '')
-    if (entries[day]?.notes.trim()) parts.push(entries[day].notes.trim(), '')
+    for (const note of notesForDay(entries[day])) {
+      const text = noteMarkdown(note).trim()
+      if (text) parts.push(text, '')
+    }
   }
   const undated = tasks.filter((task) => !task.date)
   if (undated.length) {

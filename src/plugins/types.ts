@@ -47,6 +47,7 @@ export type SlotProps = {
   SidebarSection: object
   DayProperty: { day: string }
   DayPanel: { day: string }
+  DayNotes: { day: string }
   DayFooter: { day: string }
   ListToolbar: { day?: string; listId?: string }
   /** `day` is the day being viewed, when the list belongs to one. */

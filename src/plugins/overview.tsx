@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { BellRing, CalendarRange, ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react'
 import { startOfWeek } from '../calendar-dates'
-import { addDays, dateFromDay, dayKey, daysBetween, TASK_DRAG_TYPE, type Task } from '../model'
+import { addDays, dateFromDay, dayKey, daysBetween, noteMarkdown, notesForDay, TASK_DRAG_TYPE, type Task } from '../model'
 import {
   addTask, getTasks, isPlannedOn, plannedDays, setPlannedDays, sortTasks, toggleTask, updateTask, useEntries, usePlanner, usePluginData, usePluginOn, useTasks,
 } from '../planner'
@@ -102,7 +102,7 @@ function WeekColumn({ day, tasks }: { day: string; tasks: Task[] }) {
   const entries = useEntries()
   const drop = useDropTarget(day)
   const planned = sortTasks(tasks.filter((task) => isPlannedOn(task, day)))
-  const notes = entries[day]?.notes?.trim()
+  const notes = notesForDay(entries[day]).map(noteMarkdown).join('\n').trim()
   const done = planned.filter((task) => task.completed).length
   return (
     <section className="overview-column" data-today={day === today} data-past={day < today} {...drop} aria-label={rangeFormat.format(dateFromDay(day))}>
@@ -130,7 +130,7 @@ function MonthCell({ day, tasks, outside }: { day: string; tasks: Task[]; outsid
       <header>
         <DayHeading day={day}><strong>{dateFromDay(day).getDate()}</strong></DayHeading>
         {due > 0 && <span className="overview-cell-due" title={`${due} due`}><BellRing size={11} /> {due}</span>}
-        {entries[day]?.notes?.trim() && <FileText size={11} className="overview-task-icon" aria-label="Has notes" />}
+        {notesForDay(entries[day]).some((note) => note.title.trim() || note.text.trim()) && <FileText size={11} className="overview-task-icon" aria-label="Has notes" />}
       </header>
       <ul className="overview-tasks">{planned.slice(0, 4).map((task) => <OverviewTask key={task.id} task={task} day={day} compact />)}</ul>
       {planned.length > 4 && <span className="overview-more">{planned.length - 4} more</span>}

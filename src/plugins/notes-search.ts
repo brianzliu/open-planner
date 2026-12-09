@@ -1,4 +1,4 @@
-import { addDays, dateFromDay, dayKey, shiftDay, type Entries, type Task } from '../model'
+import { addDays, dateFromDay, dayKey, noteMarkdown, notesForDay, shiftDay, type Entries, type Task } from '../model'
 import { isPlannedOn } from '../planner'
 
 /**
@@ -29,14 +29,16 @@ export function tokenize(text: string) {
 export function buildPassages(entries: Entries, tasks: Task[]): Passage[] {
   const passages: Passage[] = []
   for (const [day, entry] of Object.entries(entries)) {
-    const notes = entry.notes?.trim()
-    if (!notes) continue
-    let chunk = ''
-    for (const paragraph of notes.split(/\n\s*\n|\n(?=#)/)) {
-      if (chunk && chunk.length + paragraph.length > MAX_CHARS) { passages.push({ day, text: chunk.trim() }); chunk = '' }
-      chunk += `${paragraph}\n\n`
+    for (const note of notesForDay(entry)) {
+      const notes = noteMarkdown(note).trim()
+      if (!notes) continue
+      let chunk = ''
+      for (const paragraph of notes.split(/\n\s*\n|\n(?=#)/)) {
+        if (chunk && chunk.length + paragraph.length > MAX_CHARS) { passages.push({ day, text: chunk.trim() }); chunk = '' }
+        chunk += `${paragraph}\n\n`
+      }
+      if (chunk.trim()) passages.push({ day, text: chunk.trim() })
     }
-    if (chunk.trim()) passages.push({ day, text: chunk.trim() })
   }
   const byDay = new Map<string, string[]>()
   for (const task of tasks) {

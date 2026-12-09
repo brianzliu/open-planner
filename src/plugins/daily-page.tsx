@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, ListTodo } from 'lucide-react'
 import { dateFromDay, shiftDay } from '../model'
-import { isPlannedOn, setNotes, sortTasks, useEntries, usePlanner, useTasks } from '../planner'
-import { NoteEditor } from '../notes/NoteEditor'
+import { isPlannedOn, sortTasks, usePlanner, useTasks } from '../planner'
+import { DayNoteCollection } from '../notes/DayNoteCollection'
 import { DueReminders } from '../tasks/DueReminders'
 import { TaskComposer } from '../tasks/TaskComposer'
 import { TaskRow } from '../tasks/TaskRow'
@@ -60,14 +60,8 @@ function DailyPage() {
 }
 
 export function DayNotes({ day }: { day: string }) {
-  const entries = useEntries()
-  return (
-    <section className="work-panel notes-panel" aria-labelledby="notes-heading">
-      <h2 id="notes-heading" className="section-label">Notes</h2>
-      <NoteEditor key={day} labelledBy="notes-heading" day={day} suggest value={entries[day]?.notes ?? ''}
-        placeholder="Write anything…" onChange={(notes) => setNotes(day, notes)} />
-    </section>
-  )
+  const hasNotes = useHasSlot('DayNotes')
+  return hasNotes ? <Slot name="DayNotes" day={day} /> : <DayNoteCollection key={day} day={day} />
 }
 
 export const dailyPage: PlannerPlugin = {

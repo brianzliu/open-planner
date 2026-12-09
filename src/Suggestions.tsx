@@ -1,5 +1,5 @@
 import { CircleCheck, History, NotebookText } from 'lucide-react'
-import { dateFromDay, type Entries, type Task } from './model'
+import { dateFromDay, noteMarkdown, notesForDay, type Entries, type Task } from './model'
 import './suggestions.css'
 
 interface SuggestionsProps {
@@ -60,9 +60,11 @@ function findMatches(tasks: Task[], entries: Entries, query: string, date: strin
   }
   for (const [entryDate, entry] of Object.entries(entries)) {
     if (entryDate >= date) continue
-    for (const line of entry.notes.split(/\n+/)) {
-      const sentences = line.replace(/^\s*(#{1,3}|[-*]( \[[ x]\])?|\d+\.|>)\s+/, '').trim().split(/(?<=[.!?])\s+/)
-      for (const sentence of sentences) add(entryDate, sentence, 'Note')
+    for (const note of notesForDay(entry)) {
+      for (const line of noteMarkdown(note).split(/\n+/)) {
+        const sentences = line.replace(/^\s*(#{1,3}|[-*]( \[[ x]\])?|\d+\.|>)\s+/, '').trim().split(/(?<=[.!?])\s+/)
+        for (const sentence of sentences) add(entryDate, sentence, 'Note')
+      }
     }
   }
 

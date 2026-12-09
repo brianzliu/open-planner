@@ -5,7 +5,7 @@ import { readStored, writeStored } from './storage'
 export type Preset = { id: string; name: string; blurb: string; plugins: string[] }
 
 /** The plugins that are on by default. */
-const BASICS = ['daily-page', 'overview', 'rich-text']
+const BASICS = ['daily-page', 'overview', 'note-tiles', 'rich-text']
 
 export const PRESETS: Preset[] = [
   { id: 'simple', name: 'Just the basics', blurb: 'A day page, notes, and a week view.', plugins: BASICS },
