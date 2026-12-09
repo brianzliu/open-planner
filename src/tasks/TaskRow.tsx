@@ -18,7 +18,7 @@ export function setTaskDrag(event: React.DragEvent, task: TaskDrag) {
 export function Checkbox({ checked, label, onToggle }: { checked: boolean; label: string; onToggle: () => void }) {
   return (
     <button type="button" className="task-check" aria-label={label} aria-pressed={checked} onClick={onToggle}>
-      <span className="checkbox" data-checked={checked} aria-hidden="true">{checked && <Check size={12} strokeWidth={3} />}</span>
+      <span className="checkbox" data-checked={checked} aria-hidden="true"><Check className="task-check-mark" size={12} strokeWidth={3} /></span>
     </button>
   )
 }

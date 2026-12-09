@@ -29,6 +29,9 @@
   --warning-soft: #fbf3db;
   --warning-ink: #956400;
   --radius: 6px;
+  --motion-quick: 120ms;
+  --motion-state: 180ms;
+  --motion-ease-out: cubic-bezier(.2, .75, .25, 1);
   --popover-shadow: 0 0 0 1px #0f0f0f0d, 0 3px 6px #0f0f0f1a, 0 9px 24px #0f0f0f33;
   --ui-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
@@ -101,10 +104,12 @@ h1, h2, h3, p { margin: 0; }
 .nav-item {
   display: flex; align-items: center; gap: 8px; text-decoration: none; text-align: left; width: 100%; min-width: 0;
   border: 0; border-radius: 8px; background: transparent; color: var(--ink); min-height: 34px;
-  padding: 4px 10px; font-weight: 400; font-size: 14px; line-height: 1.4; transition: background .1s ease;
+  padding: 4px 10px; font-weight: 400; font-size: 14px; line-height: 1.4;
+  transition: background-color var(--motion-quick) ease-out, color var(--motion-quick) ease-out;
 }
-.nav-item svg { flex: none; color: var(--muted); }
+.nav-item svg { flex: none; color: var(--muted); transition: color var(--motion-quick) ease-out; }
 .nav-item:hover { background: var(--hover); color: var(--ink-strong); }
+.nav-item:active { background: var(--pressed); }
 .nav-item.active { background: var(--hover); color: var(--ink-strong); font-weight: 500; }
 .nav-item.active svg { color: inherit; }
 
@@ -181,6 +186,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .task-check:hover .checkbox { background: var(--hover); }
 .is-done .checkbox, .checkbox[data-checked=true] { background: var(--accent); box-shadow: none; }
+.task-check-mark { opacity: 0; transition: opacity var(--motion-quick) ease-out; }
+.checkbox[data-checked=true] .task-check-mark { opacity: 1; }
 .task-title { overflow-wrap: anywhere; line-height: 1.5; }
 .is-done .task-title { text-decoration: line-through; text-decoration-color: var(--faint); color: var(--faint); }
 .task-actions { display: flex; align-items: center; gap: 0; padding-top: 1px; opacity: 0; transition: opacity .1s ease; }

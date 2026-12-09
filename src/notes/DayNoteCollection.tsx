@@ -9,7 +9,7 @@ import { NoteEditor } from './NoteEditor'
 
 const noteTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
-function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; markdown: boolean; math: boolean }) {
+function NoteCard({ day, note, markdown, math, justSaved }: { day: string; note: DayNote; markdown: boolean; math: boolean; justSaved: boolean }) {
   const text = noteMarkdown(note)
   const raw = text.trim()
   const firstLine = note.text.trim().split('\n', 1)[0]
@@ -76,7 +76,7 @@ function NoteCard({ day, note, markdown, math }: { day: string; note: DayNote; m
   )
 
   return (
-    <li className="day-note"
+    <li className="day-note" data-just-saved={justSaved}
       onClickCapture={(event) => { lastClick.current = event.nativeEvent }}
       onFocusCapture={(event) => { lastFocus.current = event.target }}
       onKeyDownCapture={(event) => {
@@ -118,6 +118,7 @@ export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?:
   const math = plugins.some((plugin) => plugin.id === 'latex')
   const notes = tiled ? notesForDay(entry) : entry?.cards ?? []
   const [composingId, setComposingId] = useState<string>()
+  const [recentlySavedNoteId, setRecentlySavedNoteId] = useState<string>()
   const [draft, setDraft] = useState('')
   const [focused, setFocused] = useState(false)
   const [session, setSession] = useState(0)
@@ -149,6 +150,7 @@ export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?:
   }
 
   function finishDraft() {
+    setRecentlySavedNoteId(draftId.current)
     draftId.current = undefined
     lastFocus.current = null
     setComposingId(undefined)
@@ -182,7 +184,8 @@ export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?:
           placeholder="Write anything…" onChange={(text) => setNotes(day, text)} />
       )}
       {cards.length > 0 && <ul className="day-note-collection">
-        {cards.map((note) => <NoteCard key={note.id} day={day} note={note} markdown={markdown} math={math} />)}
+        {cards.map((note) => <NoteCard key={note.id} day={day} note={note} markdown={markdown} math={math}
+          justSaved={note.id === recentlySavedNoteId} />)}
       </ul>}
     </section>
   )
