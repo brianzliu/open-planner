@@ -373,9 +373,8 @@
 .segmented-control { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius); background: var(--hover); width: fit-content; }
 .segmented-control button { border: 0; background: none; padding: 4px 12px; border-radius: 4px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
 .segmented-control button[aria-checked="true"], .segmented-control button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #0f0f0f26; }
-:root[data-font="serif"] { font-family: "Iowan Old Style", "Charter", "Georgia", ui-serif, serif; }
-:root[data-font="mono"] { font-family: var(--mono); }
-:root[data-font] .page-title, :root[data-font] h1, :root[data-font] h2 { font-family: inherit; }
+:root[data-font="serif"] { --ui-font: "Iowan Old Style", "Charter", "Georgia", ui-serif, serif; }
+:root[data-font="mono"] { --ui-font: var(--mono); }
 :root[data-density="compact"] { font-size: 15px; }
 :root[data-density="compact"] .task-row { min-height: 28px; padding: 0; }
 :root[data-density="compact"] .workspace { padding-top: 48px; }
