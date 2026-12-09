@@ -1,8 +1,20 @@
 # Open Planner
 
-Open Planner is a customizable, local-first calendar. Use it for a simple week of events, or turn on plugins for time estimates, automatic scheduling, focus sessions, and daily notes. You can plan in your browser without a Google account.
+Open Planner is a customizable, local-first planner for macOS. Use it for a simple week of events, or turn on plugins for time estimates, automatic scheduling, focus sessions, and daily notes. A Google account is optional.
 
-[Set up locally](docs/SETUP.md) · [Fork Open Planner](https://github.com/brianzliu/open-planner/fork) · [Build a plugin](docs/PLUGINS.md) · [Changelog](CHANGELOG.md)
+[Build the Mac app](docs/SETUP.md) · [Fork Open Planner](https://github.com/brianzliu/open-planner/fork) · [Build a plugin](docs/PLUGINS.md) · [Changelog](CHANGELOG.md)
+
+## Run on a Mac
+
+Build with Node.js and the Xcode command-line tools, then launch the app from Finder or Terminal. The app bundle runs on Apple Silicon and Intel Macs with macOS 13 or later.
+
+```sh
+npm ci
+./macos/build.sh
+open "build/macos/Open Planner.app"
+```
+
+Open Planner keeps its data on your Mac. To bring over tasks, notes, and local events from the browser version, use the **Import and export** plugin to save a JSON backup in the browser, then restore it in the Mac app.
 
 ## Personalize your calendar
 
@@ -21,18 +33,7 @@ Capture “Sketch the launch poster” on the Today page, then create a separate
 Use this MIT-licensed repository as a starter for your own planner. Fork it, clone your fork, and follow the [setup guide](docs/SETUP.md). To add a feature, copy the [plugin template](src/plugins/_template.tsx), register it in [the registry](src/plugins/registry.ts), and follow the [plugin guide](docs/PLUGINS.md) to choose where it appears.
 
 <details>
-<summary><strong>Explore the app and run it locally</strong></summary>
-
-## Run locally
-
-Use Node.js 20.19+ or 22.12+.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the static app in `dist/`.
+<summary><strong>Explore the planner</strong></summary>
 
 - **Today** shows a day's to-dos and notes on one page. Choose the **Lists** layout instead for a Microsoft To Do–style app with My Day, smart views, and your own lists, where notes belong to each to-do.
 - **Calendar** has week and month views. Drag across empty time to create an event, drag an event to move it, and drag its bottom edge to resize it. Shift-click to select several events, then drag them together or press Delete; Undo brings them back. Drag a to-do from the tray onto the calendar to schedule it, and check it off right on the calendar.
@@ -41,28 +42,22 @@ Open `http://127.0.0.1:5173`. Run `npm run build` to type-check and build the st
 - **Setup** runs on first launch and shows the plugins a few at a time as cards with animated previews. Skip it, or run it again from Settings.
 - **Settings** turns plugins on and off: auto-scheduling, time blocking, buffers, recurring to-dos, rollover, natural-language entry, a focus timer, daily and weekly reviews, habits, mood, projects and tags, priority, subtasks, a Kanban board, templates, rich text or Markdown notes, LaTeX math, journal prompts, backlinks, ICS calendars, GitHub and Linear issues, weather, import and export, AI planning, task breakdown, and a chat that answers questions about your daily notes, through Anthropic or OpenRouter, multi-day to-dos, themes, and density.
 
-To-dos, notes, and local events are stored in the current browser profile for this origin. Clearing site storage removes that data. Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. API keys and tokens stay in the browser and are left out of exports.
+Suggestions search past entries on the device. Plugins that send data off the device, such as weather, issues, and the AI plugins, say so on their card. Planner exports omit API keys and tokens.
 
 </details>
 
 ## Connect Google Calendar
 
-In Settings → Connections, select **Connect** next to Google Calendar. The dialog walks through these steps and shows the origin to register:
+In Settings → Connections, select **Connect** next to Google Calendar.
 
 1. Create a Google Cloud project and enable the Google Calendar API.
 2. Configure the OAuth consent screen. If your project is in testing mode, add your Google account as a test user.
-3. Create a **Web application** OAuth client. Add the exact app origin to **Authorized JavaScript origins**. For the local setup above, add `http://127.0.0.1:5173`. If you use localhost, Google recommends registering both `http://localhost` and `http://localhost:5173`.
-4. Paste the client ID into the dialog, then select **Connect**. To supply a default for a fork, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`.
+3. Create a **Desktop app** OAuth client and download its JSON credentials.
+4. Paste the client ID and client secret into Open Planner, select **Connect**, and finish sign-in in your default browser.
 
-The app uses Google's browser token flow with calendar-list read access and event read/write access. Access tokens live in memory. Reconnect after reloading or when Google expires the session. The calendar refreshes while the page is visible and after edits. Writable Google calendars support adding, editing, and deleting events. Read-only calendars display their events. New events can target a Google calendar or the local calendar.
+Open Planner stores the client secret in your Mac’s Keychain after sign-in and keeps access tokens in memory. Reconnect after quitting or when Google expires the session. Writable Google calendars support adding, editing, and deleting events. Read-only calendars display their events. New events can target a Google calendar or the local calendar.
 
-[Google OAuth setup](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid) · [Browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) · [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
-
-## Fork or package for desktop
-
-The frontend is React and TypeScript with browser-local storage. Deploy `dist/` to a static host, or point a Tauri 2 shell's `frontendDist` to `../dist` and `beforeBuildCommand` to `npm run build`. The same interface and local planner can run inside a macOS or Windows shell. For Google Calendar in a native package, use a desktop OAuth client and a system-browser authorization flow, then adapt `src/google.ts` at the authentication boundary. Browser and desktop profiles have separate local storage.
-
-The app ships as a web build. Desktop installers and the native Google OAuth flow are outside this version. [Tauri Vite setup](https://v2.tauri.app/start/frontend/vite/) · [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
+[Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
 
 ## Write a plugin
 

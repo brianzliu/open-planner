@@ -1,23 +1,28 @@
 # Set up Open Planner
 
-Install Node.js 20.19 or later in the 20.x series, or Node.js 22.12 or later. Clone the repository and start Vite from its root.
+On your Mac, install the Xcode command-line tools (`xcode-select --install`) and Node.js 20.19 or later in the 20.x series, or Node.js 22.12 or later. Clone the repository and build the app from its root.
 
 ```sh
 git clone https://github.com/brianzliu/open-planner.git
 cd open-planner
 npm ci
-npm run dev
+./macos/build.sh
+open "build/macos/Open Planner.app"
 ```
 
-Open the local URL printed by Vite. On first launch, choose your plugins or skip setup. Create a to-do and refresh the page to check that the same browser profile retains it. A Google account is optional.
+The build produces a locally signed app for macOS 13 or later on Apple Silicon and Intel. Open it from Finder or drag it to Applications. On first launch, choose your plugins or skip setup. A Google account is optional.
 
-## Check the production build
+To move tasks, notes, and local events from a browser profile, enable **Import and export** in both copies of Open Planner. Save a JSON backup from the browser and restore it in the Mac app. Restoring replaces the current planner data in the app.
+
+## Develop the planner interface
+
+Run Vite for fast frontend changes while developing plugins. The development URL and the Mac app have separate data stores.
 
 ```sh
+npm run dev
 npm run build
-npm run preview
 ```
 
-The build runs TypeScript checks and writes the static site to `dist/`. Open the preview URL printed in the terminal. Browser storage is specific to the origin, so a preview on another port starts with its own data.
+`npm run build` type-checks the frontend and writes the files the Mac app bundles to `dist/`. Run `./macos/build.sh` again to try your changes in the app.
 
 [Connect Google Calendar](../README.md#connect-google-calendar) · [Develop a plugin](PLUGINS.md)
