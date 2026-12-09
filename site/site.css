@@ -383,3 +383,6 @@ main { display: block; }
 .make-links { margin-top: 8px; }
 
 @media (max-width: 880px) { .hero-text::before { inset: -24px -16px -24px -16px; } }
+
+/* Soften the background week so its labels read as texture, not text. */
+.planner-bg { filter: blur(3px); inset: -8px calc(50% - 50vw) 0; }

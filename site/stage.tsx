@@ -127,7 +127,6 @@ function TemplateStage() {
         ))}
       </div>
       <div className="stage-window app-ui" role="tabpanel" id="stage-panel" aria-labelledby={`tab-${preset.id}`}>
-        <div className="stage-chrome" aria-hidden="true"><i /><i /><i /><span>Open Planner</span></div>
         <div className="live" ref={box} style={{ height: size.h * size.s }}>
           <iframe ref={frame} src="./app/?demo" title="The Open Planner app running with sample data" tabIndex={-1} aria-hidden="true"
             style={{ width: size.w, height: size.h, transform: `scale(${size.s})` }} />
