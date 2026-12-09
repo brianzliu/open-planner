@@ -18,7 +18,7 @@ function setupMotion() {
 
   if (reducedMotion || !('IntersectionObserver' in window)) return
   const targets = document.querySelectorAll<HTMLElement>(
-    '.section-title, .demo-text h3, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets, .make')
+    '.section-title, .sub-title, .demo-text h3, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .make')
   document.documentElement.classList.add('js')
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (!entry.isIntersecting) return
@@ -27,7 +27,7 @@ function setupMotion() {
   }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' })
   targets.forEach((target) => {
     // Headings rise in word by word, which is the text that used to be baked into the recordings.
-    if (target.matches('.section-title, .demo-text h3') && !target.children.length) {
+    if (target.matches('.section-title, .sub-title, .demo-text h3') && !target.children.length) {
       const words = (target.textContent ?? '').trim().split(/\s+/)
       target.setAttribute('aria-label', words.join(' '))
       target.replaceChildren(...words.flatMap((word, index) => {
