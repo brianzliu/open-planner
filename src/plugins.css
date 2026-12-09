@@ -377,8 +377,6 @@
 }
 .segmented-control button[aria-checked="true"], .segmented-control button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #0f0f0f26; }
 .segmented-control button:active { background: var(--pressed); }
-:root[data-font="serif"] { --ui-font: "Iowan Old Style", "Charter", "Georgia", ui-serif, serif; }
-:root[data-font="mono"] { --ui-font: var(--mono); }
 :root[data-density="compact"] { font-size: 15px; }
 :root[data-density="compact"] .task-row { min-height: 28px; padding: 0; }
 :root[data-density="compact"] .workspace { padding-top: 48px; }
