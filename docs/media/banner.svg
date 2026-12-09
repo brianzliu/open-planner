@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-labelledby="t d">
+  <title id="t">Open Planner</title>
+  <desc id="d">Open Planner: a planner with only the features you need. A week view with a few events sits beside the title.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1420"/>
+      <stop offset="1" stop-color="#1b2a55"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#3b6cf0" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#3b6cf0" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="card"><rect x="650" y="64" width="500" height="252" rx="16"/></clipPath>
+  </defs>
+  <rect width="1200" height="380" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="380" rx="24" fill="url(#glow)"/>
+  <g font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- app icon -->
+    <g transform="translate(64 72)">
+      <rect width="72" height="72" rx="16" fill="#ffffff"/>
+      <g transform="scale(1.125)">
+        <rect x="15" y="19" width="34" height="31" rx="5" fill="none" stroke="#1d4fd8" stroke-width="3"/>
+        <path d="M23 15v8m18-8v8M15 28h34m-24 9 5 5 10-10" fill="none" stroke="#1d4fd8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <text x="64" y="206" fill="#ffffff" font-size="56" font-weight="800" letter-spacing="-1.5">Open Planner</text>
+    <text x="64" y="252" fill="#c4d2f5" font-size="24">A planner with only the features you need.</text>
+    <g font-size="15" font-weight="600" fill="#e6edfc">
+      <rect x="64" y="286" width="118" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/><text x="123" y="308" text-anchor="middle">Local-first</text>
+      <rect x="194" y="286" width="118" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/><text x="253" y="308" text-anchor="middle">Open source</text>
+      <rect x="324" y="286" width="118" height="34" rx="17" fill="#ffffff" fill-opacity="0.12"/><text x="383" y="308" text-anchor="middle">Plugins</text>
+    </g>
+
+    <!-- week card -->
+    <rect x="650" y="64" width="500" height="252" rx="16" fill="#ffffff"/>
+    <g clip-path="url(#card)">
+      <rect x="650" y="64" width="500" height="40" fill="#f4f6fb"/>
+      <g font-size="13" font-weight="700" fill="#5b5e66" text-anchor="middle">
+        <text x="698" y="89">Mon</text><text x="781" y="89">Tue</text><text x="851" y="89">Wed</text><text x="921" y="89">Thu</text><text x="991" y="89">Fri</text><text x="1061" y="89">Sat</text><text x="1121" y="89">Sun</text>
+      </g>
+      <g stroke="#eeeeea">
+        <path d="M650 150h500M650 196h500M650 242h500M650 288h500"/>
+        <path d="M746 104v212M816 104v212M886 104v212M956 104v212M1026 104v212M1096 104v212"/>
+      </g>
+      <g font-size="12" font-weight="600">
+        <rect x="660" y="112" width="76" height="62" rx="8" fill="#1d4fd8"/><text x="670" y="131" fill="#fff">Lecture</text>
+        <rect x="660" y="226" width="76" height="40" rx="8" fill="#7c5cf0"/><text x="670" y="250" fill="#fff">Office hrs</text>
+        <rect x="756" y="104" width="50" height="40" rx="8" fill="#1a8f4d" transform="translate(0 6)"/><text x="764" y="130" fill="#fff">Gym</text>
+        <rect x="756" y="170" width="50" height="86" rx="8" fill="#1d4fd8"/><text x="764" y="190" fill="#fff">Draft</text>
+        <rect x="826" y="124" width="50" height="62" rx="8" fill="#7c5cf0"/><text x="834" y="144" fill="#fff">Sem.</text>
+        <rect x="896" y="112" width="50" height="62" rx="8" fill="#1d4fd8"/><text x="904" y="132" fill="#fff">Read</text>
+        <rect x="896" y="226" width="50" height="40" rx="8" fill="#1a8f4d"/><text x="904" y="250" fill="#fff">Call</text>
+        <rect x="966" y="140" width="50" height="62" rx="8" fill="#1d4fd8"/><text x="974" y="160" fill="#fff">Lab</text>
+        <rect x="1036" y="112" width="50" height="40" rx="8" fill="#1a8f4d"/><text x="1044" y="136" fill="#fff">Shop</text>
+        <rect x="1036" y="180" width="50" height="100" rx="8" fill="#1d4fd8"/><text x="1044" y="200" fill="#fff">Hike</text>
+        <rect x="1106" y="124" width="36" height="40" rx="8" fill="#7c5cf0"/>
+      </g>
+      <path d="M650 214h500" stroke="#e5484d" stroke-width="2"/><circle cx="650" cy="214" r="5" fill="#e5484d"/>
+    </g>
+  </g>
+</svg>
