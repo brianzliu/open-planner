@@ -17,56 +17,106 @@ import './app-tokens.css'
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const QUESTION = 'What did I decide about the learning-rate schedule?'
-// How long each template stays on screen, in seconds, and the page of the real planner that shows it off.
-const SCRIPT: Record<string, { seconds: number; page: string | null }> = {
-  simple: { seconds: 7, page: 'Planner' }, 'time-blocker': { seconds: 8, page: 'Calendar' }, student: { seconds: 8, page: 'Planner' },
-  journal: { seconds: 7, page: 'Planner' }, projects: { seconds: 8, page: 'Board' }, ai: { seconds: 13, page: null },
-}
+const TODOS = ['Call the dentist', 'Book flights to Boston', 'Email the thesis committee']
+const SECONDS: Record<string, number> = { simple: 10, 'time-blocker': 10, student: 9, journal: 11, projects: 8, ai: 14 }
 type DemoWindow = Window & { __demoControl?: { applyPreset: (id: string) => void } }
+type Stage = { frame: HTMLIFrameElement; cursor: HTMLElement; scale: () => number; alive: () => boolean }
 
-function press(doc: Document, selector: string, text: string) {
-  const target = [...doc.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent?.trim().startsWith(text))
-  target?.click()
-  return !!target
+const find = (doc: Document, selector: string, text?: string) =>
+  [...doc.querySelectorAll<HTMLElement>(selector)].find((element) => !text || element.textContent?.trim().startsWith(text) || element.getAttribute('aria-label')?.startsWith(text))
+
+/** Moves the on-screen cursor to an element in the planner and returns once it has arrived. */
+async function pointAt(stage: Stage, element: HTMLElement | undefined, anchor: 'center' | 'left' = 'center') {
+  if (!element || !stage.alive()) return false
+  const box = element.getBoundingClientRect()
+  const s = stage.scale()
+  const x = (anchor === 'left' ? box.left + Math.min(48, box.width / 2) : box.left + box.width / 2) * s
+  const y = (box.top + box.height / 2) * s
+  stage.cursor.style.transform = `translate(${x}px, ${y}px)`
+  stage.cursor.dataset.show = 'true'
+  await sleep(780)
+  return stage.alive()
 }
 
-/** Drives the real planner in the frame: applies the template, then opens the page that shows it off. */
-async function drive(frame: HTMLIFrameElement, id: string, alive: () => boolean) {
-  const win = frame.contentWindow as DemoWindow | null
-  const doc = frame.contentDocument
-  if (!win?.__demoControl || !doc) return
-  win.__demoControl.applyPreset(id)
-  await sleep(300)
-  if (!alive()) return
-  const { page } = SCRIPT[id]
-  win.scrollTo(0, 0)
-  if (page) {
-    press(doc, '.nav-item', page)
-    win.scrollTo(0, 0)
-    if (id === 'time-blocker') {
-      // Let the auto-scheduler place the to-dos, then scroll down to the week it fills.
-      await sleep(900)
-      if (!alive()) return
-      press(doc, 'button', 'Auto-schedule')
-      await sleep(900)
-      if (!alive()) return
-      ;[...doc.querySelectorAll<HTMLElement>('button')].find((element) => element.textContent?.includes('Focus block'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-    return
-  }
-  press(doc, 'button', 'New chat')
-  await sleep(600)
-  const box = doc.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')
-  if (!box || !alive()) return
-  const setValue = Object.getOwnPropertyDescriptor((doc.defaultView as Window & typeof globalThis).HTMLTextAreaElement.prototype, 'value')!.set!
-  for (let length = 1; length <= QUESTION.length && alive(); length++) {
-    setValue.call(box, QUESTION.slice(0, length))
-    box.dispatchEvent(new Event('input', { bubbles: true }))
+async function tap(stage: Stage, element: HTMLElement | undefined, anchor: 'center' | 'left' = 'center') {
+  if (!await pointAt(stage, element, anchor)) return false
+  stage.cursor.dataset.click = 'false'
+  void stage.cursor.offsetWidth
+  stage.cursor.dataset.click = 'true'
+  await sleep(160)
+  element!.focus({ preventScroll: true })
+  element!.click()
+  await sleep(380)
+  return stage.alive()
+}
+
+async function write(stage: Stage, field: HTMLInputElement | HTMLTextAreaElement | undefined, text: string) {
+  if (!field || !await tap(stage, field, 'left')) return false
+  const view = field.ownerDocument.defaultView as Window & typeof globalThis
+  const proto = field instanceof view.HTMLTextAreaElement ? view.HTMLTextAreaElement.prototype : view.HTMLInputElement.prototype
+  const setValue = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
+  for (let length = 1; length <= text.length; length++) {
+    if (!stage.alive()) return false
+    setValue.call(field, text.slice(0, length))
+    field.dispatchEvent(new Event('input', { bubbles: true }))
     await sleep(34)
   }
-  if (!alive()) return
-  await sleep(250)
-  box.form?.requestSubmit()
+  await sleep(260)
+  return stage.alive()
+}
+
+/** A recording of the real planner: the template is applied through the app's own preset code, then the cursor works the real controls. */
+async function record(stage: Stage, id: string, round: number) {
+  const win = stage.frame.contentWindow as DemoWindow | null
+  const doc = stage.frame.contentDocument
+  if (!win?.__demoControl || !doc) return
+  stage.cursor.dataset.show = 'false'
+  win.__demoControl.applyPreset(id)
+  win.scrollTo(0, 0)
+  // Back to the day view, whatever the last recording left behind.
+  await sleep(300)
+  const day = find(doc, 'button', 'Day')
+  if (day && day.getAttribute('aria-pressed') === 'false') day.click()
+  await sleep(450)
+  if (!stage.alive()) return
+  const unchecked = () => doc.querySelector<HTMLElement>('.task-check[aria-pressed="false"]') ?? undefined
+  const form = () => doc.querySelector<HTMLFormElement>('form.task-composer')
+
+  if (id === 'simple') {
+    if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
+    if (!await write(stage, doc.querySelector<HTMLInputElement>('input[aria-label="New to-do"]') ?? undefined, TODOS[round % TODOS.length])) return
+    form()?.requestSubmit()
+    await sleep(700)
+    await tap(stage, unchecked())
+  } else if (id === 'time-blocker') {
+    if (!await tap(stage, find(doc, '.nav-item', 'Calendar'))) return
+    win.scrollTo(0, 0)
+    await sleep(500)
+    if (!await tap(stage, find(doc, 'button', 'Auto-schedule'))) return
+    await sleep(500)
+    win.scrollTo({ top: (find(doc, 'button', 'Focus block')?.getBoundingClientRect().top ?? 0) + win.scrollY - 24, behavior: 'smooth' })
+  } else if (id === 'student') {
+    if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
+    if (!await tap(stage, find(doc, 'button', 'Week'))) return
+    await sleep(1400)
+    if (!await tap(stage, find(doc, 'button', 'Month'))) return
+    await sleep(1200)
+    await tap(stage, find(doc, 'button', 'Day'))
+  } else if (id === 'journal') {
+    if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
+    await tap(stage, doc.querySelector<HTMLElement>('button[role="radio"][aria-label="Mood 5 of 5"]') ?? undefined)
+    const note = doc.querySelector<HTMLTextAreaElement>('textarea[placeholder*="few lines"]') ?? undefined
+    if (note && await write(stage, note, 'Finished the appendix draft. Grateful for the quiet morning.')) await tap(stage, find(doc, 'button', 'Save to notes'))
+  } else if (id === 'projects') {
+    if (!await tap(stage, find(doc, '.nav-item', 'Board'))) return
+    await sleep(500)
+    await tap(stage, doc.querySelector<HTMLElement>('.board-card .task-check[aria-pressed="false"]') ?? undefined)
+  } else if (id === 'ai') {
+    if (!await tap(stage, find(doc, 'button', 'New chat'))) return
+    await sleep(300)
+    if (!await write(stage, doc.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]') ?? undefined, QUESTION)) return
+    ;(doc.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]'))?.form?.requestSubmit()
+  }
 }
 
 function TemplateStage() {
@@ -77,7 +127,11 @@ function TemplateStage() {
   const frame = useRef<HTMLIFrameElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const run = useRef(0)
+  const rounds = useRef(0)
+  const cursor = useRef<HTMLDivElement>(null)
+  const scale = useRef(0.6)
   const preset = PRESETS[index]
+  scale.current = size.s
 
   // Fit the planner to the window: scaled down on wide screens, at its natural size and layout on phones.
   useEffect(() => {
@@ -106,7 +160,8 @@ function TemplateStage() {
   useEffect(() => {
     if (!ready || !frame.current) return
     const ticket = ++run.current
-    void drive(frame.current, preset.id, () => run.current === ticket)
+    const round = rounds.current++
+    void record({ frame: frame.current!, cursor: cursor.current!, scale: () => scale.current, alive: () => run.current === ticket }, preset.id, round)
   }, [ready, preset.id])
 
   return (
@@ -130,14 +185,70 @@ function TemplateStage() {
         <div className="live" ref={box} style={{ height: size.h * size.s }}>
           <iframe ref={frame} src="./app/?demo" title="The Open Planner app running with sample data" tabIndex={-1} aria-hidden="true"
             style={{ width: size.w, height: size.h, transform: `scale(${size.s})` }} />
+          <div className="cursor" ref={cursor} aria-hidden="true" data-show="false" data-click="false">
+            <i />
+            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-7 1.8L9 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+          </div>
         </div>
-        {ready && <span key={`bar-${index}`} className="stage-progress" data-held={held} style={{ animationDuration: `${SCRIPT[preset.id].seconds}s` }}
+        {ready && <span key={`bar-${index}`} className="stage-progress" data-held={held} style={{ animationDuration: `${SECONDS[preset.id]}s` }}
           onAnimationEnd={() => setIndex((value) => (value + 1) % PRESETS.length)} aria-hidden="true" />}
       </div>
       <p className="stage-caption" aria-live="polite">
         <strong>{preset.name}.</strong> {preset.blurb}
       </p>
     </div>
+  )
+}
+
+const APPLE_LOGO = (
+  <svg className="from-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="14" fill="#fff" stroke="#d9dce3" /><text x="32" y="22" textAnchor="middle" fontFamily="-apple-system, system-ui, sans-serif" fontSize="11" fontWeight="700" fill="#ff3b30">WED</text><text x="32" y="52" textAnchor="middle" fontFamily="-apple-system, system-ui, sans-serif" fontSize="29" fill="#1c1c1e">9</text></svg>
+)
+type Source = { name: string; logo: string | null }
+const SOURCES: Record<string, Source> = {
+  motion: { name: 'Motion', logo: 'motion' }, fantastical: { name: 'Fantastical', logo: 'fantastical' }, todoist: { name: 'Todoist', logo: 'todoist' },
+  sunsama: { name: 'Sunsama', logo: 'sunsama' }, apple: { name: 'Apple Calendar', logo: null }, todo: { name: 'Microsoft To Do', logo: 'microsoft-todo' },
+  notion: { name: 'Notion', logo: 'notion' }, google: { name: 'Google Calendar', logo: 'google-calendar' },
+}
+// Planner ideas Open Planner has as plugins, and the apps known for them.
+const BORROWED: [string, string[]][] = [
+  ['auto-schedule', ['motion']], ['natural-language', ['fantastical', 'todoist']], ['time-blocking', ['sunsama']],
+  ['buffers', ['apple']], ['task-lists', ['todo']], ['board', ['todoist', 'notion']],
+  ['weekly-review', ['sunsama']], ['weather', ['fantastical']], ['ics', ['google', 'apple']],
+]
+
+function Borrowed() {
+  const [on, setOn] = useState(() => new Set(BORROWED.map(([id]) => id)))
+  const byId = useMemo(() => new Map(PLUGINS.map((plugin) => [plugin.id, plugin])), [])
+  return (
+    <ul className="borrowed app-ui">
+      {BORROWED.map(([id, from]) => {
+        const plugin = byId.get(id)
+        if (!plugin) return null
+        return (
+          <li key={id} className="borrowed-item">
+            <ul className="plugin-cards">
+              <PluginCard plugin={plugin} on={on.has(id)} onToggle={(value) => setOn((previous) => { const next = new Set(previous); if (value) next.add(id); else next.delete(id); return next })} />
+            </ul>
+            <p className="from">
+              <span>Like</span>
+              {from.map((key) => (
+                <span className="from-app" key={key}>
+                  {key === 'apple' ? APPLE_LOGO : <img className="from-logo" src={`./media/logos/${SOURCES[key].logo}.png`} alt="" width="24" height="24" />}
+                  {SOURCES[key].name}
+                </span>
+              ))}
+            </p>
+          </li>
+        )
+      })}
+      <li className="borrowed-item borrowed-mine">
+        <a href="#make">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 8h22l12 12v36H16z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M38 8v12h12M32 30v18M23 39h18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <strong>Your idea</strong>
+          <span>Write it as a plugin file and share it.</span>
+        </a>
+      </li>
+    </ul>
   )
 }
 
@@ -170,6 +281,8 @@ function PluginGrid() {
 
 const stage = document.getElementById('stage')
 if (stage) { stage.textContent = ''; createRoot(stage).render(<TemplateStage />) }
+const borrowed = document.getElementById('borrowed')
+if (borrowed) { borrowed.textContent = ''; createRoot(borrowed).render(<Borrowed />) }
 const grid = document.getElementById('plugin-grid')
 if (grid) { grid.textContent = ''; createRoot(grid).render(<PluginGrid />) }
 

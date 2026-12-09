@@ -20,10 +20,9 @@
     <header class="nav">
       <a class="brand" href="#top"><img src="./planner.svg" alt="" width="28" height="28" />Open Planner</a>
       <nav aria-label="Main">
-        <a href="#why">Why</a>
-        <a href="#use">How to use it</a>
-        <a href="#plugins">Plugins</a>
+        <a href="#why">Plugins</a>
         <a href="#make">Make your own</a>
+        <a href="#use">How to use it</a>
         <a href="#privacy">Privacy</a>
         <a class="nav-gh" href="https://github.com/brianzliu/open-planner" aria-label="Open Planner on GitHub"><svg class="gh" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a>
         <a class="btn btn-small" href="#signup">Sign up</a>
@@ -50,32 +49,41 @@
 
 
       <section class="section" id="why" aria-labelledby="why-title">
-        <h2 id="why-title" class="section-title">Other calendars change how it looks. Open Planner changes what it does.</h2>
-        <div class="versus">
-          <article class="vs">
-            <h3><img class="app-logo" src="./media/logos/google-calendar.png" alt="" width="40" height="40" />Google Calendar</h3>
-            <ul class="chips muted"><li>Color set</li><li>Density</li><li>Dark theme</li></ul>
-            <p>Settings change appearance, not features.</p>
-            <a href="https://support.google.com/calendar/answer/15619910">Google Calendar Help</a>
-          </article>
-          <article class="vs">
-            <h3><svg class="app-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="14" fill="#fff" stroke="#d9dce3"/><text x="32" y="22" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="11" font-weight="700" fill="#ff3b30">WED</text><text x="32" y="52" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="29" font-weight="400" fill="#1c1c1e">9</text></svg>Apple Calendar</h3>
-            <ul class="chips muted"><li>Fixed layout</li></ul>
-            <p>“Pretty old and static,” says Jason Snell, who added Itsycal and a macro to fill the gaps.</p>
-            <a href="https://sixcolors.com/post/2024/01/there-and-back-again-foregoing-fantastical/">Six Colors</a>
-          </article>
-          <article class="vs">
-            <h3><img class="app-logo" src="./media/logos/fantastical.png" alt="" width="40" height="40" />Fantastical</h3>
-            <ul class="chips muted"><li>Event colors</li><li>Calendar sets</li><li>Templates</li></ul>
-            <p>The extras need a Flexibits Premium subscription.</p>
-            <a href="https://apps.apple.com/us/app/fantastical-calendar/id975937182">App Store listing</a>
-          </article>
-          <article class="vs vs-us">
-            <h3><img src="./planner.svg" alt="" width="22" height="22" />Open Planner</h3>
-            <ul class="chips"><li>Shareable plugin files</li><li>Layouts</li><li>Time estimates</li><li>LaTeX math</li><li>Habits</li><li>AI chat</li></ul>
-            <p><strong class="count" data-to="38">38</strong> plugins you switch on and off. Free and MIT licensed.</p>
-            <a href="https://github.com/brianzliu/open-planner">Read the code</a>
-          </article>
+        <h2 id="why-title" class="section-title">Every planner has one great idea. Open Planner has them all.</h2>
+        <p class="lead lead-small">Each of these is a plugin. Switch on the ones you like, or write your own.</p>
+        <div id="borrowed"><p class="stage-fallback">Plugins inspired by other planners appear here.</p></div>
+      </section>
+
+      <section class="section" id="plugins" aria-labelledby="plugins-title">
+        <h2 id="plugins-title" class="section-title">Every feature is a plugin</h2>
+        <p class="lead lead-small">Pick a template or click cards to turn plugins on and off. These are the planner’s own cards.</p>
+        <div class="plugin-demo" id="plugin-grid"><p class="stage-fallback">The planner’s plugin cards appear here.</p></div>
+      </section>
+
+      <section class="section" id="make" aria-labelledby="make-title">
+        <h2 id="make-title" class="section-title">Make your own plugin. Share it as a file.</h2>
+        <p class="lead lead-small">A plugin file is plain JSON with no code. Add day cards, slash commands, to-do routines, and badges, then send the file to anyone.</p>
+        <figure class="flow share" aria-label="You write a plugin file, send it to a friend, and they import it into their planner.">
+          <div class="flow-node share-us">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 8h22l12 12v36H16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M38 8v12h12M26 34l-6 6 6 6M38 34l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <b>You write it</b><span>study-week.plugin.json</span>
+          </div>
+          <div class="flow-wire" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="flow-node">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 54h20M32 44v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 28l8 8 16-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <b>A friend imports it</b><span>Off until they switch it on</span>
+          </div>
+        </figure>
+        <ol class="steps steps-wide">
+          <li><span>Start from the template in <strong>Settings → Plugins → Plugin files</strong>, or download it below.</span></li>
+          <li><span>Edit it. The planner checks it as you type and shows what it adds.</span></li>
+          <li><span><strong>Export</strong> the file, or copy it as JSON, and share it. Anyone can import it.</span></li>
+        </ol>
+        <div class="make" id="make-demo"><p class="stage-fallback">The plugin template and a live preview appear here.</p></div>
+        <div class="actions make-links">
+          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGIN-PACKS.md">Plugin file guide</a>
+          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/tree/main/docs/plugin-examples">Example plugins</a>
+          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGINS.md">Build a full plugin</a>
         </div>
       </section>
 
@@ -145,39 +153,6 @@
             <video src="./media/chat.mp4" poster="./media/chat.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A chat asks what was decided about the learning-rate schedule. The answer cites two days, and clicking the first opens that day's meeting note. The demo account and the reply are scripted for the recording."></video>
           </figure>
         </article>
-      </section>
-
-      <section class="section" id="plugins" aria-labelledby="plugins-title">
-        <h2 id="plugins-title" class="section-title">Every feature is a plugin</h2>
-        <p class="lead lead-small">Pick a template or click cards to turn plugins on and off. These are the planner’s own cards.</p>
-        <div class="plugin-demo" id="plugin-grid"><p class="stage-fallback">The planner’s plugin cards appear here.</p></div>
-      </section>
-
-      <section class="section" id="make" aria-labelledby="make-title">
-        <h2 id="make-title" class="section-title">Make your own plugin. Share it as a file.</h2>
-        <p class="lead lead-small">A plugin file is plain JSON with no code. Add day cards, slash commands, to-do routines, and badges, then send the file to anyone.</p>
-        <figure class="flow share" aria-label="You write a plugin file, send it to a friend, and they import it into their planner.">
-          <div class="flow-node share-us">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 8h22l12 12v36H16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M38 8v12h12M26 34l-6 6 6 6M38 34l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <b>You write it</b><span>study-week.plugin.json</span>
-          </div>
-          <div class="flow-wire" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="flow-node">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 54h20M32 44v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 28l8 8 16-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <b>A friend imports it</b><span>Off until they switch it on</span>
-          </div>
-        </figure>
-        <ol class="steps steps-wide">
-          <li><span>Start from the template in <strong>Settings → Plugins → Plugin files</strong>, or download it below.</span></li>
-          <li><span>Edit it. The planner checks it as you type and shows what it adds.</span></li>
-          <li><span><strong>Export</strong> the file, or copy it as JSON, and share it. Anyone can import it.</span></li>
-        </ol>
-        <div class="make" id="make-demo"><p class="stage-fallback">The plugin template and a live preview appear here.</p></div>
-        <div class="actions make-links">
-          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGIN-PACKS.md">Plugin file guide</a>
-          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/tree/main/docs/plugin-examples">Example plugins</a>
-          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGINS.md">Build a full plugin</a>
-        </div>
       </section>
 
       <section class="section" id="privacy" aria-labelledby="privacy-title">

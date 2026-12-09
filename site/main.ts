@@ -6,17 +6,6 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* Scroll and pointer motion. Content stays visible if any of this doesn't run. */
 function setupMotion() {
-  const hero = document.querySelector<HTMLElement>('.hero')
-  if (hero && !reducedMotion) {
-    hero.addEventListener('pointermove', (event) => {
-      const box = hero.getBoundingClientRect()
-      hero.style.setProperty('--mx', `${event.clientX - box.left}px`)
-      hero.style.setProperty('--my', `${event.clientY - box.top}px`)
-      hero.dataset.pointer = 'true'
-    })
-    hero.addEventListener('pointerleave', () => { hero.dataset.pointer = 'false' })
-  }
-
   const nav = document.querySelector<HTMLElement>('.nav')
   let frame = 0
   const progress = () => {
@@ -29,7 +18,7 @@ function setupMotion() {
 
   if (reducedMotion || !('IntersectionObserver' in window)) return
   const targets = document.querySelectorAll<HTMLElement>(
-    '.section-title, .vs, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets, .make')
+    '.section-title, .demo-text h3, .flow, .privacy-points li, .answer, .steps li, .demo-text, .frame, .facts li, .signup-form, .terminal, .plugin-demo, .grid-presets, .make')
   document.documentElement.classList.add('js')
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (!entry.isIntersecting) return
@@ -37,6 +26,20 @@ function setupMotion() {
     seen.unobserve(entry.target)
   }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' })
   targets.forEach((target) => {
+    // Headings rise in word by word, which is the text that used to be baked into the recordings.
+    if (target.matches('.section-title, .demo-text h3') && !target.children.length) {
+      const words = (target.textContent ?? '').trim().split(/\s+/)
+      target.setAttribute('aria-label', words.join(' '))
+      target.replaceChildren(...words.flatMap((word, index) => {
+        const span = document.createElement('span')
+        span.className = 'w'
+        span.setAttribute('aria-hidden', 'true')
+        span.style.setProperty('--w', String(index))
+        span.textContent = word
+        return index ? [' ', span] : [span]
+      }))
+      target.classList.add('words')
+    }
     const siblings = target.parentElement ? [...target.parentElement.children].filter((child) => child.matches(target.tagName.toLowerCase())) : []
     target.style.setProperty('--d', String(Math.max(0, siblings.indexOf(target))))
     target.classList.add('reveal')
