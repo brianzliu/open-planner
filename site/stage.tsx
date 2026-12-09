@@ -18,7 +18,7 @@ import './app-tokens.css'
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const QUESTION = 'What did I decide about the learning-rate schedule?'
 const TODOS = ['Call the dentist', 'Book flights to Boston', 'Email the thesis committee']
-const SECONDS: Record<string, number> = { simple: 10, 'time-blocker': 12, student: 12, journal: 11, projects: 8, ai: 14 }
+const SECONDS: Record<string, number> = { simple: 10, 'time-blocker': 18, student: 15, journal: 16, projects: 12, ai: 14 }
 type DemoWindow = Window & { __demoControl?: { applyPreset: (id: string) => void } }
 type Stage = { frame: HTMLIFrameElement; cursor: HTMLElement; scale: () => number; alive: () => boolean }
 
@@ -65,6 +65,45 @@ async function write(stage: Stage, field: HTMLInputElement | HTMLTextAreaElement
   return stage.alive()
 }
 
+/**
+ * Drags a to-do from one place in the planner to another with the app's own drag and drop: the page sees a real
+ * dragstart, dragover and drop, while a copy of the to-do rides along with the cursor so the move is visible.
+ */
+async function drag(stage: Stage, source: HTMLElement | undefined, target: HTMLElement | undefined, at?: { x?: number; y?: number }) {
+  if (!source || !target || !await pointAt(stage, source, 'left')) return false
+  const view = stage.frame.contentWindow as Window & typeof globalThis
+  const overlay = stage.cursor.parentElement!
+  const ghost = document.createElement('div')
+  ghost.className = 'drag-ghost'
+  ghost.textContent = (source.querySelector('.task-main, .overview-task-title, .board-card-main, .tray-task')?.textContent ?? source.textContent ?? '').trim().slice(0, 34)
+  ghost.style.transform = stage.cursor.style.transform
+  overlay.insertBefore(ghost, stage.cursor)
+  void ghost.offsetWidth
+  ghost.dataset.show = 'true'
+  const transfer = new view.DataTransfer()
+  const fire = (node: HTMLElement, type: string, x: number, y: number) =>
+    node.dispatchEvent(new view.DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: x, clientY: y }))
+  const from = source.getBoundingClientRect()
+  fire(source, 'dragstart', from.left + from.width / 2, from.top + from.height / 2)
+  await sleep(120)
+  const box = target.getBoundingClientRect()
+  const x = at?.x ?? box.left + box.width / 2
+  const y = at?.y ?? box.top + box.height / 2
+  const move = `translate(${x * stage.scale()}px, ${y * stage.scale()}px)`
+  stage.cursor.style.transform = move
+  ghost.style.transform = move
+  await sleep(480)
+  fire(target, 'dragover', x, y)
+  await sleep(420)
+  fire(target, 'dragover', x, y)
+  fire(target, 'drop', x, y)
+  fire(source, 'dragend', x, y)
+  ghost.dataset.drop = 'true'
+  await sleep(700)
+  ghost.remove()
+  return stage.alive()
+}
+
 /** A recording of the real planner: the template is applied through the app's own preset code, then the cursor works the real controls. */
 async function record(stage: Stage, id: string, round: number) {
   const win = stage.frame.contentWindow as DemoWindow | null
@@ -89,36 +128,63 @@ async function record(stage: Stage, id: string, round: number) {
     await sleep(700)
     await tap(stage, unchecked())
   } else if (id === 'time-blocker') {
-    // Clear the week, then let the auto-scheduler fill it with the to-dos.
+    // Drag two to-dos onto the calendar yourself, then let the auto-scheduler place the rest.
     if (!await tap(stage, find(doc, '.nav-item', 'Calendar'))) return
     win.scrollTo(0, 0)
     await sleep(400)
     if (!await tap(stage, find(doc, 'button', 'Clear upcoming'))) return
-    win.scrollTo({ top: 310, behavior: 'smooth' })
-    await sleep(1500)
+    win.scrollTo({ top: 150, behavior: 'smooth' })
+    await sleep(900)
+    const column = (day: string) => doc.querySelector<HTMLElement>(`.planner-cal-time-column[data-day="${day}"]`) ?? undefined
+    const hour = (target: HTMLElement | undefined, h: number) => target && { y: target.getBoundingClientRect().top + (h / 24) * target.getBoundingClientRect().height }
+    const tray = (text: string) => [...doc.querySelectorAll<HTMLElement>('.tray-task')].find((chip) => chip.textContent?.includes(text))
+    const thu = column('2026-12-10')
+    const fri = column('2026-12-11')
+    if (!await drag(stage, tray('Reply'), thu, hour(thu, 9.25))) return
+    if (!await drag(stage, tray('Draft issue'), fri, hour(fri, 10))) return
     win.scrollTo({ top: 0, behavior: 'smooth' })
     await sleep(800)
     if (!await tap(stage, find(doc, 'button', 'Auto-schedule'))) return
     win.scrollTo({ top: 310, behavior: 'smooth' })
-    await sleep(2400)
+    await sleep(2200)
   } else if (id === 'student') {
-    // A student's day: estimates, priorities and due dates, how much work is left, a focus session, then the week.
+    // A student's week: start a focus session, then plan the week by dragging an assignment to its due day.
     if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
-    if (!await tap(stage, doc.querySelector<HTMLElement>('.reveal-trigger') ?? undefined)) return
-    await sleep(1300)
     if (!await tap(stage, doc.querySelector<HTMLElement>('[aria-label^="Focus on Derive"]') ?? undefined)) return
-    await sleep(1400)
+    await sleep(900)
     if (!await tap(stage, find(doc, 'button', 'Week'))) return
-    await sleep(1800)
+    await sleep(900)
+    const due = [...doc.querySelectorAll<HTMLElement>('.overview-column')].find((column) => column.getAttribute('aria-label') === 'Dec 11')
+    const draft = [...doc.querySelectorAll<HTMLElement>('.overview-task')].find((item) => item.textContent?.includes('Draft issue'))
+    if (!await drag(stage, draft, due)) return
+    await sleep(700)
+    if (!await tap(stage, find(doc, 'button', 'Month'))) return
+    await sleep(1600)
   } else if (id === 'journal') {
+    // A day's check-in: tick a habit, log the mood, write the prompt's answer, and save it to notes.
     if (!await tap(stage, find(doc, '.nav-item', 'Planner'))) return
-    await tap(stage, doc.querySelector<HTMLElement>('button[role="radio"][aria-label="Mood 5 of 5"]') ?? undefined)
-    const note = doc.querySelector<HTMLTextAreaElement>('textarea[placeholder*="few lines"]') ?? undefined
-    if (note && await write(stage, note, 'Finished the appendix draft. Grateful for the quiet morning.')) await tap(stage, find(doc, 'button', 'Save to notes'))
-  } else if (id === 'projects') {
-    if (!await tap(stage, find(doc, '.nav-item', 'Board'))) return
+    if (!await tap(stage, doc.querySelector<HTMLElement>('[aria-label^="Habits"]') ?? undefined)) return
+    await sleep(300)
+    if (!await tap(stage, [...doc.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.includes('Run')))) return
     await sleep(500)
-    await tap(stage, doc.querySelector<HTMLElement>('.board-card .task-check[aria-pressed="false"]') ?? undefined)
+    if (!await tap(stage, doc.querySelector<HTMLElement>('[aria-label^="Mood"]') ?? undefined)) return
+    await sleep(300)
+    if (!await tap(stage, doc.querySelector<HTMLElement>('[role="radio"][aria-label="Mood 5 of 5"]') ?? undefined)) return
+    await sleep(500)
+    const note = doc.querySelector<HTMLTextAreaElement>('textarea[placeholder*="few lines"]') ?? undefined
+    if (!await write(stage, note, 'Avoiding the appendix. It feels huge. Start with one proof.')) return
+    await tap(stage, find(doc, 'button', 'Save to notes'))
+    await sleep(800)
+  } else if (id === 'projects') {
+    // Move cards across the board as the work moves.
+    if (!await tap(stage, find(doc, '.nav-item', 'Board'))) return
+    await sleep(600)
+    const column = (label: string) => doc.querySelector<HTMLElement>(`.board-column[aria-label="${label}"]`) ?? undefined
+    const card = (text: string) => [...doc.querySelectorAll<HTMLElement>('.board-card')].find((item) => item.textContent?.includes(text))
+    if (!await drag(stage, card('Office hours slides'), column('In progress'))) return
+    await sleep(500)
+    if (!await drag(stage, card('Renew library books'), column('Done'))) return
+    await sleep(900)
   } else if (id === 'ai') {
     if (!await tap(stage, find(doc, 'button', 'New chat'))) return
     await sleep(300)
@@ -173,7 +239,7 @@ function TemplateStage() {
   }, [ready, preset.id])
 
   return (
-    <div className="stage" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+    <div className="stage" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={(event) => { if (event.target !== frame.current) setHeld(true) }} onBlur={(event) => { if (event.target !== frame.current) setHeld(false) }}>
       <div role="tablist" aria-label="Templates" className="stage-tabs">
         {PRESETS.map((item, position) => (
           <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={position === index} aria-controls="stage-panel"

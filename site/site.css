@@ -326,7 +326,7 @@ main { display: block; }
 }
 .pb-ev.alt { border-left-color: #c2410c; background: color-mix(in srgb, #c2410c 8%, var(--paper)); color: color-mix(in srgb, #c2410c 80%, var(--ink)); }
 .pb-ev.ok { border-left-color: #15803d; background: color-mix(in srgb, #15803d 8%, var(--paper)); color: color-mix(in srgb, #15803d 80%, var(--ink)); }
-.pb-now { position: absolute; left: 0; right: 0; top: var(--head); height: 0; border-top: 2px solid var(--danger); opacity: .55; animation: now 48s linear infinite alternate; }
+.pb-now { position: absolute; left: 0; right: 0; top: var(--head); height: 0; border-top: 2px solid var(--danger); opacity: .55; top: calc(var(--head) + (100% - var(--head)) * .2); }
 .pb-now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
 @keyframes land { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes now { from { transform: translateY(0); } to { transform: translateY(560px); } }
@@ -393,6 +393,12 @@ main { display: block; }
 .cursor[data-show="true"] { opacity: 1; }
 .cursor svg { transition: transform 140ms ease; transform-origin: 6px 4px; }
 .cursor[data-click="true"] svg { transform: scale(.82); }
+
+/* The to-do that rides along while the cursor drags it */
+.drag-ghost { position: absolute; left: 0; top: 0; z-index: 2; margin: 10px 0 0 14px; max-width: 230px; padding: 7px 12px; overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; background: #fff; box-shadow: 0 10px 28px #0003; color: var(--ink); font: 600 12.5px/1.2 var(--text); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; opacity: 0; transform-origin: 0 0; transition: transform 740ms cubic-bezier(.45,0,.2,1), opacity 180ms ease; }
+.drag-ghost[data-show="true"] { opacity: 1; }
+.drag-ghost[data-drop="true"] { animation: ghost-drop 380ms ease-in forwards; }
+@keyframes ghost-drop { to { opacity: 0; scale: .7; } }
 
 /* Ideas from other planners */
 .from-app { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
