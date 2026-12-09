@@ -16,17 +16,25 @@ open "build/macos/Open Planner.app"
 
 Open Planner keeps its data on your Mac. To bring over tasks, notes, and local events from the browser version, use the **Import and export** plugin to save a JSON backup in the browser, then restore it in the Mac app.
 
-## Personalize your calendar
+## Make it yours
 
-Choose plugins during setup or change them later in **Settings**. The recording shows two that work together. **Time estimates** gives each to-do a duration. **Auto-scheduler** uses those estimates to fit work into open time on your calendar.
+Every feature is a plugin. Start with a plain day page, then open **Settings → Customize plugins** and turn on only what you need: time estimates, habits and mood, projects and priority, LaTeX math, or a chat that reads your notes. Plugins with options have a gear. The **Theme** plugin sets the accent color and font, and the app follows your system's light or dark mode.
 
-![Animated plugin walkthrough showing Time estimates and Auto-scheduler being enabled in Settings](docs/media/plugins.gif)
+![Starting from a plain planner, the Plugins page in Settings turns on Time estimates, Habit tracker, Mood and energy log, Projects and tags, Priority, LaTeX math, and Ask your notes. The Theme plugin's settings switch the accent to purple and the font to serif. Back on the Planner, the same day now shows estimates, projects, priorities, habits, and mood, then switches to dark mode.](docs/media/customize.gif)
 
-## Plan a task and an event
+## Write in Markdown and LaTeX
 
-Capture “Sketch the launch poster” on the Today page, then create a separate “Poster design review” event in the week view. To reserve time for the task itself, drag it from the calendar’s to-do tray into a time slot.
+Notes format as you type. `## ` starts a heading, `**bold**` turns bold, `[ ] ` starts a checklist, and `$$p(x)$$` becomes inline math. Type `/` for blocks such as an equation, which KaTeX typesets. Notes are saved as plain Markdown on your device.
 
-![A screen recording with animated callouts follows a poster task from entry in Today to the creation of a separate design review event in Calendar](docs/media/workflow.gif)
+![A lecture note gains a heading, bold text, inline math, a display equation for the evidence lower bound added from the slash menu, and a checklist item.](docs/media/notes.gif)
+
+## Ask your notes
+
+Turn on **Ask your notes** to chat about your daily notes with Claude, or any model on OpenRouter, using your own API key. Open Planner searches your notes on your device and sends only the matching excerpts with your question. Answers cite the days they draw on, so one click opens the note behind the answer.
+
+![A new chat asks what was decided about the learning-rate schedule. The streamed answer cites two days, and clicking the first opens that day's advisor meeting note. The demo account and the reply are scripted for the recording.](docs/media/chat.gif)
+
+The recordings use a fictional demo account, and the chat reply is scripted. [`scripts/readme-media`](scripts/readme-media) records them again.
 
 ## Fork it as your starting point
 
