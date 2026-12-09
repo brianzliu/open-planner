@@ -78,7 +78,7 @@ a { color: inherit; text-decoration-color: var(--faint); text-underline-offset: 
 a:hover { text-decoration-color: var(--ink); }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 h1, h2, h3, p { margin: 0; }
-:is(h1, h2, h3, h4, h5, h6), .sidebar-brand, .pv-title { font-family: var(--heading-font); }
+:is(h1, h2, h3, h4, h5, h6), .pv-title { font-family: var(--heading-font); }
 code, kbd, pre, samp { font-family: var(--mono); }
 
 /* ——— Shell ——— */
@@ -95,7 +95,7 @@ code, kbd, pre, samp { font-family: var(--mono); }
 .nav-list, .sidebar-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .sidebar-section:empty { display: none; }
 .sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 12px; }
-.sidebar-brand { color: var(--ink-strong); font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
+.sidebar-brand { color: var(--ink-strong); font-family: var(--system-ui-font); font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
 .sidebar-tool {
   display: grid; flex: none; place-items: center; width: 32px; height: 32px;
   padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted);
