@@ -99,7 +99,7 @@ main { display: block; }
 /* Hero */
 .hero {
   position: relative; display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 13fr); gap: clamp(32px, 5vw, 72px);
-  align-items: center; min-height: calc(100svh - 64px); padding-block: clamp(40px, 7vw, 96px) clamp(56px, 8vw, 104px);
+  align-items: center; padding-block: clamp(40px, 7vw, 96px) clamp(56px, 8vw, 104px);
 }
 .hero h1 { font-size: clamp(2.3rem, 3.9vw, 3.3rem); line-height: 1.04; font-weight: 700; letter-spacing: -.03em; word-spacing: .06em; margin-bottom: 24px; text-wrap: balance; }
 
@@ -310,7 +310,8 @@ main { display: block; }
 .planner-bg {
   --row: 56px; --head: 44px;
   position: absolute; inset: 0 calc(50% - 50vw); z-index: -2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; pointer-events: none;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--row) - 1px), var(--grid) calc(var(--row) - 1px), var(--grid) var(--row));
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--grid) 100%);
+  background-size: 100% calc((100% - var(--head)) / 12); background-repeat: repeat-y;
   background-position: 0 var(--head);
   mask-image: linear-gradient(to bottom, #000 90%, transparent 100%);
 }
@@ -318,10 +319,10 @@ main { display: block; }
 .pb-col:first-child { border-left: 0; }
 .pb-col b { display: block; height: var(--head); padding: 14px 12px 0; color: var(--muted); font-size: .8rem; font-weight: 600; background: color-mix(in srgb, var(--paper) 70%, transparent); border-bottom: 1px solid var(--grid); opacity: .75; }
 .pb-ev {
-  position: absolute; left: 6px; right: 6px; top: calc(var(--head) + var(--t) * var(--row) + 2px); height: calc(var(--h) * var(--row) - 4px);
+  position: absolute; left: 6px; right: 6px; top: calc(var(--head) + (100% - var(--head)) * var(--t) / 12 + 2px); height: calc((100% - var(--head)) * var(--h) / 12 - 4px);
   padding: 4px 8px; overflow: hidden; border-radius: 6px; border-left: 3px solid var(--cobalt);
   background: color-mix(in srgb, var(--cobalt) 9%, var(--paper)); color: color-mix(in srgb, var(--cobalt) 80%, var(--ink)); font-size: .75rem; font-weight: 600; white-space: nowrap;
-  animation: land 700ms cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--d) * 130ms + 500ms);
+  animation: land 700ms cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--d) * 90ms + 350ms);
 }
 .pb-ev.alt { border-left-color: #c2410c; background: color-mix(in srgb, #c2410c 8%, var(--paper)); color: color-mix(in srgb, #c2410c 80%, var(--ink)); }
 .pb-ev.ok { border-left-color: #15803d; background: color-mix(in srgb, #15803d 8%, var(--paper)); color: color-mix(in srgb, #15803d 80%, var(--ink)); }
@@ -385,7 +386,7 @@ main { display: block; }
 @media (max-width: 880px) { .hero-text::before { inset: -24px -16px -24px -16px; } }
 
 /* Soften the background week so its labels read as texture, not text. */
-.planner-bg { filter: blur(3px); inset: -8px calc(50% - 50vw) -56px; }
+.planner-bg { filter: blur(3px); inset: -8px calc(50% - 50vw) 0; }
 
 /* Recording cursor */
 .cursor { position: absolute; left: 0; top: 0; z-index: 3; width: 26px; height: 26px; margin: -3px 0 0 -4px; pointer-events: none; opacity: 0; transition: transform 740ms cubic-bezier(.45,0,.2,1), opacity 240ms ease; filter: drop-shadow(0 2px 3px #0004); }
