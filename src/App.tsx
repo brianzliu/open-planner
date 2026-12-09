@@ -42,7 +42,9 @@ function Shell() {
     <div className="app-shell" data-macos={isDesktop || undefined}>
       <aside className="sidebar">
         <div className="sidebar-header">
-          {!isDesktop && <span className="sidebar-brand">Open Planner</span>}
+          {isDesktop
+            ? <img className="sidebar-logo" src={`${import.meta.env.BASE_URL}planner.svg`} alt="Open Planner" width={22} height={22} />
+            : <span className="sidebar-brand">Open Planner</span>}
           <button aria-label="Settings" title="Settings" {...link('settings', 'sidebar-tool')}>
             <Settings2 size={17} strokeWidth={1.75} />
           </button>

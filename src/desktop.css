@@ -1,5 +1,2 @@
-.app-shell[data-macos] .sidebar-header { justify-content: flex-end; }
-
-@media (max-width: 760px) {
-  .app-shell[data-macos] .sidebar-header { padding-inline-start: 76px; }
-}
+.app-shell[data-macos] .sidebar-header { padding-inline-start: 76px; }
+.app-shell[data-macos] .sidebar-logo { flex: none; }

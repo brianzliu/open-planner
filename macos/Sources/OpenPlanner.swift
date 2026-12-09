@@ -29,6 +29,9 @@ final class OpenPlanner: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMenus()
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
         UNUserNotificationCenter.current().delegate = self
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1160, height: 800),
@@ -38,16 +41,35 @@ final class OpenPlanner: NSObject, NSApplicationDelegate, UNUserNotificationCent
         window.title = "Open Planner"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.isMovableByWindowBackground = true
         window.minSize = NSSize(width: 560, height: 420)
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.center()
         window.setFrameAutosaveName("PlannerWindow")
-        window.contentView = webView
+        window.contentView = plannerContent()
         desktop.window = window
         webView.load(URLRequest(url: PlannerResources.entry))
         window.makeKeyAndOrderFront(nil)
+    }
+
+    private func plannerContent() -> NSView {
+        let content = NSView()
+        let dragArea = WindowDragArea()
+        for view in [webView, dragArea] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: content.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            dragArea.topAnchor.constraint(equalTo: content.topAnchor),
+            dragArea.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            dragArea.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            dragArea.heightAnchor.constraint(equalToConstant: 36),
+        ])
+        return content
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -156,5 +178,26 @@ final class OpenPlanner: NSObject, NSApplicationDelegate, UNUserNotificationCent
         item.submenu = menu
         bar.addItem(item)
         return menu
+    }
+}
+
+private final class WindowDragArea: NSView {
+    override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return nil }
+        let local = convert(point, from: superview)
+        guard bounds.contains(local) else { return nil }
+
+        // The logo sits between the traffic lights and the sidebar buttons.
+        let overLogo = (84..<112).contains(local.x)
+        let alongTop = local.y < 9
+        return overLogo || alongTop ? self : nil
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.performDrag(with: event)
     }
 }
