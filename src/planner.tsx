@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, plannedFields, shiftDay,
+  calendarRange, dateFromDay, dayKey, daysOf, eventFromDraft, LOCAL_CALENDAR, nextOccurrence, noteMarkdown, plannedFields, shiftDay,
   LEGACY_NOTE_ID, type DayEntry, type DayNote, type Entries, type EventDraft, type LegacyDayEntry, type PlannerEvent, type Task, type TaskList,
 } from './model'
 import { readStored, useStored, writeStored } from './storage'
@@ -159,24 +159,24 @@ function updateDayEntry(day: string, update: (entry: DayEntry) => DayEntry) {
 
 export function setNotes(day: string, update: string | ((notes: string) => string)) {
   updateDayEntry(day, (entry) => {
-    const notes = typeof update === 'function' ? update(entry.notes ?? '') : update
-    return { ...entry, notes: notes || undefined }
+    const notes = typeof update === 'function' ? update(noteMarkdown({ title: entry.notesTitle, text: entry.notes ?? '' })) : update
+    return { ...entry, notes: notes || undefined, notesTitle: undefined }
   })
 }
 
-export function addDayNote(day: string, { title = '', text = '' } = {}) {
-  const note: DayNote = { id: crypto.randomUUID(), title, text, createdAt: Date.now() }
+export function addDayNote(day: string, text: string) {
+  const note: DayNote = { id: crypto.randomUUID(), text, createdAt: Date.now() }
   updateDayEntry(day, (entry) => ({ ...entry, cards: [note, ...(entry.cards ?? [])] }))
   return note
 }
 
-export function updateDayNote(day: string, id: string, patch: Partial<Pick<DayNote, 'title' | 'text'>>) {
+export function updateDayNote(day: string, id: string, text: string) {
   updateDayEntry(day, (entry) => {
     const cards = entry.cards ?? []
     if (id === LEGACY_NOTE_ID && (entry.notes !== undefined || entry.notesTitle)) {
-      return { ...entry, notes: patch.text ?? entry.notes, notesTitle: patch.title ?? entry.notesTitle }
+      return { ...entry, notes: text, notesTitle: undefined }
     }
-    return { ...entry, cards: cards.map((note) => note.id === id ? { ...note, ...patch } : note) }
+    return { ...entry, cards: cards.map((note) => note.id === id ? { ...note, title: undefined, text } : note) }
   })
 }
 
@@ -188,9 +188,9 @@ export function deleteDayNote(day: string, id: string) {
   }))
 }
 
-export function appendNotes(day: string, text: string, title?: string) {
+export function appendNotes(day: string, text: string) {
   if (isPluginOn('note-tiles')) {
-    addDayNote(day, { title, text })
+    addDayNote(day, text)
     return
   }
   setNotes(day, (notes) => notes.trim() ? `${notes.replace(/\s+$/, '')}\n\n${text}` : text)

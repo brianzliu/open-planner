@@ -542,42 +542,57 @@
 .ai-plan-popover .ai-error { margin: 0; }
 
 /* ——— Note cards ——— */
-.day-note-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.day-note-header .section-label { margin: 0; }
-.day-note-header .button, .day-note-header .icon-button { flex: none; }
+.day-note-heading { margin: 0 0 8px; }
 .day-note-composer {
-  display: block; width: 100%; min-height: 48px; padding: 12px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink);
-  font: inherit; field-sizing: content; resize: vertical;
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  background: color-mix(in srgb, var(--surface), var(--ink) 3%);
 }
-.day-note-composer::placeholder { color: var(--muted); }
+.day-note-composer[data-focused=true] {
+  border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.day-note-composer .rich-note, .day-note-composer .note-editor textarea, .day-note-composer .note-rendered {
+  min-height: 56px; padding: 15px 16px; font: inherit; line-height: 1.55;
+}
+.day-note-composer .note-mirror { padding: 15px 16px; line-height: 1.55; }
+.day-note-composer textarea::placeholder, .day-note-composer .rich-note p.is-editor-empty:first-child::before, .day-note-composer .note-placeholder { color: var(--muted); }
+.note-editor-footer {
+  display: flex; align-items: flex-end; gap: 8px; min-width: 0; padding-top: 4px; border-top: 1px solid var(--line);
+}
+.note-editor-footer .note-toolbar {
+  position: static; flex: 1; min-width: 0; margin: 0; padding: 0; background: transparent; box-shadow: none;
+}
+.note-editor-footer .note-toolbar-spacer { display: none; }
+.note-editor-footer .note-toolbar-show { position: static; }
+.note-editor-footer .note-mode { margin: 0; padding: 4px 2px; }
+.day-note-composer .note-editor-footer { margin: 0 12px; padding-bottom: 4px; }
+.day-note-composer .note-toolbar-show { margin-left: auto; }
+.day-note-composer[data-focused=false] .note-editor-footer, .day-note-composer .note-editor-footer:empty { display: none; }
 .day-note-collection { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.day-note-composer + .day-note-collection { margin-top: 8px; }
-.day-note { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.day-note-composer + .day-note-collection { margin-top: 12px; }
+.day-note { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .day-note:hover, .day-note:focus-within { border-color: var(--line-strong); }
 .day-note-toggle {
-  display: block; width: 100%; padding: 12px; border: 0; border-radius: inherit;
-  background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit;
+  background: transparent; cursor: pointer;
 }
-.day-note-clip { position: relative; display: block; max-height: 8rem; overflow: hidden; }
+.day-note-clip { position: relative; max-height: 8rem; margin: 12px 16px 4px; overflow: hidden; }
 .day-note-clip[data-overflow=true]::after {
   content: ''; position: absolute; inset: auto 0 0; height: 2.5rem; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--surface));
 }
-.day-note-content { display: flow-root; overflow-wrap: anywhere; }
-.day-note-name { display: block; color: var(--ink-strong); font-weight: 600; }
-.day-note-preview { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
-.day-note time { flex: none; color: var(--faint); font-size: 12px; white-space: nowrap; }
-.day-note-content time { float: right; margin-left: 8px; }
+.day-note-preview { display: flow-root; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.day-note-preview .markdown { white-space: normal; }
+.day-note-preview .markdown pre { white-space: pre-wrap; }
+.day-note-meta { display: flex; align-items: center; gap: 8px; margin: 0 10px 6px 16px; }
+.note-editor-footer .day-note-meta { flex: none; margin: 0 0 0 auto; }
+.day-note-meta .menu { z-index: 2; margin-left: auto; }
+.day-note-meta .icon-button { min-height: 26px; }
+.day-note-meta:has(.menu-popover) { position: relative; z-index: 3; }
+.day-note time { flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .day-note-chat {
-  display: table; max-width: calc(100% - 24px); margin: 0 12px 12px; padding: 1px 7px; overflow-wrap: anywhere;
-  border: 1px solid var(--line); border-radius: 5px; color: var(--ink); font-size: 12px; text-decoration: none;
+  position: relative; z-index: 2; color: var(--accent-ink); font-size: 12px; text-underline-offset: 2px;
 }
-.day-note-chat:hover { border-color: var(--line-strong); }
-.day-note-body { padding: 12px; }
-.day-note-body .day-note-header { margin-bottom: 4px; }
-.day-note-title-input {
-  flex: 1; width: 100%; min-width: 0; padding: 4px; border: 0; border-radius: 4px; background: transparent;
-  color: var(--ink-strong); font: inherit; font-weight: 600;
-}
-.day-note-body .note-editor textarea, .day-note-body .note-rendered, .day-note-body .rich-note { min-height: 72px; }
+.day-note-body { padding: 9px 14px 6px; }
+.day-note-body:focus-visible { outline-offset: -2px; }
+.day-note-body .note-editor textarea, .day-note-body .note-rendered, .day-note-body .rich-note { min-height: 48px; }

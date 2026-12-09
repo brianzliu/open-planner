@@ -197,7 +197,7 @@ function ChatReferenceDialog({ chat, selection, onClose }: { chat: Chat; selecti
   const planner = usePlanner()
   const [day, setDay] = useState(planner.day)
   function save() {
-    appendNotes(day, chatNoteReference(chat, selection), chat.title)
+    appendNotes(day, chatNoteReference(chat, selection))
     onClose()
     openNotes(planner, day)
   }

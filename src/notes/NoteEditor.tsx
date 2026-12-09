@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { dayKey } from '../model'
 import { useEnabledPlugins, useEntries, usePlanner, useTasks } from '../planner'
 import type { NoteCommand } from '../plugins/types'
@@ -25,24 +25,28 @@ type Slash = { start: number; query: string; top: number; left: number }
 
 /** Day and task notes: rich text, Markdown source, or plain text, depending on the notes plugin that is on. */
 export function NoteEditor(props: {
-  value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean
+  value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean; compact?: boolean
+  footer?: ReactNode
 }) {
   const plugins = useEnabledPlugins()
   const on = (id: string) => plugins.some((plugin) => plugin.id === id)
   if (on('rich-text') && !on('markdown')) {
     const commands = [...CORE_COMMANDS, ...plugins.flatMap((plugin) => plugin.noteCommands ?? [])]
     return (
-      <Suspense fallback={<div className="note-editor rich-editor"><div className="rich-note markdown"><MarkdownView text={props.value} backlinks={false} /></div></div>}>
-        <RichNoteEditor value={props.value} onChange={props.onChange} placeholder={props.placeholder} labelledBy={props.labelledBy}
-          day={props.day} commands={commands} math={on('latex')} />
+      <Suspense fallback={<div className="note-editor rich-editor"><div className="rich-note markdown">
+        {props.compact && !props.value ? <span className="note-placeholder">{props.placeholder}</span> : <MarkdownView text={props.value} backlinks={false} />}
+      </div>{props.footer && <div className="note-editor-footer">{props.footer}</div>}</div>}>
+        <RichNoteEditor value={props.value} onChange={props.onChange} placeholder={props.placeholder} labelledBy={props.labelledBy} compact={props.compact}
+          footer={props.footer} day={props.day} commands={commands} math={on('latex')} />
       </Suspense>
     )
   }
   return <SourceNoteEditor {...props} />
 }
 
-function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, suggest }: {
-  value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean
+function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, suggest, compact, footer }: {
+  value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string; day?: string; suggest?: boolean; compact?: boolean
+  footer?: ReactNode
 }) {
   const planner = usePlanner()
   const plugins = useEnabledPlugins()
@@ -151,20 +155,23 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
     setSlash(null)
   }
 
+  const mode = markdown && (
+    <button type="button" className="note-mode link-button" onClick={togglePreview}>
+      {showRendered ? 'Edit Markdown' : 'Preview Markdown'}
+    </button>
+  )
   return (
     <div className="note-editor" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) { setEditing(false); setSlash(null) }
     }}>
-      {markdown && <button type="button" className="note-mode link-button" onClick={togglePreview}>
-        {showRendered ? 'Edit Markdown' : 'Preview Markdown'}
-      </button>}
+      {!compact && mode}
       {showRendered ? (
         <div className="note-rendered">
           <MarkdownView text={value} backlinks={backlinks} math={math} onOpenDay={planner.openDay} onToggleLine={toggleLine} />
         </div>
       ) : (
         <div className="note-source">
-          <textarea ref={area} aria-labelledby={labelledBy} placeholder={markdown ? `${placeholder} Type “/” for commands.` : placeholder} value={value}
+          <textarea ref={area} aria-labelledby={labelledBy} placeholder={markdown && !compact ? `${placeholder} Type “/” for commands.` : placeholder} value={value}
             onFocus={() => setEditing(true)}
             onKeyDown={onKeyDown}
             onSelect={(event) => {
@@ -203,6 +210,7 @@ function SourceNoteEditor({ value, onChange, placeholder, labelledBy, day, sugge
           )}
         </div>
       )}
+      {compact && (mode || footer) && <div className="note-editor-footer">{mode}{footer}</div>}
     </div>
   )
 }

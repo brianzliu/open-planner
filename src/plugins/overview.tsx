@@ -130,7 +130,7 @@ function MonthCell({ day, tasks, outside }: { day: string; tasks: Task[]; outsid
       <header>
         <DayHeading day={day}><strong>{dateFromDay(day).getDate()}</strong></DayHeading>
         {due > 0 && <span className="overview-cell-due" title={`${due} due`}><BellRing size={11} /> {due}</span>}
-        {notesForDay(entries[day]).some((note) => note.title.trim() || note.text.trim()) && <FileText size={11} className="overview-task-icon" aria-label="Has notes" />}
+        {notesForDay(entries[day]).some((note) => noteMarkdown(note).trim()) && <FileText size={11} className="overview-task-icon" aria-label="Has notes" />}
       </header>
       <ul className="overview-tasks">{planned.slice(0, 4).map((task) => <OverviewTask key={task.id} task={task} day={day} compact />)}</ul>
       {planned.length > 4 && <span className="overview-more">{planned.length - 4} more</span>}

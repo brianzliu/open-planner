@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
@@ -46,9 +46,9 @@ export function keepLineBreaks(text: string) {
 }
 
 /** A Google Docs–style editor: ⌘B, ⌘I, ⌘U, Markdown shortcuts as you type, and "/" for blocks. Stores Markdown. */
-export default function RichNoteEditor({ value, onChange, placeholder, labelledBy, commands, math, day }: {
+export default function RichNoteEditor({ value, onChange, placeholder, labelledBy, commands, math, day, compact, footer }: {
   value: string; onChange: (value: string) => void; placeholder: string; labelledBy?: string
-  commands: NoteCommand[]; math: boolean; day?: string
+  commands: NoteCommand[]; math: boolean; day?: string; compact?: boolean; footer?: ReactNode
 }) {
   const [slash, setSlash] = useState<Slash | null>(null)
   const [active, setActive] = useState(0)
@@ -66,7 +66,7 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
       StarterKit.configure({ link: { openOnClick: true, autolink: true } }),
       TaskList,
       TaskItem.configure({ nested: true }),
-      Placeholder.configure({ placeholder: `${placeholder} Type “/” for blocks.` }),
+      Placeholder.configure({ placeholder: compact ? placeholder : `${placeholder} Type “/” for blocks.` }),
       Markdown,
       ...(math ? [Mathematics.configure({
         katexOptions: { throwOnError: false },
@@ -77,7 +77,7 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
     content: keepLineBreaks(value),
     contentType: 'markdown',
     editorProps: {
-      attributes: { class: 'rich-note markdown', ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}) },
+      attributes: { class: 'rich-note markdown', role: 'textbox', 'aria-multiline': 'true', ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}) },
       handleKeyDown: (_view, event) => {
         const { slash: open, matches, active: index } = state.current
         if (!open || !matches.length) return false
@@ -178,10 +178,12 @@ export default function RichNoteEditor({ value, onChange, placeholder, labelledB
     setMenuAt({ x: event.clientX, y: event.clientY })
   }
 
+  const toolbar = <NoteToolbar editor={editor} math={math} onLink={setLinkAt} />
   return (
     <div className="note-editor rich-editor" ref={root} onKeyDownCapture={onShortcut} onContextMenu={openMenu}>
-      <NoteToolbar editor={editor} math={math} onLink={setLinkAt} />
+      {!compact && toolbar}
       <EditorContent editor={editor} />
+      {compact && <div className="note-editor-footer">{toolbar}{footer}</div>}
       {slash && matches.length > 0 && (
         <div className="slash-menu" role="listbox" aria-label="Blocks" style={{ top: slash.top, left: Math.max(0, slash.left) }} onMouseDown={(event) => event.preventDefault()}>
           <p className="slash-heading">Blocks</p>
