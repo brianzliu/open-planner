@@ -49,110 +49,76 @@
 
 
       <section class="section" id="why" aria-labelledby="why-title">
-        <h2 id="why-title" class="section-title">Every planner has one great idea. Open Planner has them all.</h2>
-        <p class="lead lead-small">Each of these is a plugin. Switch on the ones you like, or write your own.</p>
-        <div id="borrowed"><p class="stage-fallback">Plugins inspired by other planners appear here.</p></div>
+        <h2 id="why-title" class="section-title">Too many features? Too few? Pick your own.</h2>
+        <div id="borrowed"><p class="stage-fallback">The feature picker appears here.</p></div>
       </section>
 
       <section class="section" id="plugins" aria-labelledby="plugins-title">
-        <h2 id="plugins-title" class="section-title">Every feature is a plugin</h2>
-        <p class="lead lead-small">Pick a template or click cards to turn plugins on and off. These are the planner’s own cards.</p>
+        <h2 id="plugins-title" class="section-title">Start from a template, or pick every plugin yourself.</h2>
         <div class="plugin-demo" id="plugin-grid"><p class="stage-fallback">The planner’s plugin cards appear here.</p></div>
       </section>
 
       <section class="section" id="make" aria-labelledby="make-title">
-        <h2 id="make-title" class="section-title">Make your own plugin. Share it as a file.</h2>
-        <p class="lead lead-small">A plugin file is plain JSON with no code. Add day cards, slash commands, to-do routines, and badges, then send the file to anyone.</p>
+        <h2 id="make-title" class="section-title">Missing something? Make a plugin and share it as a file.</h2>
         <figure class="flow share" aria-label="You write a plugin file, send it to a friend, and they import it into their planner.">
           <div class="flow-node share-us">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 8h22l12 12v36H16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M38 8v12h12M26 34l-6 6 6 6M38 34l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <b>You write it</b><span>study-week.plugin.json</span>
+            <b>You write a plugin file</b>
           </div>
           <div class="flow-wire" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="flow-node">
             <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 54h20M32 44v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 28l8 8 16-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <b>A friend imports it</b><span>Off until they switch it on</span>
+            <b>A friend imports it</b>
           </div>
         </figure>
-        <ol class="steps steps-wide">
-          <li><span>Start from the template in <strong>Settings → Plugins → Plugin files</strong>, or download it below.</span></li>
-          <li><span>Edit it. The planner checks it as you type and shows what it adds.</span></li>
-          <li><span><strong>Export</strong> the file, or copy it as JSON, and share it. Anyone can import it.</span></li>
-        </ol>
         <div class="make" id="make-demo"><p class="stage-fallback">The plugin template and a live preview appear here.</p></div>
         <div class="actions make-links">
           <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGIN-PACKS.md">Plugin file guide</a>
           <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/tree/main/docs/plugin-examples">Example plugins</a>
-          <a class="btn btn-quiet" href="https://github.com/brianzliu/open-planner/blob/main/docs/PLUGINS.md">Build a full plugin</a>
         </div>
       </section>
 
       <section class="section" id="use" aria-labelledby="use-title">
-        <h2 id="use-title" class="section-title">How to use it</h2>
-        <ol class="steps steps-wide">
-          <li><span><a href="./app/">Open the web app</a> and pick a template, or start plain.</span></li>
-          <li><span>Type a to-do on the Today page and press Enter.</span></li>
-          <li><span>Drag it onto the calendar, or drag across empty time for an event.</span></li>
-          <li><span>Turn on more plugins in <strong>Settings → Customize plugins</strong>.</span></li>
-        </ol>
-
-        <article class="demo">
-          <div class="demo-text">
-            <h3>Add a to-do in one line</h3>
-            <ul class="examples">
-              <li><code>Call dentist tomorrow 3pm 30m</code></li>
-              <li><code>Submit report by friday !high</code></li>
-              <li><code>Water plants every week #home</code></li>
-            </ul>
-          </div>
-          <figure class="frame">
-            <video src="./media/create-task.mp4" poster="./media/create-task.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A new to-do is typed into the Today page and appears in the list."></video>
-          </figure>
-        </article>
-
-        <article class="demo demo-flip">
-          <div class="demo-text">
-            <h3>Plan the week by dragging</h3>
-            <p>Drag across empty time to create an event, then move or resize it.</p>
-          </div>
-          <figure class="frame">
-            <video src="./media/create-event.mp4" poster="./media/create-event.jpg" muted loop playsinline preload="none" data-autoplay aria-label="An event is created on the week view by dragging across empty time."></video>
-          </figure>
-        </article>
-      </section>
-
-      <section class="section" id="demos" aria-labelledby="demos-title">
-        <h2 id="demos-title" class="section-title">Make it yours</h2>
-
-        <article class="demo">
-          <div class="demo-text">
-            <h3>Start plain, add what you need</h3>
-            <p>Switch plugins on in Settings. Pick an accent color and font, and it follows light or dark mode.</p>
-          </div>
-          <figure class="frame">
-            <video src="./media/customize.mp4" poster="./media/customize.jpg" muted loop playsinline preload="none" data-autoplay aria-label="The Plugins page turns on estimates, habits, mood, projects, priority, math, and Ask your notes. The Theme plugin switches the accent to purple and the font to serif, then the planner switches to dark mode."></video>
-          </figure>
-        </article>
-
-        <article class="demo demo-flip">
-          <div class="demo-text">
-            <h3>Notes in Markdown and LaTeX</h3>
-            <p>Type <code>## </code> for a heading or <code>$$p(x)$$</code> for math. Press <code>/</code> for an equation block.</p>
-          </div>
-          <figure class="frame">
-            <video src="./media/notes.mp4" poster="./media/notes.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A lecture note gains a heading, bold text, inline math, a display equation added from the slash menu, and a checklist item."></video>
-          </figure>
-        </article>
-
-        <article class="demo">
-          <div class="demo-text">
-            <h3>Ask your notes</h3>
-            <p>Chat with Claude or any OpenRouter model. Answers cite the days they came from.</p>
-          </div>
-          <figure class="frame">
-            <video src="./media/chat.mp4" poster="./media/chat.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A chat asks what was decided about the learning-rate schedule. The answer cites two days, and clicking the first opens that day's meeting note. The demo account and the reply are scripted for the recording."></video>
-          </figure>
-        </article>
+        <h2 id="use-title" class="section-title">How it works</h2>
+        <div class="clips">
+          <article class="clip">
+            <figure class="frame">
+              <video src="./media/create-task.mp4" poster="./media/create-task.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A new to-do is typed into the Today page and appears in the list."></video>
+            </figure>
+            <div class="demo-text">
+              <h3>Add a to-do in one line</h3>
+              <p>Type <code>Call dentist tomorrow 3pm 30m</code> and press Enter.</p>
+            </div>
+          </article>
+          <article class="clip">
+            <figure class="frame">
+              <video src="./media/create-event.mp4" poster="./media/create-event.jpg" muted loop playsinline preload="none" data-autoplay aria-label="An event is created on the week view by dragging across empty time."></video>
+            </figure>
+            <div class="demo-text">
+              <h3>Plan the week by dragging</h3>
+              <p>Drag across empty time to make an event, then move or resize it.</p>
+            </div>
+          </article>
+          <article class="clip">
+            <figure class="frame">
+              <video src="./media/notes.mp4" poster="./media/notes.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A lecture note gains a heading, bold text, inline math, a display equation added from the slash menu, and a checklist item."></video>
+            </figure>
+            <div class="demo-text">
+              <h3>Notes in Markdown and LaTeX</h3>
+              <p>Type <code>## </code> for a heading or <code>$$p(x)$$</code> for math.</p>
+            </div>
+          </article>
+          <article class="clip">
+            <figure class="frame">
+              <video src="./media/chat.mp4" poster="./media/chat.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A chat asks what was decided about the learning-rate schedule. The answer cites two days, and clicking the first opens that day’s meeting note. The demo account and the reply are scripted for the recording."></video>
+            </figure>
+            <div class="demo-text">
+              <h3>Ask your notes</h3>
+              <p>Chat with Claude or any OpenRouter model. Answers cite the days they came from.</p>
+            </div>
+          </article>
+        </div>
+        <div class="actions"><a class="btn" href="./app/">Open the web app</a></div>
       </section>
 
       <section class="section" id="privacy" aria-labelledby="privacy-title">

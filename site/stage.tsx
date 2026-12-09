@@ -186,7 +186,6 @@ function TemplateStage() {
           <iframe ref={frame} src="./app/?demo" title="The Open Planner app running with sample data" tabIndex={-1} aria-hidden="true"
             style={{ width: size.w, height: size.h, transform: `scale(${size.s})` }} />
           <div className="cursor" ref={cursor} aria-hidden="true" data-show="false" data-click="false">
-            <i />
             <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-7 1.8L9 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           </div>
         </div>
@@ -216,39 +215,40 @@ const BORROWED: [string, string[]][] = [
   ['weekly-review', ['sunsama']], ['weather', ['fantastical']], ['ics', ['google', 'apple']],
 ]
 
+function Logo({ source }: { source: string }) {
+  return source === 'apple' ? APPLE_LOGO : <img className="from-logo" src={`./logos/${SOURCES[source].logo}.png`} alt="" width="28" height="28" />
+}
+
+/** Each row is a plugin Open Planner has. The apps beside it are known for the idea; the planner on the right is whatever you switch on. */
 function Borrowed() {
-  const [on, setOn] = useState(() => new Set(BORROWED.map(([id]) => id)))
+  const [on, setOn] = useState(() => new Set(['auto-schedule', 'natural-language', 'board']))
   const byId = useMemo(() => new Map(PLUGINS.map((plugin) => [plugin.id, plugin])), [])
+  const rows = BORROWED.filter(([id]) => byId.has(id))
+  const toggle = (id: string) => setOn((previous) => { const next = new Set(previous); if (!next.delete(id)) next.add(id); return next })
+  const chosen = rows.filter(([id]) => on.has(id))
   return (
-    <ul className="borrowed app-ui">
-      {BORROWED.map(([id, from]) => {
-        const plugin = byId.get(id)
-        if (!plugin) return null
-        return (
-          <li key={id} className="borrowed-item">
-            <ul className="plugin-cards">
-              <PluginCard plugin={plugin} on={on.has(id)} onToggle={(value) => setOn((previous) => { const next = new Set(previous); if (value) next.add(id); else next.delete(id); return next })} />
-            </ul>
-            <p className="from">
-              <span>Like</span>
-              {from.map((key) => (
-                <span className="from-app" key={key}>
-                  {key === 'apple' ? APPLE_LOGO : <img className="from-logo" src={`./media/logos/${SOURCES[key].logo}.png`} alt="" width="24" height="24" />}
-                  {SOURCES[key].name}
-                </span>
-              ))}
-            </p>
+    <div className="chooser app-ui">
+      <ul className="chooser-list">
+        {rows.map(([id, from]) => (
+          <li key={id}>
+            <button type="button" role="switch" aria-checked={on.has(id)} onClick={() => toggle(id)}>
+              <span className="chooser-switch" aria-hidden="true" />
+              <span className="chooser-name">{byId.get(id)!.name}</span>
+              <span className="chooser-from">
+                {from.map((key) => <span key={key} className="from-app" title={SOURCES[key].name}><Logo source={key} />{SOURCES[key].name}</span>)}
+              </span>
+            </button>
           </li>
-        )
-      })}
-      <li className="borrowed-item borrowed-mine">
-        <a href="#make">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 8h22l12 12v36H16z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M38 8v12h12M32 30v18M23 39h18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <strong>Your idea</strong>
-          <span>Write it as a plugin file and share it.</span>
-        </a>
-      </li>
-    </ul>
+        ))}
+      </ul>
+      <div className="chooser-planner" aria-live="polite">
+        <p className="chooser-count"><b>Your planner</b><span>{chosen.length} of {rows.length} features</span></p>
+        {chosen.length === 0 && <p className="chooser-empty">Switch a feature on.</p>}
+        <ul className="plugin-cards">
+          {chosen.map(([id]) => <PluginCard key={id} plugin={byId.get(id)!} on onToggle={() => toggle(id)} />)}
+        </ul>
+      </div>
+    </div>
   )
 }
 
