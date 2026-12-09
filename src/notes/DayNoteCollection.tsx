@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { notesForDay, type DayNote } from '../model'
 import { addDayNote, deleteDayNote, setNotes, updateDayNote, useEntries } from '../planner'
 import { askConfirm } from '../ui'
@@ -19,9 +19,9 @@ function noteSummary(note: DayNote) {
   return { title, preview, chat }
 }
 
-function NoteCard({ day, note, fresh }: { day: string; note: DayNote; fresh: boolean }) {
+function NoteCard({ day, note }: { day: string; note: DayNote }) {
   const { title, preview, chat } = noteSummary(note)
-  const [open, setOpen] = useState(fresh)
+  const [open, setOpen] = useState(false)
   const [overflowing, setOverflowing] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const viewport = useRef<HTMLSpanElement>(null)
@@ -97,26 +97,45 @@ function NoteCard({ day, note, fresh }: { day: string; note: DayNote; fresh: boo
 export function DayNoteCollection({ day, tiled = false }: { day: string; tiled?: boolean }) {
   const entry = useEntries()[day]
   const notes = tiled ? notesForDay(entry) : entry?.cards ?? []
-  const [fresh, setFresh] = useState<string>()
+  const [composingId, setComposingId] = useState<string>()
+  const [draft, setDraft] = useState('')
+  const composing = notes.find((note) => note.id === composingId)
+  const cards = notes.filter((note) => note.id !== composingId)
   const headingId = useId()
+
+  function saveDraft(text: string) {
+    if (!text.trim() && !composing?.title) {
+      if (composing) deleteDayNote(day, composing.id)
+      setComposingId(undefined)
+      setDraft(text)
+    } else if (composing) {
+      updateDayNote(day, composing.id, { text })
+    } else {
+      setComposingId(addDayNote(day, { text }).id)
+      setDraft('')
+    }
+  }
 
   return (
     <section className="work-panel notes-panel" aria-labelledby={headingId}>
       <header className="day-note-header">
         <h2 id={headingId} className="section-label">Notes</h2>
-        {tiled && <button type="button" className="button button-outline" onClick={() => setFresh(addDayNote(day).id)}>
-          <Plus size={15} aria-hidden="true" /> New note
-        </button>}
       </header>
-      {!tiled && <>
+      {tiled ? (
+        <textarea className="day-note-composer" aria-label="Write a note" placeholder="Write a note…"
+          value={composing?.text ?? draft} onChange={(event) => saveDraft(event.target.value)}
+          onBlur={() => {
+            setComposingId(undefined)
+            setDraft('')
+          }} />
+      ) : <>
         {entry?.notesTitle && <h3>{entry.notesTitle}</h3>}
         <NoteEditor labelledBy={headingId} day={day} suggest value={entry?.notes ?? ''}
           placeholder="Write anything…" onChange={(text) => setNotes(day, text)} />
       </>}
-      {notes.length > 0 && <ul className="day-note-collection">
-        {notes.map((note) => <NoteCard key={note.id} day={day} note={note} fresh={note.id === fresh} />)}
+      {cards.length > 0 && <ul className="day-note-collection">
+        {cards.map((note) => <NoteCard key={note.id} day={day} note={note} />)}
       </ul>}
-      {tiled && !notes.length && <p className="day-note-empty">No notes yet.</p>}
     </section>
   )
 }
